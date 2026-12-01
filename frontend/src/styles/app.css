@@ -218,6 +218,13 @@ body[data-page=candidates]>.workspace-footer,body[data-page=employer]>.workspace
 .workflow-trail a+a::before{content:"·";display:inline-block;margin-right:var(--ui-space-3);color:var(--ui-faint);text-decoration:none}
 .workflow-conversation{display:flex;flex-direction:column;gap:var(--ui-space-2);margin-top:var(--ui-space-4);padding:var(--ui-space-4);border-radius:var(--ui-radius-control);background:var(--ui-subtle);font-size:var(--ui-text-sm)}
 
+/* ── First paint: each page's HTML is the old static design export (demo header with a sample user, sample
+      values, icon ligature text). main.ts replaces that chrome after the session loads, then sets body[data-shell].
+      Until then only the paper canvas shows, so the old design never flashes. If the script never runs, the
+      fallback animation shows the page after 4s. The admin pages have their own entry and are left alone. ── */
+body[data-page]:not([data-page=admin]):not([data-shell])>*{visibility:hidden;animation:app-shell-fallback 0s 4s forwards}
+@keyframes app-shell-fallback{to{visibility:visible}}
+
 /* ── Page-load state: data pages stay hidden until main.ts sets body[data-ready]; a thin progress bar
       under the nav replaces the old centred spinner (spinners only live inside buttons). ──────────── */
 :is(body[data-page=jobs],body[data-page=profile],body[data-page=cv-builder],body[data-page=job-detail],body[data-page=company],body[data-page=employer],body[data-page=candidates],body[data-page=messages]):not([data-ready]) main{visibility:hidden}
