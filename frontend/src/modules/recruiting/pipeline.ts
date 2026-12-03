@@ -12,6 +12,8 @@ import {
 import { el, stateBlock } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { publicUrl } from '../../core/supabase';
+import { read, write } from '../../core/storage';
+import { createCandidateTable, isClosed } from './candidateTable';
 import type { CvContent } from '../../core/models';
 import {
   companyJobs, createPipelineStage, cvSignedUrl, getApplicationDetail, getJobApplications,
@@ -35,6 +37,9 @@ export async function setupCandidates() {
     return;
   }
   const activeCompany = company;
+  // The design's sample company line ("TechNova Solutions HR Hub") → this company's name
+  const companyLine = [...document.querySelectorAll<HTMLElement>('main span')].find(sp => /HR Hub$/.test(sp.textContent?.trim() || ''));
+  if (companyLine) companyLine.textContent = company.name;
 
   const jobs = await companyJobs(company.id).catch(err => { showError(err); return []; });
   if (!jobs.length) {
@@ -74,6 +79,193 @@ export async function setupCandidates() {
   let stages: PipelineStage[] = [];
   let applications: JobApplication[] = [];
   let selectedAppId: string | null = null;
+
+  // ── Views: table (candidateTable.ts) or kanban. An explicit choice (?view= or the toggle, remembered) wins;
+  // otherwise a job with more than 15 applicants opens as a table, a small pipeline as the kanban.
+  type CandidateView = 'table' | 'board';
+  const VIEW_KEY = 'recruiting:candidates-view';
+  const viewParam = params.get('view');
+  let chosenView: CandidateView | null = viewParam === 'table' || viewParam === 'board' ? viewParam : read<CandidateView | null>(VIEW_KEY, null);
+  const currentView = (): CandidateView => chosenView ?? (applications.length > 15 ? 'table' : 'board');
+  let searchTerm = '';
+
+  const tableHost = el('div', { className: 'cand-table-view' });
+  boardEl?.before(tableHost);
+  const table = createCandidateTable(tableHost, {
+    open: id => void openDrawer(id),
+    move: app => promptMoveStage(app),
+    bulkMove: apps => promptBulkMove(apps),
+    bulkMessage: apps => promptBulkMessage(apps),
+    bulkExport: apps => exportCsv(apps, 'da-chon'),
+    bulkReject: apps => promptBulkReject(apps),
+  });
+  const search = el('input', { type: 'search', placeholder: 'Tìm theo tên, email, trường, kỹ năng', 'aria-label': 'Tìm ứng viên' });
+  let searchTimer = 0;
+  search.addEventListener('input', () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => { searchTerm = search.value.trim().toLocaleLowerCase('vi'); render(); }, 150);
+  });
+  const viewButton = (view: CandidateView, icon: string, text: string) => {
+    const button = el('button', { type: 'button', className: 'ui-pill cand-view-btn', 'data-cand-view': view },
+      el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, icon), text);
+    button.addEventListener('click', () => { chosenView = view; write(VIEW_KEY, view); render(); });
+    return button;
+  };
+  const viewToggle = el('div', { className: 'cand-view-toggle', role: 'group', 'aria-label': 'Kiểu hiển thị' },
+    viewButton('table', 'table_rows', 'Bảng'), viewButton('board', 'view_kanban', 'Kanban'));
+  boardEl?.parentElement?.before(el('div', { className: 'cand-viewbar' },
+    el('label', { className: 'cand-search' }, el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, 'search'), search),
+    viewToggle));
+
+  /** Draws the active view (and the KPI strip) from the loaded applications, filters and search. */
+  function render() {
+    const view = currentView();
+    document.body.dataset.candView = view;
+    viewToggle.querySelectorAll<HTMLElement>('[data-cand-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.candView === view)));
+    if (view === 'table') { renderKpiMetrics(); table.update(stages, getFilteredApplications()); }
+    else { tableHost.replaceChildren(); renderBoard(); }
+  }
+
+  function promptBulkMove(apps: JobApplication[]) {
+    if (!apps.length) return;
+    dialog(`Chuyển vòng — ${apps.length} ứng viên`, `
+      <label>Vòng tuyển dụng mục tiêu
+        <select name="stage_id">
+          ${stages.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}
+        </select>
+      </label>
+    `, 'Chuyển vòng', async form => {
+      const target = value(form, 'stage_id');
+      if (!target) return;
+      let failed = 0;
+      for (const app of apps) {
+        if (app.stage_id === target) continue;
+        try { await moveApplicationStage(app.id, target); } catch { failed += 1; }
+      }
+      table.clearSelection();
+      await load();
+      if (failed) throw new Error(`Đã chuyển ${apps.length - failed}/${apps.length} ứng viên. ${failed} hồ sơ không chuyển được (có thể đã rút đơn hoặc bị từ chối).`);
+      toast(`Đã chuyển ${apps.length} ứng viên.`);
+    }, { keepOpen: true });
+  }
+
+  /** Common rejection reasons (the reason is saved on the application and shown to the student). */
+  const REJECT_TEMPLATES = [
+    'Hồ sơ chưa phù hợp với yêu cầu của vị trí ở thời điểm này.',
+    'Vị trí đã tuyển đủ người. Cảm ơn bạn đã quan tâm và ứng tuyển.',
+    'Kết quả phỏng vấn chưa đạt yêu cầu của vòng này.',
+    'Lịch thực tập của bạn chưa khớp với thời gian doanh nghiệp cần.',
+  ];
+
+  function promptBulkReject(apps: JobApplication[]) {
+    const open = apps.filter(app => !isClosed(app));
+    if (!open.length) { toast('Các hồ sơ đã chọn đều đã bị loại hoặc rút đơn.'); return; }
+    const dlg = dialog(`Từ chối ${open.length} hồ sơ`, `
+      <p>Ứng viên sẽ nhận thông báo kèm lý do bên dưới. Lịch phỏng vấn đang chờ và offer chưa phản hồi của các hồ sơ này sẽ bị hủy.</p>
+      <label>Lý do mẫu
+        <select name="template">
+          ${REJECT_TEMPLATES.map(t => `<option>${esc(t)}</option>`).join('')}
+        </select>
+      </label>
+      <label>Lý do gửi ứng viên
+        <textarea name="reason" required rows="3">${esc(REJECT_TEMPLATES[0])}</textarea>
+      </label>
+      ${open.length < apps.length ? `<p class="app-muted">${apps.length - open.length} hồ sơ đã bị loại hoặc rút đơn trước đó sẽ được bỏ qua.</p>` : ''}
+    `, 'Từ chối hồ sơ', async form => {
+      const reason = value(form, 'reason').trim();
+      if (!reason) throw new Error('Vui lòng nhập lý do từ chối.');
+      let failed = 0;
+      for (const app of open) {
+        try { await updateApplicationStatus(app.id, 'rejected', reason); } catch { failed += 1; }
+      }
+      table.clearSelection();
+      await load();
+      if (failed) throw new Error(`Đã từ chối ${open.length - failed}/${open.length} hồ sơ. ${failed} hồ sơ không cập nhật được.`);
+      toast(`Đã từ chối ${open.length} hồ sơ.`);
+    }, { keepOpen: true });
+    dlg.querySelector('[type=submit]')?.classList.add('app-danger');
+    // The template picker fills the textarea, which stays editable
+    const picker = dlg.querySelector<HTMLSelectElement>('select[name=template]');
+    const text = dlg.querySelector<HTMLTextAreaElement>('textarea[name=reason]');
+    picker?.addEventListener('change', () => { if (text) text.value = picker.value; });
+  }
+
+  /** One in-app message per candidate (their conversation with this company); {ten} becomes the candidate's name. */
+  function promptBulkMessage(apps: JobApplication[]) {
+    const students = [...new Map(apps.filter(a => a.student_id).map(a => [a.student_id, a])).values()];
+    if (!students.length) { toast('Chưa chọn ứng viên nào.'); return; }
+    dialog(`Nhắn tin tới ${students.length} ứng viên`, `
+      <p>Mỗi ứng viên nhận một tin nhắn riêng trong mục Tin nhắn của Internships.io (không ai thấy danh sách người nhận khác).</p>
+      <label>Nội dung
+        <textarea name="body" required rows="5" placeholder="Chào {ten}, cảm ơn bạn đã ứng tuyển vị trí ${esc(currentJob.title)}..."></textarea>
+      </label>
+      <p class="app-muted">Viết <strong>{ten}</strong> để chèn tên từng ứng viên.</p>
+    `, 'Gửi tin nhắn', async form => {
+      const body = value(form, 'body').trim();
+      if (!body) throw new Error('Vui lòng nhập nội dung tin nhắn.');
+      let failed = 0;
+      for (const app of students) {
+        try {
+          const conversation = await startConversation(app.student_id, activeCompany.id);
+          await sendTextMessage(conversation, body.replaceAll('{ten}', app.student?.full_name || 'bạn'));
+        } catch { failed += 1; }
+      }
+      table.clearSelection();
+      if (failed) throw new Error(`Đã gửi ${students.length - failed}/${students.length} tin nhắn. ${failed} tin không gửi được.`);
+      toast(`Đã gửi tin nhắn tới ${students.length} ứng viên.`);
+    }, { keepOpen: true });
+  }
+
+  function exportCsv(list: JobApplication[], suffix = '') {
+    csv(`ung-vien-${currentJob.title.replace(/\s+/g, '-').toLowerCase()}${suffix ? `-${suffix}` : ''}-${new Date().toISOString().slice(0, 10)}.csv`, [
+      ['Họ và tên', 'Email', 'Vị trí', 'Trường Đại học', 'GPA', 'Vòng tuyển dụng', 'Trạng thái', 'Điểm đánh giá', 'Ngày nộp'],
+      ...list.map(a => [
+        a.student?.full_name || '',
+        a.student?.email || '',
+        currentJob.title,
+        a.student?.student_profile?.university?.name || '',
+        a.student?.student_profile?.gpa != null ? String(a.student.student_profile.gpa) : '',
+        stages.find(s => s.id === a.stage_id)?.name || stages[0]?.name || '',
+        applicationStatusLabel[a.status] || a.status,
+        a.score != null ? String(a.score) : '',
+        formatDate(a.applied_at),
+      ]),
+    ]);
+  }
+
+  // ── Drawer: Trước / Sau through the list the recruiter is looking at (table order or kanban columns), J / K keys
+  const navButton = (icon: string, text: string) => el('button', { type: 'button', className: 'cand-nav-btn', 'aria-label': text, title: text },
+    el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, icon));
+  const navPrev = navButton('chevron_left', 'Ứng viên trước (K)');
+  const navNext = navButton('chevron_right', 'Ứng viên tiếp theo (J)');
+  const navPos = el('span', { className: 'cand-nav-pos' });
+  document.getElementById('closeDrawerBtn')?.before(el('div', { className: 'cand-drawer-nav' }, navPrev, navPos, navNext));
+  const navOrder = () => currentView() === 'table'
+    ? table.order()
+    : (() => { const list = getFilteredApplications(); return stages.flatMap((st, i) => list.filter(a => a.stage_id === st.id || (!a.stage_id && i === 0)).map(a => a.id)); })();
+  function updateNav() {
+    const order = navOrder();
+    const index = selectedAppId ? order.indexOf(selectedAppId) : -1;
+    navPos.textContent = index >= 0 ? `${index + 1}/${order.length}` : '';
+    navPrev.disabled = index <= 0;
+    navNext.disabled = index < 0 || index >= order.length - 1;
+    if (currentView() === 'table' && selectedAppId) table.reveal(selectedAppId);
+  }
+  function stepDrawer(delta: number) {
+    const order = navOrder();
+    const nextId = order[order.indexOf(selectedAppId ?? '') + delta];
+    if (nextId) void openDrawer(nextId);
+  }
+  bind(navPrev, () => stepDrawer(-1));
+  bind(navNext, () => stepDrawer(1));
+  document.addEventListener('keydown', event => {
+    if (!drawerEl || drawerEl.classList.contains('hidden') || document.querySelector('dialog[open]')) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('input:not([type=checkbox]), textarea, select, [contenteditable="true"]') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'j' || event.key === 'J') { event.preventDefault(); stepDrawer(1); }
+    else if (event.key === 'k' || event.key === 'K') { event.preventDefault(); stepDrawer(-1); }
+    else if (event.key === 'Escape') { drawerEl.classList.add('hidden'); selectedAppId = null; }
+  });
 
   function renderJobSelector() {
     if (!jobBtn) return;
@@ -153,6 +345,13 @@ export async function setupCandidates() {
 
   function getFilteredApplications() {
     return applications.filter(app => {
+      if (searchTerm) {
+        const profile = app.student?.student_profile;
+        const skills = ((app.cv_snapshot as unknown as Partial<CvContent> | null)?.skills ?? []).join(' ');
+        const haystack = [app.student?.full_name, app.student?.email, profile?.university?.name, profile?.university?.short_name, profile?.major, skills]
+          .filter(Boolean).join(' ').toLocaleLowerCase('vi');
+        if (!haystack.includes(searchTerm)) return false;
+      }
       // 0: AI Match Score
       const matchIdx = filterSelects[0]?.selectedIndex ?? 0;
       const score = app.match_score ?? 0;
@@ -327,6 +526,10 @@ export async function setupCandidates() {
     return c;
   }
 
+  /** Kanban columns show this many cards until "Xem thêm"; long lists belong in the table view. */
+  const KANBAN_LIMIT = 10;
+  const expandedStages = new Set<string>();
+
   function renderBoard() {
     if (!boardEl || !colTemplate) return;
     const filtered = getFilteredApplications();
@@ -347,7 +550,13 @@ export async function setupCandidates() {
       children.slice(1).forEach(child => child.remove());
 
       if (stageApps.length) {
-        col.append(...stageApps.map(cardElement));
+        const limit = expandedStages.has(stage.id) ? stageApps.length : KANBAN_LIMIT;
+        col.append(...stageApps.slice(0, limit).map(cardElement));
+        if (stageApps.length > limit) {
+          const more = el('button', { type: 'button', className: 'cand-more-btn' }, `Xem thêm ${stageApps.length - limit} ứng viên`);
+          more.addEventListener('click', () => { expandedStages.add(stage.id); renderBoard(); });
+          col.append(more);
+        }
       } else {
         col.append(el('div', {
           className: 'p-md rounded-xl bg-surface-container-lowest/40 border-dashed border border-outline-variant/40 flex flex-col items-center justify-center text-center gap-xs py-lg'
@@ -431,6 +640,9 @@ export async function setupCandidates() {
     if (!drawerEl) return;
     selectedAppId = appId;
     drawerEl.classList.remove('hidden');
+    const opened = applications.find(a => a.id === appId);
+    if (opened && !opened.viewed_at) { opened.viewed_at = new Date().toISOString(); render(); }
+    updateNav();
 
     // BR-25: First view calls mark_application_viewed
     try {
@@ -856,42 +1068,14 @@ export async function setupCandidates() {
   document.querySelectorAll<HTMLButtonElement>('main .candidate-workspace > div:first-child button').forEach(b => {
     const text = label(b);
     if (/Xuất Excel/.test(text)) {
-      bind(b, () => {
-        const filtered = getFilteredApplications();
-        csv(`ung-vien-${currentJob.title.replace(/\s+/g, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`, [
-          ['Họ và tên', 'Email', 'Vị trí', 'Trường Đại học', 'GPA', 'Vòng tuyển dụng', 'Trạng thái', 'Điểm đánh giá', 'Ngày nộp'],
-          ...filtered.map(a => {
-            const sName = a.student?.full_name || '';
-            const sEmail = a.student?.email || '';
-            const uName = a.student?.student_profile?.university?.name || '';
-            const gpa = a.student?.student_profile?.gpa != null ? String(a.student.student_profile.gpa) : '';
-            const stName = stages.find(s => s.id === a.stage_id)?.name || 'Hồ sơ mới nộp';
-            const stLabel = applicationStatusLabel[a.status] || a.status;
-            const sc = a.score != null ? String(a.score) : '';
-            const dt = formatDate(a.applied_at);
-            return [sName, sEmail, currentJob.title, uName, gpa, stName, stLabel, sc, dt];
-          })
-        ]);
-      });
-    } else if (/Gửi mail/.test(text)) {
-      bind(b, () => {
-        const filtered = getFilteredApplications();
-        const emails = filtered.map(a => a.student?.email).filter(Boolean);
-        dialog('Gửi email tự động loạt', `
-          <p>Gửi tới <strong>${filtered.length} ứng viên</strong> trong danh sách lọc hiện tại:</p>
-          <div class="p-xs bg-surface-container-low rounded-lg text-label-sm max-h-24 overflow-y-auto mb-2">
-            ${esc(emails.join(', ')) || 'Chưa có email nào'}
-          </div>
-          <label>Tiêu đề email
-            <input type="text" name="subject" required value="Thông báo tiến trình tuyển dụng — ${esc(currentJob.title)}">
-          </label>
-          <label>Nội dung thông điệp
-            <textarea name="content" required rows="4" placeholder="Nhập thông báo gửi tới các bạn ứng viên..."></textarea>
-          </label>
-        `, 'Gửi email', () => {
-          toast(`Đã xếp hàng gửi email tới ${filtered.length} ứng viên.`);
-        });
-      });
+      bind(b, () => exportCsv(getFilteredApplications()));
+    } else if (/Gửi mail|Nhắn tin loạt/.test(text)) {
+      // The design's "Gửi mail loạt" never sent anything; it now messages every candidate in the current filter
+      const labelSpan = [...b.querySelectorAll('span')].find(sp => /Gửi mail/.test(sp.textContent || ''));
+      if (labelSpan) labelSpan.textContent = 'Nhắn tin loạt';
+      const icon = b.querySelector('.material-symbols-outlined');
+      if (icon) icon.textContent = 'forum';
+      bind(b, () => promptBulkMessage(getFilteredApplications().filter(a => !isClosed(a))));
     } else if (/Quy trình/.test(text)) {
       bind(b, () => {
         dialog('Cấu hình quy trình tuyển chọn (Pipeline)', `
@@ -932,23 +1116,24 @@ export async function setupCandidates() {
   }
 
   // Filter change listeners
-  filterSelects.forEach(s => s.addEventListener('change', renderBoard));
+  filterSelects.forEach(s => s.addEventListener('change', render));
   if (resetFiltersBtn) {
     resetFiltersBtn.addEventListener('click', () => {
       filterSelects.forEach(s => { s.selectedIndex = 0; });
-      renderBoard();
+      render();
     });
   }
 
   // Load data for active job
   async function load() {
     if (boardEl) boardEl.replaceChildren(stateBlock('loading'));
+    if (document.body.dataset.candView === 'table') tableHost.replaceChildren(stateBlock('loading'));
     try {
       [stages, applications] = await Promise.all([
         ensureDefaultStages(currentJob.id),
         getJobApplications(currentJob.id),
       ]);
-      renderBoard();
+      render();
       if (updatedLine) updatedLine.textContent = `Cập nhật lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
       // If URL had application param or drawer was previously open
       const urlApp = params.get('application');

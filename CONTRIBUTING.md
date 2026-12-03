@@ -146,6 +146,7 @@ The keys below are what is still in `localStorage`:
 | `reports` | core (`report.ts`, only for pages without a real target id) | community |
 | `demo:outbox`, `demo:appointments`, `demo:inquiries`, `demo:offers` | core (`ui/actions.ts` → `record()`) | university, recruiting (candidates board) |
 | `demo:pipeline`, `demo:stages` | recruiting (candidates board, until Phase 7) | |
+| `recruiting:candidates-view` | recruiting (candidates page: `table` or `board`) | |
 | `demo:chat:*` | messages (until Phase 8) | |
 | `demo:posts`, `demo:comments:*`, `demo:like:*`, `demo:save-post:*`, `saved-post:*` | community (until Phase 9) | |
 

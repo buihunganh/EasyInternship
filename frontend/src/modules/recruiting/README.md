@@ -9,13 +9,18 @@
 | `dashboard.ts` | employer dashboard (own markup, ids `employer-*`): stat strip, pill filters, job table rows (`[data-job-id]`) with pause / resume / close / duplicate / delete / submit, CSV export, today's interviews |
 | `posting.ts` | post-job form → draft insert/update, `ensure_skill` skills, screening questions + answer keys, `submit_job`, rejection reason, live-edit warning, live preview, quality score |
 | `companySettings.ts` + `company-settings.css` | create/edit company, page content (`companies.profile`), GPKD upload + `submit_company_verification`, team members |
-| `pipeline.ts` + `candidates.css` | candidate board — real ATS pipeline (Phase 7): KPI tiles count by kanban column name, drawer actions, scorecards, offers, talent search, CSV export |
+| `pipeline.ts` + `candidates.css` | candidate board — real ATS pipeline (Phase 7): KPI tiles count by kanban column name, drawer actions, scorecards, offers, talent search, CSV export, search box and the Bảng / Kanban toggle |
+| `candidateTable.ts` | table view of the board: "Đang xét" / per-stage / "Đã loại" tabs with counts, sortable columns (name, match, GPA, scorecard score, applied), row selection with bulk Chuyển vòng / Nhắn tin / Xuất CSV / Từ chối, 25 rows a page; a row opens the same drawer, `order()` feeds the drawer's Trước / Sau |
 | `recruiting.css` | UI refresh styles: employer dashboard (`rc-*` classes, stat strip, job table) and post-job restyle; linked from employer and post-job |
 | `shortcuts.ts` | dashboard design links about applicants → candidates board |
 
 **Data:** `companies`, `company_members`, `company_documents` (+ storage `company-documents/<company_id>/`, `company-assets/<company_id>/`), `jobs`, `job_skills`, `screening_questions` / `screening_question_keys`, `applications` (counts), RPC `company_interviews`.
 
 **Watch out**
+- Drawer: Trước / Sau (and J / K, Esc closes) walk the list the recruiter is looking at: the table's tab + sort, or the kanban columns in order. Opening a candidate clears its "Mới" badge locally (`mark_application_viewed` does it in the DB).
+- Bulk actions loop the existing RPCs one application at a time: `update_application_status(rejected, reason)` (reason templates in `REJECT_TEMPLATES`), `move_application_stage`, `start_conversation` + a text message (`{ten}` → the candidate's name). "Gửi mail loạt" in the header used to only show a toast; it is relabelled "Nhắn tin loạt" at runtime and sends those messages to the filtered candidates. Partial failures are reported inside the dialog.
+- Kanban columns show 10 cards, then "Xem thêm N ứng viên".
+- Candidates view: `?view=table|board`, else the remembered choice (`internships:recruiting:candidates-view`), else table when the job has more than 15 applicants and kanban otherwise. `body[data-cand-view]` switches the CSS. The e2e tests drive the kanban (`.candidate-board`), which small test jobs still open in.
 - Only verified companies can submit jobs (BR-08). Unverified employers can still save drafts.
 - Editing title / description / benefits / stipend of a live job sends it back to moderation (BR-16, database trigger).
 - Screening questions are replaced on save only while the job has no applications (answers would be lost otherwise).
