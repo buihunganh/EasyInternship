@@ -35,7 +35,8 @@ body:is([data-page=about], [data-page=help], [data-page=terms], [data-page=priva
 .info-faq summary:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; border-radius: 4px; }
 .info-faq > div { padding-bottom: var(--ui-space-3); }
 
-.info-toc { display: flex; flex-direction: column; gap: 2px; padding: var(--ui-space-3); }
+/* `body` prefix: the nav is also a .ui-card, and platform.css (loaded after this file) sets .ui-card to display:block */
+body .info-toc { display: flex; flex-direction: column; gap: 2px; padding: var(--ui-space-3); }
 .info-toc__title { font-size: var(--ui-text-xs); font-weight: 600; color: var(--ui-muted); padding: 0 var(--ui-space-2) var(--ui-space-1); }
 .info-toc a { padding: 6px var(--ui-space-2); border-radius: var(--ui-radius-control); color: var(--ui-text); text-decoration: none; font-size: var(--ui-text-sm); }
 .info-toc a:hover { background: var(--ui-subtle); }
@@ -43,7 +44,7 @@ body:is([data-page=about], [data-page=help], [data-page=terms], [data-page=priva
 @media (max-width: 767px) {
   .info-shell { grid-template-columns: minmax(0, 1fr) !important; }
   .info-shell .ui-rail--sticky { position: static; }
-  .info-toc { display: none; }
+  body .info-toc { display: none; }
   .info-grid { grid-template-columns: 1fr; }
   .info-hero, .info-section { padding: var(--ui-space-4); }
 }
