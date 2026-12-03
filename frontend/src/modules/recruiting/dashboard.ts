@@ -9,10 +9,11 @@ import { bind, csv, esc, value } from '../../core/ui/actions';
 import { showError } from '../../core/errors';
 import { formatDateTime, formatStipend, jobStatusLabel, relativeTime, scheduleLabel, verifyStatusLabel, workTypeLabel } from '../../core/format';
 import { el, stateBlock } from '../../core/render';
+import { areaChart } from '../../core/ui/charts';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { publicUrl } from '../../core/supabase';
 import {
-  companyJobCount, departments, applicationStats, changeJobStatus, companyFunnel, companyJobs, deleteDraft, duplicateJob, myCompany,
+  applicationsByDay, companyJobCount, departments, applicationStats, changeJobStatus, companyFunnel, companyJobs, deleteDraft, duplicateJob, myCompany,
   searchCandidates, startConversation, submitJob, todayInterviews,
   type DashboardJob, type MyCompany,
 } from './api';
@@ -44,10 +45,10 @@ function renderHeader(company: MyCompany) {
 
 function renderKpis(active: number, pending: number, total: number, newToday: number, interviewing: number, offered: number, hired: number, interviewsToday: number) {
   const tiles: [string, string, string][] = [
-    [String(active), 'vị trí mở', `${pending} tin chờ duyệt`],
-    [String(total), 'hồ sơ', `+${newToday} hồ sơ mới hôm nay`],
-    [String(interviewing), 'ứng viên', `${interviewsToday} ca phỏng vấn hôm nay`],
-    [String(offered + hired), 'ứng viên', `${hired} ứng viên đã chấp thuận`],
+    [String(active), 'vị trí mở', pending ? `Thêm ${pending} tin đang chờ duyệt` : 'Không có tin chờ duyệt'],
+    [String(total), 'hồ sơ', newToday ? `+${newToday} hồ sơ mới hôm nay` : 'Chưa có hồ sơ mới hôm nay'],
+    [String(interviewing), 'ứng viên', interviewsToday ? `${interviewsToday} ca phỏng vấn hôm nay` : 'Không có phỏng vấn hôm nay'],
+    [String(offered + hired), 'ứng viên', hired ? `${hired} ứng viên đã chấp thuận` : 'Chưa có ứng viên chấp thuận'],
   ];
   document.querySelectorAll('#employer-stats .rc-stat').forEach((card, i) => {
     const [value, unit, foot] = tiles[i] ?? [];
@@ -75,6 +76,18 @@ function deadlineCell(job: DashboardJob) {
   const days = Math.ceil((new Date(job.deadline).getTime() - Date.now()) / 86_400_000);
   if (days < 0) return el('span', { className: 'ui-deadline' }, 'Đã hết hạn');
   return el('span', { className: `ui-deadline${days <= 3 ? ' is-soon' : ''}` }, days === 0 ? 'Hết hạn hôm nay' : `Còn ${days} ngày`);
+}
+
+/** Applications per day for the last 30 days. */
+async function renderTrend(companyId: string) {
+  const trend = document.querySelector('#employer-chart-trend');
+  try {
+    const days = await applicationsByDay(companyId, 30);
+    const total = days.reduce((a, d) => a + d.count, 0);
+    const short = (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    trend?.querySelector('.ui-skeleton, .rc-chart__body')?.remove();
+    trend?.insertAdjacentHTML('beforeend', `<div class="rc-chart__body"><p class="rc-chart__summary"><strong class="rc-chart__total">${total}</strong> hồ sơ</p>${areaChart(days.map(d => d.count), days.map(d => short(d.date)), 'Hồ sơ nhận được mỗi ngày')}<div class="rc-chart__axis"><span>${short(days[0].date)}</span><span>${short(days[days.length - 1].date)}</span></div></div>`);
+  } catch { trend?.remove(); }
 }
 
 export async function setupDashboard() {
@@ -123,6 +136,7 @@ export async function setupDashboard() {
       renderKpis(counts.get('active')!, counts.get('pending_approval')!, total, fresh, interviewing, offered, hired, interviews);
       void renderTalentMatching(id);
       void renderFunnel(id);
+      void renderTrend(id);
       if (department) {
         const current = department.value;
         department.replaceChildren(new Option('Tất cả phòng ban', ''), ...depts.map(([name, n]) => new Option(`${name} (${n})`, name)));
@@ -251,7 +265,10 @@ export async function setupDashboard() {
             el('span', { className: 'rc-funnel__label', role: 'rowheader' }, label),
             el('span', { className: 'rc-funnel__track', role: 'cell' }, (() => { const bar = el('span', { className: 'rc-funnel__bar' }); bar.style.width = `${(Number(n) || 0) / max * 100}%`; return bar; })()),
             el('span', { className: 'rc-funnel__value', role: 'cell' }, String(n ?? 0))))),
-          el('p', { className: 'ui-meta rc-funnel__meta' }, `Tỷ lệ xem CV ${pct(f.cv_view_rate)} · nhận offer ${pct(f.offer_acceptance_rate)}${f.avg_days_to_hire != null ? ` · ${Math.round(Number(f.avg_days_to_hire))} ngày đến khi tuyển` : ''}`),
+          el('dl', { className: 'rc-funnel__rates' },
+            el('div', {}, el('dt', {}, 'Xem CV'), el('dd', {}, pct(f.cv_view_rate))),
+            el('div', {}, el('dt', {}, 'Nhận offer'), el('dd', {}, pct(f.offer_acceptance_rate))),
+            el('div', {}, el('dt', {}, 'TG tuyển TB'), el('dd', {}, f.avg_days_to_hire != null ? `${Math.round(Number(f.avg_days_to_hire))} ngày` : '—'))),
         ] : [el('p', { className: 'ui-meta' }, 'Chưa có số liệu. Phễu cập nhật hằng đêm khi có đơn ứng tuyển.')]),
         ...(refreshed_at ? [el('p', { className: 'ui-meta rc-funnel__meta' }, `Cập nhật lúc ${formatDateTime(refreshed_at)}`)] : []));
     } catch { card.remove(); }
@@ -282,7 +299,7 @@ export async function setupDashboard() {
           el('div', { className: 'rc-person' },
             el('img', { className: 'ui-avatar', src: publicUrl('avatars', c.avatar_path) || initialsAvatar(c.full_name || 'SV'), alt: c.full_name || 'SV' }),
             el('div', { className: 'rc-person__body' },
-              el('strong', {}, c.full_name || 'Sinh viên'),
+              el('strong', { title: c.full_name || 'Sinh viên' }, c.full_name || 'Sinh viên'),
               el('p', { className: 'ui-meta' }, el('span', {}, c.major || 'Chuyên ngành'), c.university_name ? el('span', {}, c.university_name) : null)),
             el('span', { className: 'ui-chip ui-chip--neutral' }, c.is_verified ? 'Đã xác thực' : 'Sẵn sàng')),
           el('div', { className: 'ui-pills' }, ...(c.skills || []).slice(0, 3).map(sk => el('span', { className: 'ui-chip ui-chip--neutral' }, sk))),

@@ -172,3 +172,14 @@ body[data-page=post-job] #jobForm .material-symbols-outlined{color:inherit}
 .rc-funnel__bar{display:block;height:100%;background:var(--ui-primary);border-radius:0 2px 2px 0}
 .rc-funnel__value{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .rc-funnel__meta{margin:var(--ui-space-2) 0 0}
+
+/* Chart row under the stat strip */
+.rc-charts{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ui-space-3)}
+.rc-charts .ui-card__header{margin-bottom:var(--ui-space-3)}
+.rc-chart__summary{margin:0 0 var(--ui-space-2);color:var(--ui-muted);font-size:var(--ui-text-sm)}
+.rc-chart__total{color:var(--ui-text);font-size:var(--ui-text-2xl);font-weight:600;font-variant-numeric:tabular-nums}
+.rc-chart__axis{display:flex;justify-content:space-between;font-size:var(--ui-text-xs);color:var(--ui-faint);margin-top:var(--ui-space-1)}
+.rc-chart__body .ui-chart{height:140px}
+.rc-funnel__rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ui-space-2);margin:var(--ui-space-3) 0 0;padding-top:var(--ui-space-3);border-top:1px solid var(--ui-border)}
+.rc-funnel__rates dt{font-size:var(--ui-text-xs);color:var(--ui-muted)}
+.rc-funnel__rates dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}

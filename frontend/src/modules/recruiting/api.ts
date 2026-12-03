@@ -147,6 +147,15 @@ export type JobFields = Pick<Database['public']['Tables']['jobs']['Insert'],
   'target_majors' | 'perks' | 'stipend_min' | 'stipend_max' | 'stipend_negotiable' | 'deadline' | 'industry_id' | 'university_id'>;
 
 /** Company hiring funnel from the analytics warehouse (refreshed nightly, Phase 11). */
+/** Applications received per day for the last `days` days (oldest first), counted client-side from one bounded read. */
+export async function applicationsByDay(company: string, days = 30) {
+  const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (days - 1));
+  const rows = unwrap(await supabase.from('applications').select('applied_at, jobs!inner(company_id)').eq('jobs.company_id', company).gte('applied_at', start.toISOString()).limit(5000));
+  const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(day(new Date(r.applied_at)), (counts.get(day(new Date(r.applied_at))) ?? 0) + 1);
+  return Array.from({ length: days }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return { date: d, count: counts.get(day(d)) ?? 0 }; });
+}
 export interface CompanyFunnel {
   applications: number; cv_viewed: number; shortlisted: number; interviewed: number; offered: number; hired: number;
   cv_view_rate: number | null; offer_acceptance_rate: number | null; avg_hours_to_first_view: number | null; avg_days_to_hire: number | null;

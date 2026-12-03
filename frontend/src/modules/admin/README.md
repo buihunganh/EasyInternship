@@ -22,6 +22,6 @@ This module does **not** use `main.ts` or the `FeatureModule` hooks. Each page l
 - Rejecting, revoking, suspending and taking down need a reason (enforced by the RPCs too).
 - Escape all user-submitted text with `esc()` (`core/ui/actions.ts`).
 - Make an admin: sign up, then `update public.profiles set role = 'admin' where email = '…'` (or `npm run db:seed` for `admin@demo.internships.io`).
-- Analytics dashboards and settings come in Phase 11.
+- Tab Phân tích (`analytics.ts`): "Đơn ứng tuyển" and "Nhận việc" are the two large area charts (`HERO_METRICS`); the other metrics are a stat row with sparklines, and "Kết quả kiểm duyệt tin" is a donut for the latest month. Charts come from `core/ui/charts.ts` (`areaChart`, `donut`), coloured only through the `.ui-chart-*` rules in `platform.css`.
 - Queue SLAs live in `SLA` (`overview.ts`): tin 60 phút, báo cáo 24 giờ, doanh nghiệp và cán bộ 48 giờ. Keep the jobs value in step with the "Quá hạn 60 phút" chip in the jobs tab.
 - Overview charts follow the dataviz rules: one series per chart (small multiples, never two y-axes), past days in `--ui-border-strong`, today in `--ui-ink`, bars ≤ 24px with a square base; `activitySince()` reads `applications.applied_at`, `profiles.created_at` and `job.approve` audit rows for the last 14 days and counts per local day.

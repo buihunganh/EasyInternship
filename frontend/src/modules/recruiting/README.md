@@ -6,7 +6,7 @@
 |---|---|
 | `index.ts` | `shortcuts`; `controls` → dashboard / posting / company settings / candidates |
 | `api.ts` | company (create, update, logo/cover, documents, verification, members), jobs (list, stats, lifecycle RPCs, save, skills, questions), today's interviews |
-| `dashboard.ts` | employer dashboard (own markup, ids `employer-*`): stat strip, pill filters, job table rows (`[data-job-id]`) with pause / resume / close / duplicate / delete / submit, CSV export, today's interviews |
+| `dashboard.ts` | employer dashboard (own markup, ids `employer-*`): stat strip, 30-day applications chart (`#employer-charts`, `applicationsByDay` in `api.ts`), "Ứng viên phù hợp" card, pill filters, job table rows (`[data-job-id]`) with pause / resume / close / duplicate / delete / submit, CSV export, today's interviews |
 | `posting.ts` | post-job form → draft insert/update, `ensure_skill` skills, screening questions + answer keys, `submit_job`, rejection reason, live-edit warning, live preview, quality score |
 | `companySettings.ts` + `company-settings.css` | create/edit company, page content (`companies.profile`), GPKD upload + `submit_company_verification`, team members |
 | `pipeline.ts` + `candidates.css` | candidate board — real ATS pipeline (Phase 7): KPI tiles count by kanban column name, drawer actions, scorecards, offers, talent search, CSV export, search box and the Bảng / Kanban toggle |

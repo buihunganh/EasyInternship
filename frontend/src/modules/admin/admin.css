@@ -519,3 +519,19 @@ body .admin-settings .admin-setting>p:not([hidden]){margin-block:var(--ui-space-
 .admin-export { display: flex; justify-content: flex-end; padding: var(--ui-space-2) var(--ui-space-4); }
 .admin-export .ei-button { display: inline-flex; align-items: center; gap: 4px; }
 .admin-export .material-symbols-outlined { font-size: 18px; }
+
+/* Analytics tab: two headline charts, then the other metrics as a stat row with sparklines */
+.admin-ov-trend__total{margin:0;font-size:var(--ui-text-sm);color:var(--ui-muted)}
+.admin-ov-trend__total strong{font-size:var(--ui-text-2xl);color:var(--ui-text);font-variant-numeric:tabular-nums}
+.admin-ov-xaxis{display:flex;justify-content:space-between;font-size:var(--ui-text-xs);color:var(--ui-faint)}
+.admin-kpi-heroes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:var(--ui-space-4)}
+.admin-kpi-hero{display:flex;flex-direction:column;gap:var(--ui-space-2);min-width:0}
+.admin-kpi-hero .ui-chart{height:160px}
+body[data-page=admin] .admin-kpi-stats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.admin-kpi-stat{display:flex;flex-direction:column;gap:2px;padding:var(--ui-space-4);min-width:0;border-left:1px solid var(--ui-border)}
+.admin-kpi-stat:first-child{border-left:0}
+.admin-kpi-stat__label{font-size:var(--ui-text-xs);color:var(--ui-muted)}
+.admin-kpi-stat strong{font-size:var(--ui-text-xl);font-variant-numeric:tabular-nums}
+.admin-kpi-stat .ui-chart{height:36px;margin-top:var(--ui-space-2)}
+.admin-kpi-stat__none{margin-top:var(--ui-space-2);font-size:var(--ui-text-xs);color:var(--ui-faint);line-height:36px}
+@media (max-width:640px){.admin-kpi-stat{border-left:0;border-top:1px solid var(--ui-border)}.admin-kpi-stat:first-child{border-top:0}}

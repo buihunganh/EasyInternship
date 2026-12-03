@@ -2,6 +2,7 @@
 // Order follows the moderator's day: queues first (with their SLA), context after.
 import * as api from './api';
 import { esc } from '../../core/ui/actions';
+import { donut, type DonutSegment } from '../../core/ui/charts';
 import { formatDate } from '../../core/format';
 import { auditTable, formatAuditAction, reportReason, reportTarget, roleNames } from './labels';
 
@@ -92,11 +93,11 @@ function priorityQueue(items: Item[], total: number) {
     ${body}</section>`;
 }
 
-/** Context column beside the queue: three platform figures, then users by role as a ranked meter list (one hue). */
+const ROLE_TONES: DonutSegment['tone'][] = ['primary', 'success', 'warning', 'neutral', 'faint'];
+/** Context column beside the queue: three platform figures, then users by role as a donut. */
 function health(o: api.Overview | null) {
   const roles = Object.entries(o?.users_by_role ?? {}).sort((a, b) => b[1] - a[1]);
   const totalUsers = roles.reduce((s, [, n]) => s + n, 0);
-  const max = Math.max(1, ...roles.map(([, n]) => n));
   return `<aside class="admin-ov-work__aside" aria-labelledby="ov-health">
     <h2 class="admin-ov-title" id="ov-health">Sức khỏe nền tảng</h2>
     <dl class="admin-ov-figures">
@@ -105,8 +106,7 @@ function health(o: api.Overview | null) {
       <div><dt>Tuyển thành công tháng này</dt><dd>${o?.hires_this_month ?? 0}</dd></div>
     </dl>
     <h3 class="admin-ov-subtitle">Người dùng <span>${totalUsers}</span></h3>
-    <ul class="admin-ov-meters">${roles.map(([role, n]) =>
-      `<li><span class="admin-ov-meters__name">${esc(roleNames[role] ?? role)}</span><span class="admin-ov-meters__track" aria-hidden="true"><span style="width:${(n / max) * 100}%"></span></span><span class="admin-ov-meters__value">${n}</span></li>`).join('')}</ul>
+    ${donut(roles.map(([role, n], i) => ({ label: roleNames[role] ?? role, value: n, tone: ROLE_TONES[i % ROLE_TONES.length] })), String(totalUsers), 'Người dùng theo vai trò')}
   </aside>`;
 }
 

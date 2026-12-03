@@ -4,6 +4,7 @@ import * as api from './api';
 import { esc } from '../../core/ui/actions';
 import { csv } from '../../core/ui/actions';
 import { toast } from '../../core/ui/feedback';
+import { areaChart, donut } from '../../core/ui/charts';
 import { showError } from '../../core/errors';
 import { formatDateTime } from '../../core/format';
 
@@ -11,28 +12,29 @@ const METRICS: [keyof api.PlatformDay, string][] = [
   ['new_students', 'Sinh viên mới'], ['new_employers', 'Nhà tuyển dụng mới'], ['jobs_published', 'Tin được xuất bản'],
   ['applications', 'Đơn ứng tuyển'], ['hires', 'Nhận việc'], ['job_views', 'Lượt xem tin'], ['reports', 'Báo cáo vi phạm'],
 ];
+const HERO_METRICS = new Set<keyof api.PlatformDay>(['applications', 'hires']);
 let range = 30;
 
 const dayLabel = (iso: string) => { const [, m, d] = iso.split('-'); return esc(`${d}/${m}`); };
 const n = (v: unknown) => Number(v ?? 0);
 const fmt = (v: number) => v.toLocaleString('vi-VN');
 
-/** One series per chart (small multiples): past days muted, last day emphasised, square bar base. */
-function chart(id: string, title: string, days: string[], values: number[]) {
-  const W = 280, H = 72, band = W / Math.max(1, values.length), barW = Math.max(1, Math.min(24, band * 0.7));
-  const max = Math.max(...values, 0);
+/** Headline metric: large area chart with its total and date range. */
+function heroChart(id: string, title: string, days: string[], values: number[]) {
   const total = values.reduce((a, b) => a + b, 0);
-  const bars = values.map((v, i) => {
-    const x = i * band + (band - barW) / 2, h = max ? (v / max) * (H - 4) : 0, y = H - h, r = Math.min(3, h, barW / 2);
-    const bar = v ? `<path class="admin-ov-bar${i === values.length - 1 ? ' is-today' : ''}" d="M${x},${H}V${y + r}Q${x},${y} ${x + r},${y}H${x + barW - r}Q${x + barW},${y} ${x + barW},${y + r}V${H}Z"/>` : '';
-    return `<g class="admin-ov-band" role="img" aria-label="${dayLabel(days[i])}: ${v}"><title>${dayLabel(days[i])}: ${fmt(v)}</title><rect class="admin-ov-hit" x="${i * band}" y="0" width="${band}" height="${H}"/>${bar}</g>`;
-  }).join('');
-  return `<section class="ui-card admin-ov-card admin-ov-trend" aria-labelledby="${id}">
+  return `<section class="ui-card admin-ov-card admin-kpi-hero" aria-labelledby="${id}">
     <h3 class="admin-ov-subtitle" id="${id}">${esc(title)}</h3>
     <p class="admin-ov-trend__total"><strong>${fmt(total)}</strong> <span>trong ${values.length} ngày</span></p>
-    <div class="admin-ov-chart"><svg viewBox="0 0 ${W} ${H + 1}" role="group" aria-label="${esc(title)}, ${values.length} ngày">${bars}<line class="admin-ov-axis" x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}"/></svg></div>
+    ${areaChart(values, days.map(dayLabel), title)}
     <div class="admin-ov-xaxis"><span>${days.length ? dayLabel(days[0]) : ''}</span><span>${days.length ? dayLabel(days[days.length - 1]) : ''}</span></div>
   </section>`;
+}
+
+/** Secondary metric: total with a sparkline, or just the total when nothing happened. */
+function statTile(title: string, days: string[], values: number[]) {
+  const total = values.reduce((a, b) => a + b, 0);
+  return `<li class="admin-kpi-stat"><span class="admin-kpi-stat__label">${esc(title)}</span><strong>${fmt(total)}</strong>
+    ${total ? areaChart(values, days.map(dayLabel), title) : '<span class="admin-kpi-stat__none">Không phát sinh</span>'}</li>`;
 }
 
 export async function renderAnalytics(panel: HTMLElement, alive: () => boolean) {
@@ -42,7 +44,9 @@ export async function renderAnalytics(panel: HTMLElement, alive: () => boolean) 
   if (!alive()) return;
   const dates = days.map(d => d.date);
   const ranges = [7, 30, 90].map(r => `<button type="button" class="ui-pill" data-range="${r}" aria-pressed="${r === range}">${r} ngày</button>`).join('');
-  const charts = METRICS.map(([key, label], i) => chart(`kpi-${i}`, label, dates, days.map(d => n(d[key])))).join('');
+  const heroes = METRICS.filter(([key]) => HERO_METRICS.has(key)).map(([key, label], i) => heroChart(`kpi-${i}`, label, dates, days.map(d => n(d[key])))).join('');
+  const stats = METRICS.filter(([key]) => !HERO_METRICS.has(key)).map(([key, label]) => statTile(label, dates, days.map(d => n(d[key])))).join('');
+  const charts = `<div class="admin-kpi-heroes">${heroes}</div><ul class="ui-card admin-kpi-stats" aria-label="Chỉ số khác, ${days.length} ngày">${stats}</ul>`;
   const pct = (v: unknown) => v == null ? '—' : `${(Number(v) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
   const hours = (v: unknown) => v == null ? '—' : `${Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ`;
   const monthLabel = (m: string) => { const [y, mm] = m.split('-'); return `${mm}/${y}`; };
@@ -59,11 +63,17 @@ export async function renderAnalytics(panel: HTMLElement, alive: () => boolean) 
     <tbody>${monthRows}</tbody>
   </table></div>` : '<p class="admin-empty">Chưa có số liệu kiểm duyệt.</p>';
 
+  const latest = months[0];
+  const modMix = latest ? `<section class="ui-card admin-ov-card"><h2 class="admin-ov-title">Kết quả kiểm duyệt tin, ${esc(monthLabel(latest.month))}</h2>${donut([
+    { label: 'Đã duyệt', value: n(latest.jobs_approved), tone: 'success' }, { label: 'Từ chối', value: n(latest.jobs_rejected), tone: 'warning' },
+    { label: 'Gỡ tin', value: n(latest.jobs_taken_down), tone: 'neutral' }, { label: 'Báo cáo mở', value: n(latest.reports_opened), tone: 'primary' }],
+    String(n(latest.jobs_approved) + n(latest.jobs_rejected) + n(latest.jobs_taken_down)), 'Kết quả kiểm duyệt tin')}</section>` : '';
   panel.innerHTML = `<div class="admin-analytics">
     <div class="admin-analytics__bar"><div class="ui-pills" role="group" aria-label="Khoảng thời gian">${ranges}</div>
       <span class="admin-muted">Số liệu từ kho dữ liệu, cập nhật hằng đêm</span>
       <button type="button" class="ei-button" data-export="kpi">Xuất CSV</button></div>
-    ${days.length ? `<div class="admin-ov-trends admin-analytics__grid">${charts}</div>` : '<p class="admin-empty">Kho dữ liệu chưa có số liệu cho khoảng thời gian này.</p>'}
+    ${days.length ? charts : '<p class="admin-empty">Kho dữ liệu chưa có số liệu cho khoảng thời gian này.</p>'}
+    ${modMix}
     <section class="ui-card admin-ov-card"><h2 class="admin-ov-title">Kiểm duyệt theo tháng</h2>${modTable}</section>
   </div>`;
   panel.querySelectorAll<HTMLButtonElement>('[data-range]').forEach(b => b.addEventListener('click', () => {
