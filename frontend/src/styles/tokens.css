@@ -26,6 +26,7 @@
   /* Semantic */
   --ui-success:#1d7348;
   --ui-success-soft:#e4f3ea;
+  --ui-verified:#1877f2; /* verified badge only: the one blue in the app */
   --ui-warning:#8a5a00;
   --ui-warning-soft:#fff3d6;
   --ui-danger:#9f1c24;

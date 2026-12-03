@@ -8,7 +8,7 @@ import { dialog, toast } from '../../core/ui/feedback';
 import { bind, csv, esc, value } from '../../core/ui/actions';
 import { showError } from '../../core/errors';
 import { formatDateTime, formatStipend, jobStatusLabel, relativeTime, scheduleLabel, verifyStatusLabel, workTypeLabel } from '../../core/format';
-import { el, stateBlock } from '../../core/render';
+import { el, stateBlock, verifiedBadge } from '../../core/render';
 import { areaChart } from '../../core/ui/charts';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { publicUrl } from '../../core/supabase';
@@ -27,12 +27,12 @@ const iconText = (el: Element | null | undefined, text: string) => {
 
 function renderHeader(company: MyCompany) {
   const h1 = document.getElementById('employer-title');
-  if (h1) h1.textContent = `Trung tâm Tuyển dụng ${company.name}`;
-  const eyebrow = document.getElementById('employer-eyebrow');
-  if (eyebrow) {
-    eyebrow.textContent = '';
-    eyebrow.append(el('span', { className: `ei-chip ei-chip-${company.verification_status}` }, `Doanh nghiệp: ${verifyStatusLabel[company.verification_status]}`));
+  if (h1) {
+    h1.textContent = `Trung tâm Tuyển dụng ${company.name}`;
+    if (company.verification_status === 'verified') h1.append(verifiedBadge());
   }
+  const eyebrow = document.getElementById('employer-eyebrow');
+  if (eyebrow) eyebrow.hidden = true;
   const intro = document.getElementById('employer-intro');
   if (company.verification_status !== 'verified' && intro) {
     const text = company.verification_status === 'pending'
@@ -299,9 +299,8 @@ export async function setupDashboard() {
           el('div', { className: 'rc-person' },
             el('img', { className: 'ui-avatar', src: publicUrl('avatars', c.avatar_path) || initialsAvatar(c.full_name || 'SV'), alt: c.full_name || 'SV' }),
             el('div', { className: 'rc-person__body' },
-              el('strong', { title: c.full_name || 'Sinh viên' }, c.full_name || 'Sinh viên'),
-              el('p', { className: 'ui-meta' }, el('span', {}, c.major || 'Chuyên ngành'), c.university_name ? el('span', {}, c.university_name) : null)),
-            el('span', { className: 'ui-chip ui-chip--neutral' }, c.is_verified ? 'Đã xác thực' : 'Sẵn sàng')),
+              el('strong', { title: c.full_name || 'Sinh viên' }, c.full_name || 'Sinh viên', c.is_verified ? verifiedBadge() : null),
+              el('p', { className: 'ui-meta' }, el('span', {}, c.major || 'Chuyên ngành'), c.university_name ? el('span', {}, c.university_name) : null))),
           el('div', { className: 'ui-pills' }, ...(c.skills || []).slice(0, 3).map(sk => el('span', { className: 'ui-chip ui-chip--neutral' }, sk))),
           message);
       }));

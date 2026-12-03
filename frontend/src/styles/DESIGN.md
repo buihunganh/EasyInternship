@@ -42,6 +42,7 @@ a token, add a token here and in `tokens.css` first (shared-file change: ask the
 | Semantic | `--ui-success` / `-soft` | `#1d7348` / `#e4f3ea` | |
 | | `--ui-warning` / `-soft` | `#8a5a00` / `#fff3d6` | |
 | | `--ui-danger` / `-soft` | `#9f1c24` / `#faeae8` | wine/ruby red for destructive actions |
+| Verified | `--ui-verified` | `#1877f2` | **only** the verified badge (`.ui-verified`); the one blue in the app |
 | Ink | `--ui-ink` | `#1c1f23` | selected filter pill, toast background |
 
 Radius: `--ui-radius-control: 6px` (inputs, selects, search), `--ui-radius-pill: 999px` (every button and
@@ -128,6 +129,11 @@ Icons: Material Symbols Outlined, 20px in rows and buttons, 24px in the nav. The
    `--ui-signal`. This is the only urgency marker. No flames, no emoji.
 5. **Press feedback**: buttons move 1px down on `:active`; cards with a link raise to `--ui-shadow-raised`
    on hover.
+
+- **Status and verification.** A status is a 6px dot plus coloured text (`.ui-chip--success|warning|danger`,
+  `.ei-chip-<status>`), never a tinted pill. Grey tags (skills, counts) use `--ui-radius-control`, never the pill
+  radius buttons use. "Verified" is a filled blue `verified` glyph right after the name (`verifiedBadge()` in
+  `core/render.ts`), never a chip; unverified shows nothing.
 
 ## 7. Banned (anti-AI-slop checklist; reviewers reject these)
 

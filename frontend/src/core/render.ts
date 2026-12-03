@@ -74,3 +74,8 @@ export function esc(str: unknown): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 }
+
+/** Filled blue "verified" badge placed after a name (company or student). Unverified: render nothing. */
+export function verifiedBadge(label = 'Đã xác thực'): HTMLElement {
+  return el('span', { className: 'material-symbols-outlined ui-verified', role: 'img', 'aria-label': label, title: label }, 'verified');
+}

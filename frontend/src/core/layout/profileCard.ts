@@ -5,7 +5,7 @@ import { myCompanies, studentSummary } from '../accountApi';
 import { profileCompleteness } from '../profileCompleteness';
 import { publicUrl } from '../supabase';
 import { routes } from '../navigation';
-import { el } from '../render';
+import { el, verifiedBadge } from '../render';
 import { initialsAvatar } from './siteHeader';
 
 type Stat = [label: string, value: string];
@@ -15,7 +15,7 @@ type CardData = {
 };
 
 // Next to the name: a verified student (school) or a verified company (GPKD)
-const verifiedIcon = () => el('span', { className: 'material-symbols-outlined ui-profile-card__verified', role: 'img', 'aria-label': 'Đã xác minh', title: 'Đã xác minh' }, 'verified');
+const verifiedIcon = () => { const b = verifiedBadge('Đã xác minh'); b.classList.add('ui-profile-card__verified'); return b; };
 
 async function studentData(fallbackName: string): Promise<CardData> {
   const summary = await studentSummary();

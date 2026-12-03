@@ -12,7 +12,7 @@ import { publicUrl } from '../../core/supabase';
 import { myCompanies, savedJobIds, setJobSaved } from '../../core/accountApi';
 import { showError } from '../../core/errors';
 import { formatDate, formatStipend, relativeTime, workTypeLabel } from '../../core/format';
-import { el, stateBlock } from '../../core/render';
+import { el, stateBlock, verifiedBadge } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { companyStipends, companyRating, companyReviews, getCompany, isFollowing, searchJobs, setFollowing, similarCompanies, type CompanyDetail, type JobHit } from './api';
 import { deadlineClock, setIconText } from './jobSearch';
@@ -35,7 +35,8 @@ function fillHero(company: CompanyDetail, profile: CompanyProfile, total: number
   document.title = `${company.name} | Internships.io`;
   const verified = company.verification_status === 'verified';
   const tier = h1.nextElementSibling as HTMLElement | null;
-  if (tier) { tier.textContent = verified ? 'Đã xác thực' : 'Chưa xác thực'; tier.classList.toggle('ui-chip--success', verified); tier.classList.toggle('ui-chip--neutral', !verified); }
+  if (tier) tier.hidden = true;
+  if (verified) h1.append(verifiedBadge());
   const banner = byText<HTMLElement>('main span', /Đối tác tuyển dụng xác thực/i);
   if (banner && !verified) banner.parentElement!.hidden = true;
   const cover = document.querySelector<HTMLElement>('main [data-alt^="Modern open-concept"]');

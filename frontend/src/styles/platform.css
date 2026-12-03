@@ -174,7 +174,7 @@ body .ui-profile-card__identity{display:flex;flex-direction:column;align-items:c
 body .ui-profile-card__avatar{position:relative;z-index:1;margin-top:-36px;margin-bottom:var(--ui-space-1);box-shadow:0 0 0 3px var(--ui-surface)}
 body .ui-profile-card__name{margin:0;font-size:var(--ui-text-lg);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 body .ui-profile-card__line{margin:0;color:var(--ui-muted);font-size:var(--ui-text-xs);line-height:1.4}
-body .ui-profile-card__verified{font-size:14px;vertical-align:-2px;color:var(--ui-success)}
+body .ui-profile-card__verified{font-size:14px;vertical-align:-2px}
 body .ui-profile-card__stats{display:flex;flex-direction:column;gap:var(--ui-space-2);padding:var(--ui-space-3) var(--ui-space-4);border-top:1px solid var(--ui-border);text-align:left}
 body .ui-profile-card__stat{display:flex;justify-content:space-between;gap:var(--ui-space-2);color:var(--ui-muted);font-size:var(--ui-text-xs)}
 body .ui-profile-card__stat>:last-child{color:var(--ui-text);font-weight:600;font-variant-numeric:tabular-nums}
@@ -315,3 +315,6 @@ body .ui-pager button:disabled { color:var(--ui-faint); opacity:.6; }
 .ui-chart-legend li{display:flex;align-items:center;gap:var(--ui-space-2)}
 .ui-chart-legend strong{margin-left:auto;font-variant-numeric:tabular-nums}
 .ui-chart-key{width:10px;height:10px;border-radius:50%;flex:none}
+
+/* Verified badge (core/render.ts verifiedBadge): filled blue glyph after a name */
+body .ui-verified{color:var(--ui-verified);font-variation-settings:'FILL' 1;font-size:1em;line-height:1;vertical-align:-0.125em;margin-left:4px;user-select:none}

@@ -10,7 +10,7 @@ import { publicUrl } from '../../core/supabase';
 import { savedJobIds, setJobSaved } from '../../core/accountApi';
 import { showError } from '../../core/errors';
 import { formatDate, formatStipend, relativeTime, scheduleLabel, workTypeLabel } from '../../core/format';
-import { el, stateBlock } from '../../core/render';
+import { el, stateBlock, verifiedBadge } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { isRecruiterWorkspace } from '../../core/workspace';
 import { getJob, hasApplied, matchScore, recordView, searchJobs, type JobDetail } from './api';
@@ -152,7 +152,7 @@ async function companyCard(job: JobDetail) {
       el('img', { className: 'ui-logo', src: publicUrl('company-assets', company.logo_path) || initialsAvatar(company.name), alt: '', width: 48, height: 48 }),
       el('div', { className: 'jobs-company-card__name' },
         el('a', { href: companyHref(company.id) }, company.name),
-        company.verification_status === 'verified' ? el('span', { className: 'ui-chip ui-chip--success' }, el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, 'verified'), 'Đã xác thực') : null)),
+        company.verification_status === 'verified' ? verifiedBadge() : null)),
     company.description ? el('p', { className: 'jobs-company-card__about' }, company.description) : null,
     facts.length ? el('ul', { className: 'jobs-company-card__facts' }, ...facts.map(([icon, text]) =>
       el('li', {}, el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, icon), text))) : null,
