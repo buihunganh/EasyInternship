@@ -68,7 +68,7 @@ function renderTiles(stats: HTMLElement, o: api.Overview | null, queue: Awaited<
     const late = overdue[q.tab];
     const foot = !count
       ? `<span class="admin-stat__foot admin-stat__foot--done"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Đã xử lý hết</span>`
-      : `<span class="admin-stat__foot admin-stat__foot--meta">${oldest ? `Lâu nhất: chờ ${esc(waited(oldest))}` : 'Xem danh sách'}</span>${late ? `<span class="ei-chip ei-chip-pending admin-stat__late"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>${late} quá hạn</span>` : ''}`;
+      : `<span class="admin-stat__foot admin-stat__foot--meta">${oldest ? `Lâu nhất: chờ ${esc(waited(oldest))}` : 'Xem danh sách'}</span>${late ? `<span class="ei-chip ei-chip-pending admin-stat__late">${late} quá hạn</span>` : ''}`;
     return `<a class="admin-stat" href="#${q.tab}"><span class="admin-stat__label">${q.label}</span><span class="admin-stat__value"><strong>${count}</strong><span>${q.unit}</span></span><span class="admin-stat__feet">${foot}</span></a>`;
   }).join('');
 }
@@ -83,7 +83,7 @@ function priorityQueue(items: Item[], total: number) {
         return `<li class="admin-ov-queue__row">
           <span class="ei-chip admin-ov-queue__kind">${kind(i.tab)}</span>
           <span class="admin-ov-queue__body"><strong>${esc(i.title)}</strong><small>${esc(i.sub)}</small></span>
-          <span class="admin-ov-queue__wait${late ? ' is-late' : ''}">${late ? '<span class="material-symbols-outlined" aria-hidden="true">schedule</span>' : ''}Chờ ${esc(waited(i.since))}${late ? '<span class="sr-only"> (quá hạn)</span>' : ''}</span>
+          <span class="admin-ov-queue__wait${late ? ' is-late' : ''}">Chờ ${esc(waited(i.since))}${late ? '<span class="sr-only"> (quá hạn)</span>' : ''}</span>
           <a class="ui-btn ui-btn--neutral ui-btn--sm" href="#${i.tab}">Xử lý</a>
         </li>`;
       }).join('')}</ul>`

@@ -119,15 +119,19 @@
 .ui-pills{display:flex;flex-wrap:wrap;gap:var(--ui-space-2)}
 
 /* ── Status chip, meta, deadline ─────────────────────────────────────────────────────────────────── */
-.ui-chip,.ei-chip{display:inline-flex;align-items:center;gap:4px;height:22px;box-sizing:border-box;padding:0 var(--ui-space-2);border-radius:var(--ui-radius-pill);background:var(--ui-sunken);color:var(--ui-muted);font:600 var(--ui-text-xs)/1 var(--ui-font);white-space:nowrap;vertical-align:middle}
+.ui-chip,.ei-chip{display:inline-flex;align-items:center;gap:4px;height:22px;box-sizing:border-box;padding:0 var(--ui-space-2);border-radius:var(--ui-radius-control);background:var(--ui-sunken);color:var(--ui-muted);font:500 var(--ui-text-xs)/1 var(--ui-font);white-space:nowrap;vertical-align:middle}
 .ui-chip .material-symbols-outlined{font-size:14px}
 .ui-chip--neutral{background:var(--ui-sunken);color:var(--ui-muted)}
-.ui-chip--accent{background:var(--ui-primary-soft);color:var(--ui-primary)}
-.ui-chip--success,.ei-chip-active,.ei-chip-verified,.ei-chip-approved{background:var(--ui-success-soft);color:var(--ui-success)}
-.ui-chip--warning,.ei-chip-pending_approval,.ei-chip-pending{background:var(--ui-warning-soft);color:var(--ui-warning)}
-.ui-chip--danger,.ei-chip-rejected,.ei-chip-revoked,.ei-chip-closed,.ei-chip-expired,.ei-chip-suspended{background:var(--ui-danger-soft);color:var(--ui-danger)}
-.ui-chip--signal{background:var(--ui-signal-soft);color:var(--ui-signal)}
-.ei-chip-draft,.ei-chip-paused,.ei-chip-unverified{background:var(--ui-sunken);color:var(--ui-muted)}
+/* Status = dot + coloured text, no tinted pill (DESIGN.md §Status). Tags (neutral, plain .ei-chip) stay grey. */
+:is(.ui-chip,.ei-chip):is(.ui-chip--accent,.ui-chip--success,.ui-chip--warning,.ui-chip--danger,.ui-chip--signal,[class*="ei-chip-"]){gap:6px;padding:0;background:transparent}
+:is(.ui-chip,.ei-chip):is(.ui-chip--accent,.ui-chip--success,.ui-chip--warning,.ui-chip--danger,.ui-chip--signal,[class*="ei-chip-"])::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+:is(.ui-chip,.ei-chip):is(.ui-chip--accent,.ui-chip--success,.ui-chip--warning,.ui-chip--danger,.ui-chip--signal,[class*="ei-chip-"]):has(.material-symbols-outlined)::before{display:none}
+.ui-chip--accent{color:var(--ui-primary)}
+.ui-chip--success,.ei-chip-active,.ei-chip-verified,.ei-chip-approved{color:var(--ui-success)}
+.ui-chip--warning,.ei-chip-pending_approval,.ei-chip-pending{color:var(--ui-warning)}
+.ui-chip--danger,.ei-chip-rejected,.ei-chip-revoked,.ei-chip-closed,.ei-chip-expired,.ei-chip-suspended{color:var(--ui-danger)}
+.ui-chip--signal{color:var(--ui-signal)}
+.ei-chip-draft,.ei-chip-paused,.ei-chip-unverified{color:var(--ui-muted)}
 .ui-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin:0;color:var(--ui-faint);font-size:var(--ui-text-xs);line-height:1.4;letter-spacing:.01em}
 .ui-meta>*+*::before{content:"·";margin-right:6px}
 .ui-deadline{display:inline-flex;align-items:center;gap:4px;color:var(--ui-muted);font-size:var(--ui-text-xs);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}

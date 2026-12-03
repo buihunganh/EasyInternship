@@ -126,10 +126,10 @@ body[data-page=admin] .admin-pager button:focus-visible{outline:0;box-shadow:var
 
 /* Status Badges / Chips: Synced with --ui-chip */
 body[data-page=admin] .ei-chip,
-body[data-page=admin] .admin-badge{display:inline-flex;align-items:center;height:22px;padding:0 var(--ui-space-2);border-radius:var(--ui-radius-pill);font-size:var(--ui-text-xs);font-weight:600;white-space:nowrap;background:var(--ui-sunken);color:var(--ui-muted)}
-body[data-page=admin] :is(.ei-chip,.admin-badge):is([class*="-approved"],[class*="-active"],[class*="-resolved"],[class*="-verified"],[data-status=approved],[data-status=active],[data-status=resolved],[data-status=verified]){background:var(--ui-success-soft);color:var(--ui-success)}
-body[data-page=admin] :is(.ei-chip,.admin-badge):is([class*="-pending"],[class*="-open"],[data-status=pending],[data-status=open]){background:var(--ui-warning-soft);color:var(--ui-warning)}
-body[data-page=admin] :is(.ei-chip,.admin-badge):is([class*="-rejected"],[class*="-suspended"],[class*="-revoked"],[data-status=rejected],[data-status=suspended],[data-status=revoked]){background:var(--ui-danger-soft);color:var(--ui-danger)}
+body[data-page=admin] .admin-badge{display:inline-flex;align-items:center;height:22px;padding:0 var(--ui-space-2);border-radius:var(--ui-radius-control);font-size:var(--ui-text-xs);font-weight:500;white-space:nowrap;background:var(--ui-sunken);color:var(--ui-muted)}
+body[data-page=admin] :is(.ei-chip,.admin-badge):is([class*="-approved"],[class*="-active"],[class*="-resolved"],[class*="-verified"],[data-status=approved],[data-status=active],[data-status=resolved],[data-status=verified]){background:transparent;padding:0;gap:6px;color:var(--ui-success)}
+body[data-page=admin] :is(.ei-chip,.admin-badge):is([class*="-pending"],[class*="-open"],[data-status=pending],[data-status=open]){background:transparent;padding:0;gap:6px;color:var(--ui-warning)}
+body[data-page=admin] :is(.ei-chip,.admin-badge):is([class*="-rejected"],[class*="-suspended"],[class*="-revoked"],[data-status=rejected],[data-status=suspended],[data-status=revoked]){background:transparent;padding:0;gap:6px;color:var(--ui-danger)}
 
 /* Action buttons in rows: Pill style, clear visual hierarchy */
 .admin-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--ui-space-1)}
