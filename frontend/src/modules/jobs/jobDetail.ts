@@ -52,7 +52,7 @@ function fillHeader(job: JobDetail) {
   const meta = h1.nextElementSibling;
   meta?.querySelectorAll('.jobs-topcard__sep').forEach(sep => sep.remove());   // the dot separators come from CSS
   const metaSpans = meta ? ([...meta.children] as HTMLElement[]).filter(s => s.querySelector('.material-symbols-outlined')) : [];
-  setIconText(metaSpans[0], (company?.name ?? '') + (company?.verification_status === 'verified' ? ' ✓' : ''));
+  setIconText(metaSpans[0], company?.name ?? '');
   setIconText(metaSpans[1], addressLine(job.address, job.city) || 'Toàn quốc');
   setIconText(metaSpans[2], `${scheduleLabel[job.schedule] ?? job.schedule} · ${workTypeLabel[job.work_type] ?? job.work_type}`);
   metaSpans.forEach(s => { s.hidden = !textOnly(s); });   // no dangling dot for an empty item
@@ -151,8 +151,7 @@ async function companyCard(job: JobDetail) {
     el('div', { className: 'jobs-company-card__head' },
       el('img', { className: 'ui-logo', src: publicUrl('company-assets', company.logo_path) || initialsAvatar(company.name), alt: '', width: 48, height: 48 }),
       el('div', { className: 'jobs-company-card__name' },
-        el('a', { href: companyHref(company.id) }, company.name),
-        company.verification_status === 'verified' ? verifiedBadge() : null)),
+        el('a', { href: companyHref(company.id) }, company.name, company.verification_status === 'verified' ? verifiedBadge() : null))),
     company.description ? el('p', { className: 'jobs-company-card__about' }, company.description) : null,
     facts.length ? el('ul', { className: 'jobs-company-card__facts' }, ...facts.map(([icon, text]) =>
       el('li', {}, el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, icon), text))) : null,

@@ -1058,7 +1058,7 @@ export async function setupCandidates() {
                 el('div', {},
                   el('strong', { className: 'font-label-md text-on-surface' }, student.full_name || 'Sinh viên'),
                   el('p', { className: 'font-body-sm text-on-surface-variant' }, `${student.major || 'Chuyên ngành'} • ${student.university_name || ''}`),
-                  el('div', { className: 'flex gap-1 mt-0.5' }, ...(student.skills || []).slice(0, 3).map(sk => el('span', { className: 'ei-chip ei-chip-draft', style: 'font-size:10px' } as never, sk)))
+                  el('div', { className: 'flex gap-1 mt-0.5' }, ...(student.skills || []).slice(0, 3).map(sk => el('span', { className: 'ui-chip ui-chip--neutral', style: 'font-size:10px' } as never, sk)))
                 )
               ),
               el('button', {
