@@ -12,6 +12,7 @@
 **Data:** Supabase Auth. The `on_auth_user_created` trigger creates `profiles` (+ `student_profiles` / `university_officers`). Officers start `pending_verification` until an admin activates them.
 
 **Watch out**
+- `authForms.ts` owns both role switchers. Left/Right arrows move focus, and Enter/Space selects the focused role. Selection updates the email guidance and, on registration, the submit label and role sent to sign-up.
 - After login: employers without a company go to `/pages/company-settings/`; `next` is used only if it passes `safeReturnPath()` and the role may open it.
 - Pending or suspended accounts are signed out again with a clear message (BR-02, BR-03).
 - Social buttons (Google / GitHub / SSO) carry a "Sắp ra mắt" badge and `aria-disabled="true"` (dimmed, `cursor: not-allowed`); no provider is configured, so a click opens the "sẽ sớm được hỗ trợ" dialog.

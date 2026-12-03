@@ -1,3 +1,4 @@
+import { readPage, exactCount, TABLE_SIZE } from '../../core/pagination';
 import { supabase, signedUrl, type Database, type Enums } from '../../core/supabase';
 import { toAppError, unwrap } from '../../core/errors';
 import { currentSession } from '../../core/session';
@@ -14,10 +15,25 @@ const applicationSelect = `id, status, applied_at, viewed_at, status_changed_at,
   offers(id, stipend_amount, currency, start_date, end_date, expires_at, terms, letter_path, status, response_note, sent_at),
   answers:application_answers(answer, question:screening_questions(question, position))`;
 
-export async function listApplications() {
-  return unwrap(await supabase.from('applications').select(applicationSelect).eq('student_id', uid()).order('applied_at', { ascending: false }));
+type Status = Enums<'application_status'>;
+export function listApplications(page: number, statuses: Status[]) {
+  let q = supabase.from('applications').select(applicationSelect, { count: 'exact' }).eq('student_id', uid());
+  if (statuses.length) q = q.in('status', statuses);
+  return readPage(q.order('applied_at', { ascending: false }).order('id'), page);
 }
-export type MyApplication = Awaited<ReturnType<typeof listApplications>>[number];
+export function applicationCount(statuses: Status[]) {
+  let q = supabase.from('applications').select('id', { count: 'exact', head: true }).eq('student_id', uid());
+  if (statuses.length) q = q.in('status', statuses);
+  return exactCount(q);
+}
+export async function applicationPage(id: string) {
+  const row = unwrap(await supabase.from('applications').select('applied_at').eq('student_id', uid()).eq('id', id).maybeSingle());
+  if (!row) return 1;
+  const preceding = await exactCount(supabase.from('applications').select('id', { count: 'exact', head: true })
+    .eq('student_id', uid()).or(`applied_at.gt.${row.applied_at},and(applied_at.eq.${row.applied_at},id.lt.${id})`));
+  return 1 + Math.floor(preceding / TABLE_SIZE);
+}
+export type MyApplication = Awaited<ReturnType<typeof listApplications>>['rows'][number];
 
 export async function statusHistory(applicationId: string) {
   return unwrap(await supabase.from('application_status_history').select('id, from_status, to_status, note, changed_at')
@@ -31,11 +47,11 @@ export const respondOffer = (id: string, accept: boolean, note: string | null) =
 export const offerLetterUrl = (path: string) => signedUrl('offer-letters', path);
 
 // --- Job alerts ---------------------------------------------------------------------
-export async function listAlerts() {
-  return unwrap(await supabase.from('job_alerts').select('id, name, keywords, city, industry_id, work_type, min_stipend, frequency, is_active, last_sent_at, created_at')
-    .order('created_at', { ascending: false }));
+export async function listAlerts(page = 1) {
+  return readPage(supabase.from('job_alerts').select('id, name, keywords, city, industry_id, work_type, min_stipend, frequency, is_active, last_sent_at, created_at', { count: 'exact' })
+    .eq('student_id', uid()).order('created_at', { ascending: false }).order('id'), page);
 }
-export type JobAlert = Awaited<ReturnType<typeof listAlerts>>[number];
+export type JobAlert = Awaited<ReturnType<typeof listAlerts>>['rows'][number];
 type AlertFields = Pick<Database['public']['Tables']['job_alerts']['Insert'], 'name' | 'keywords' | 'city' | 'industry_id' | 'work_type' | 'min_stipend' | 'frequency'>;
 
 // student_id comes from its column default (auth.uid()); clients may not write it

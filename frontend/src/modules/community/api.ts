@@ -1,3 +1,4 @@
+import { FEED_SIZE } from '../../core/pagination';
 // Community data (DFD process 7): post_feed / comment_feed views hide anonymous authors (BR-35),
 // the posts_before_insert trigger only accepts company reviews from hired interns (BR-36).
 import { supabase, type Enums, type Views } from '../../core/supabase';
@@ -98,15 +99,16 @@ export async function setBookmark(postId: string, on: boolean) {
   else unwrap(await supabase.from('post_bookmarks').delete().eq('post_id', postId).eq('user_id', uid()));
 }
 
-export async function listComments(postId: string) {
-  const comments = unwrap(await supabase.from('comment_feed')
-    .select('id, post_id, parent_id, body, is_anonymous, author_id, author_name, author_avatar_path, created_at, updated_at')
-    .eq('post_id', postId).order('created_at'));
+export async function listComments(postId: string, offset = 0) {
+  const result = await supabase.from('comment_feed')
+    .select('id, post_id, parent_id, body, is_anonymous, author_id, author_name, author_avatar_path, created_at, updated_at', { count: 'exact' })
+    .eq('post_id', postId).order('created_at').order('id').range(offset, offset + FEED_SIZE - 1);
+  const comments = unwrap(result);
   const me = uid();
   const own = me && comments.length
-    ? new Set(unwrap(await supabase.from('post_comments').select('id').eq('author_id', me).eq('post_id', postId)).map(r => r.id))
+    ? new Set(unwrap(await supabase.from('post_comments').select('id').eq('author_id', me).in('id', comments.map(c => c.id!))).map(r => r.id))
     : new Set<string>();
-  return { comments, own };
+  return { comments, own, total: result.count ?? 0 };
 }
 
 export async function addComment(postId: string, body: string, anonymous: boolean, parentId?: string | null) {

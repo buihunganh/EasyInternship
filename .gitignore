@@ -53,3 +53,12 @@ desktop.ini
 /frontend/tests/
 
 /AGENTS.md
+
+# Playwright
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+.agents
+.claude

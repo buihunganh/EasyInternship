@@ -124,3 +124,14 @@ export async function upcomingEvents(limit = 2) {
   return unwrap(await supabase.from('events').select('id, title, starts_at, location, is_virtual, university:organizer_university_id(name, short_name)')
     .eq('status', 'published').gte('ends_at', new Date().toISOString()).order('starts_at').limit(limit));
 }
+
+export async function companyStipends(companyId: string) {
+  const now = new Date().toISOString();
+  async function edge(column: 'stipend_min' | 'stipend_max', ascending: boolean) {
+    const result = unwrap(await supabase.from('jobs').select('stipend_min, stipend_max').eq('company_id', companyId).eq('status', 'active')
+      .or('deadline.is.null,deadline.gt.' + now).gt(column, 0).order(column, { ascending }).limit(1));
+    return result.length ? result[0][column] : null;
+  }
+  return (await Promise.all([edge('stipend_min', true), edge('stipend_min', false), edge('stipend_max', true), edge('stipend_max', false)]))
+    .filter((v): v is number => v !== null);
+}

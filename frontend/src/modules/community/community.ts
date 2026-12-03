@@ -359,14 +359,25 @@ export function setupCommunity() {
     modal.classList.add('community-comments-dialog');
     const list = modal.querySelector<HTMLElement>('.community-comments')!;
 
-    async function refresh() {
-      showState(list, 'loading', 'Đang tải bình luận...');
+    const more = el('button', { type: 'button', className: 'ui-btn ui-btn--neutral', hidden: true }, 'Xem thêm bình luận');
+    list.after(more);
+    let loaded = 0, version = 0;
+    more.addEventListener('click', () => refresh(true));
+    async function refresh(append = false) {
+      const request = ++version;
+      more.disabled = true;
+      if (!append) { loaded = 0; more.hidden = true; showState(list, 'loading', 'Đang tải bình luận...'); }
       try {
-        const { comments, own } = await api.listComments(id);
-        post.comment_count = comments.length;
-        counter.textContent = `${comments.length} bình luận`;
-        if (!comments.length) { showState(list, 'empty', 'Chưa có bình luận nào.'); return; }
-        list.replaceChildren(...comments.map(c => {
+        const { comments, own, total } = await api.listComments(id, loaded);
+        if (request !== version) return;
+        post.comment_count = total;
+        counter.textContent = `${total} bình luận`;
+        loaded += comments.length;
+        more.disabled = false;
+        more.hidden = loaded >= total;
+        if (!loaded) { showState(list, 'empty', 'Chưa có bình luận nào.'); return; }
+        if (!append) list.replaceChildren();
+        list.append(...comments.map(c => {
           const name = c.author_name || 'Thành viên';
           const row = el('div', { className: 'community-comment-inset' },
             el('div', { className: 'flex items-center justify-between' },
@@ -389,7 +400,7 @@ export function setupCommunity() {
           row.append(tools);
           return row;
         }));
-      } catch (error) { showState(list, 'error', toAppError(error).message, refresh); }
+      } catch (error) { if (request === version) { more.disabled = false; showError(error, append ? undefined : list); } }
     }
     refresh();
   }

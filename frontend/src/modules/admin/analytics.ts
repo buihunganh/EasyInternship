@@ -13,7 +13,7 @@ const METRICS: [keyof api.PlatformDay, string][] = [
 ];
 let range = 30;
 
-const dayLabel = (iso: string) => { const [, m, d] = iso.split('-'); return `${d}/${m}`; };
+const dayLabel = (iso: string) => { const [, m, d] = iso.split('-'); return esc(`${d}/${m}`); };
 const n = (v: unknown) => Number(v ?? 0);
 const fmt = (v: number) => v.toLocaleString('vi-VN');
 
@@ -46,9 +46,17 @@ export async function renderAnalytics(panel: HTMLElement, alive: () => boolean) 
   const pct = (v: unknown) => v == null ? '—' : `${(Number(v) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
   const hours = (v: unknown) => v == null ? '—' : `${Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ`;
   const monthLabel = (m: string) => { const [y, mm] = m.split('-'); return `${mm}/${y}`; };
+  const headings = ['Tháng', 'Duyệt tin', 'Từ chối', 'Tỷ lệ từ chối', 'Gỡ tin', 'Xác thực DN', 'Khóa TK', 'TG duyệt TB', 'Báo cáo mở', 'Đã đóng', 'Lừa phí', 'TG xử lý TB'];
+  const monthRows = months.map(m => {
+    const values = [n(m.jobs_approved), n(m.jobs_rejected), pct(m.job_reject_rate), n(m.jobs_taken_down),
+      n(m.companies_verified), n(m.users_suspended), hours(m.avg_hours_to_job_decision), n(m.reports_opened),
+      n(m.reports_closed), n(m.scam_fee_reports), hours(m.avg_hours_to_resolve)];
+    const cells = values.map((value, i) => `<td data-label="${headings[i + 1]}">${esc(String(value))}</td>`).join('');
+    return `<tr><th scope="row">${esc(monthLabel(m.month))}</th>${cells}</tr>`;
+  }).join('');
   const modTable = months.length ? `<div class="admin-table-wrap"><table class="admin-table admin-kpi-table">
-    <thead><tr>${['Tháng', 'Duyệt tin', 'Từ chối', 'Tỷ lệ từ chối', 'Gỡ tin', 'Xác thực DN', 'Khóa TK', 'TG duyệt TB', 'Báo cáo mở', 'Đã đóng', 'Lừa phí', 'TG xử lý TB'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
-    <tbody>${months.map(m => `<tr><th scope="row">${monthLabel(m.month)}</th><td>${n(m.jobs_approved)}</td><td>${n(m.jobs_rejected)}</td><td>${pct(m.job_reject_rate)}</td><td>${n(m.jobs_taken_down)}</td><td>${n(m.companies_verified)}</td><td>${n(m.users_suspended)}</td><td>${hours(m.avg_hours_to_job_decision)}</td><td>${n(m.reports_opened)}</td><td>${n(m.reports_closed)}</td><td>${n(m.scam_fee_reports)}</td><td>${hours(m.avg_hours_to_resolve)}</td></tr>`).join('')}</tbody>
+    <thead><tr>${headings.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
+    <tbody>${monthRows}</tbody>
   </table></div>` : '<p class="admin-empty">Chưa có số liệu kiểm duyệt.</p>';
 
   panel.innerHTML = `<div class="admin-analytics">

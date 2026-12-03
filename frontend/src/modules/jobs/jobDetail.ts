@@ -242,7 +242,7 @@ function wireActions(job: JobDetail) {
       save.querySelector('span')!.textContent = active ? 'bookmark' : 'bookmark_border';
       if (text) text.textContent = active ? 'Đã lưu' : 'Lưu';
     };
-    if (currentRole() === 'student') savedJobIds().then(ids => { active = ids.has(job.id); render(); }).catch(() => {});
+    if (currentRole() === 'student') savedJobIds([job.id]).then(ids => { active = ids.has(job.id); render(); }).catch(() => {});
     bind(save, async () => {
       if (!requireSignIn() || currentRole() !== 'student') return;
       try { await setJobSaved(job.id, !active); active = !active; render(); } catch (error) { showError(error); }

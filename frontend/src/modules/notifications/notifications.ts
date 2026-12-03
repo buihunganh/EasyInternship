@@ -1,3 +1,4 @@
+import { FEED_SIZE } from '../../core/pagination';
 import { listAllNotifications, markNotificationsRead, unreadNotificationCount } from '../../core/accountApi';
 import { relativeTime } from '../../core/format';
 import { el } from '../../core/render';
@@ -32,13 +33,24 @@ export function setupNotifications() {
   const skeletons = () => Array.from({ length: 4 }, () => el('li', { className: 'notif-skeleton', 'aria-hidden': 'true' },
     el('span', { className: 'ui-skeleton ui-skeleton--avatar' }), el('span', {}, el('span', { className: 'ui-skeleton ui-skeleton--title' }), el('span', { className: 'ui-skeleton ui-skeleton--text' }))));
 
-  async function render() {
-    listEl.replaceChildren(...skeletons());
+  const more = el('button', { type: 'button', className: 'ui-btn ui-btn--neutral', hidden: true }, 'Xem thêm');
+  listEl.after(more);
+  let loaded = 0, version = 0;
+  more.addEventListener('click', () => render(true));
+  async function render(append = false) {
+    const request = ++version;
+    more.disabled = true;
+    if (!append) { loaded = 0; listEl.replaceChildren(...skeletons()); more.hidden = true; }
     try {
-      const items = await listAllNotifications(unreadOnly);
-      listEl.replaceChildren();
+      const batch = await listAllNotifications(unreadOnly, loaded);
+      if (request !== version) return;
+      const items = batch.slice(0, FEED_SIZE);
+      loaded += items.length;
+      more.hidden = batch.length <= FEED_SIZE;
+      more.disabled = false;
+      if (!append) listEl.replaceChildren();
 
-      if (!items.length) {
+      if (!loaded) {
         listEl.append(el('li', { className: 'ui-empty', role: 'status' }, el('span', { className: 'ui-empty__icon' }, icon('notifications')),
           el('h3', {}, unreadOnly ? 'Không có thông báo chưa đọc nào.' : 'Bạn chưa có thông báo nào.')));
         return;
@@ -74,7 +86,7 @@ export function setupNotifications() {
         listEl.append(li);
       });
     } catch (e) {
-      showError(e, listEl);
+      if (request === version) { more.disabled = false; showError(e, append ? undefined : listEl); }
     }
   }
 

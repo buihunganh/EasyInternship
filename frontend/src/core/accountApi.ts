@@ -1,3 +1,4 @@
+import { readPage, FEED_SIZE } from './pagination';
 // Account-level data used by the shared header / account menu on every page.
 import { supabase, type Tables } from './supabase';
 import { unwrap, unwrapMaybe } from './errors';
@@ -7,15 +8,15 @@ const uid = () => currentSession()?.user.id ?? '';
 
 export type SavedJob = { job_id: string; created_at: string; job: { id: string; title: string; status: string; company: { name: string } | null } | null };
 
-export async function listSavedJobs() {
-  return unwrap(await supabase.from('saved_jobs')
-    .select('job_id, created_at, job:jobs(id, title, status, company:companies(name))')
-    .order('created_at', { ascending: false })) as unknown as SavedJob[];
+export async function listSavedJobs(page = 1) {
+  return readPage(supabase.from('saved_jobs')
+    .select('job_id, created_at, job:jobs(id, title, status, company:companies(name))', { count: 'exact' })
+    .eq('student_id', uid()).order('created_at', { ascending: false }).order('job_id'), page);
 }
 
-export async function savedJobIds() {
-  if (!uid()) return new Set<string>();
-  return new Set(unwrap(await supabase.from('saved_jobs').select('job_id')).map(r => r.job_id));
+export async function savedJobIds(ids: string[]) {
+  if (!uid() || !ids.length) return new Set<string>();
+  return new Set(unwrap(await supabase.from('saved_jobs').select('job_id').eq('student_id', uid()).in('job_id', ids)).map(r => r.job_id));
 }
 
 export async function setJobSaved(jobId: string, saved: boolean) {
@@ -41,12 +42,12 @@ export async function latestNotifications(limit = 10) {
     .order('created_at', { ascending: false }).limit(limit));
 }
 
-export async function listAllNotifications(unreadOnly = false) {
+export async function listAllNotifications(unreadOnly = false, offset = 0) {
   let query = supabase.from('notifications')
     .select('id, type, title, body, link, read_at, created_at')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false }).order('id');
   if (unreadOnly) query = query.is('read_at', null);
-  return unwrap(await query);
+  return unwrap(await query.range(offset, offset + FEED_SIZE));
 }
 
 export async function markNotificationsRead(ids?: string[]) {

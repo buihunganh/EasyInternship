@@ -1,3 +1,6 @@
+import { allPages, exactCount, readPage, textSearch, type Page } from '../../core/pagination';
+import { auditActionLabels, formatAuditAction, reportReason, reportTarget, roleNames } from './labels';
+import { jobStatusLabel } from '../../core/format';
 import { supabase, signedUrl, type Enums } from '../../core/supabase';
 import { toAppError, unwrap } from '../../core/errors';
 
@@ -10,13 +13,59 @@ export async function overview() {
   return unwrap(await supabase.rpc('admin_overview')) as unknown as Overview;
 }
 
+type ListOptions = { page?: number; size?: number; term?: string; oldest?: boolean };
+const exact = { count: 'exact' } as const;
+function labelFilters(field: string, labels: Record<string, string>, term: string) {
+  return Object.entries(labels).filter(([, label]) => label.toLocaleLowerCase('vi').includes(term.toLocaleLowerCase('vi')))
+    .map(([key]) => field + '.eq.' + key);
+}
+
+// Polymorphic targets have no FK to embed. Resolve matching names with bounded id-only reads.
+async function matchingTargets(term: string) {
+  const lookup = (table: 'companies' | 'jobs' | 'profiles', field: string) =>
+    allPages((page, size) => readPage(supabase.from(table).select('id', exact)
+      .or(textSearch(term, [field]).join(',')).order('id'), page, size));
+  const groups = await Promise.all([lookup('jobs', 'title'), lookup('companies', 'name'), lookup('profiles', 'full_name'),
+    allPages((page, size) => readPage(supabase.from('profiles').select('id', exact)
+      .or('full_name.is.null,full_name.eq.""').or(textSearch(term, ['email']).join(',')).order('id'), page, size))]);
+  return [...new Set(groups.flat().map(row => row.id))];
+}
+
+/** When matching ids exceed GET URL lengths, merge ordering keys and hydrate only the visible page. */
+async function targetPage<T extends { id: string | number; created_at: string }>(
+  ids: string[], direct: string[], options: ListOptions,
+  fetch: (filters: string[], page: number, size: number) => Promise<Page<T>>,
+  keys: (filters: string[], page: number, size: number) => Promise<Page<Pick<T, 'id' | 'created_at'>>>,
+) {
+  const { page = 1, size = 15 } = options;
+  const targetFilter = (chunk: string[]) => 'target_id.in.(' + chunk.join(',') + ')';
+  if (ids.length <= 80) return fetch(ids.length ? [...direct, targetFilter(ids)] : direct, page, size);
+  const found = new Map<T['id'], Pick<T, 'id' | 'created_at'>>();
+  for (const row of await allPages((p, n) => keys(direct, p, n))) found.set(row.id, row);
+  for (let i = 0; i < ids.length; i += 80) {
+    const filter = [targetFilter(ids.slice(i, i + 80))];
+    for (const row of await allPages((p, n) => keys(filter, p, n))) found.set(row.id, row);
+  }
+  const sorted = [...found.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)
+    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const current = Math.min(page, Math.max(1, Math.ceil(found.size / size)));
+  const selected = sorted.slice((current - 1) * size, current * size);
+  const rows: T[] = [];
+  for (let i = 0; i < selected.length; i += 80) {
+    const chunk = selected.slice(i, i + 80);
+    rows.push(...(await fetch(['id.in.(' + chunk.map(r => r.id).join(',') + ')'], 1, chunk.length)).rows);
+  }
+  return { rows, page: current, total: found.size };
+}
+
 // --- Companies -----------------------------------------------------------------
-export async function listCompanies(status: Enums<'verify_status'> | '' = 'pending') {
+export async function listCompanies(status: Enums<'verify_status'> | '' = 'pending', { page = 1, size = 15, term = '', oldest = false }: ListOptions = {}) {
   let query = supabase.from('companies')
-    .select('id, name, tax_code, city, website, verification_status, verification_note, created_at, documents:company_documents(id, doc_type, file_path, status, created_at)')
-    .order('updated_at', { ascending: false }).limit(200);
+    .select('id, name, tax_code, city, website, verification_status, verification_note, created_at, documents:company_documents(id, doc_type, file_path, status, created_at)', exact)
+    .order(oldest ? 'created_at' : 'updated_at', { ascending: oldest }).order('id');
   if (status) query = query.eq('verification_status', status);
-  return unwrap(await query);
+  if (term) query = query.or(textSearch(term, ['name', 'tax_code', 'city']).join(','));
+  return readPage(query, page, size);
 }
 
 export const documentUrl = (path: string) => signedUrl('company-documents', path);
@@ -27,13 +76,15 @@ export async function reviewCompany(company: string, decision: 'verified' | 'rej
 }
 
 // --- Jobs ----------------------------------------------------------------------
-export async function listJobs(status: Enums<'job_status'> | '' = 'pending_approval') {
+export async function listJobs(status: Enums<'job_status'> | '' = 'pending_approval', { page = 1, size = 15, term = '', oldest = false }: ListOptions = {}) {
   const ascending = status === 'pending_approval';
   let query = supabase.from('jobs')
-    .select('id, title, status, city, work_type, stipend_min, stipend_max, deadline, description, requirements, rejection_reason, submitted_at, published_at, company:companies(id, name, verification_status)')
-    .order('submitted_at', { ascending, nullsFirst: false }).limit(200);
+    .select('id, title, status, city, work_type, stipend_min, stipend_max, deadline, description, requirements, rejection_reason, submitted_at, published_at, company:companies(id, name, verification_status), match_company:companies()', exact)
+    .order('submitted_at', { ascending, nullsFirst: false }).order('id');
   query = status ? query.eq('status', status) : query.neq('status', 'draft');
-  return unwrap(await query);
+  if (term) query = query.or(textSearch(term, ['name']).join(','), { referencedTable: 'match_company' })
+    .or([...textSearch(term, ['title', 'city']), 'match_company.not.is.null'].join(','));
+  return readPage(query, page, size);
 }
 
 export async function moderateJob(job: string, approve: boolean, reason: string | null) {
@@ -47,13 +98,14 @@ export async function takeDownJob(job: string, reason: string) {
 }
 
 // --- Users ---------------------------------------------------------------------
-export async function listUsers(filter: { role?: string; status?: string }) {
+export async function listUsers(filter: { role?: string; status?: string }, { page = 1, size = 15, term = '', oldest = false }: ListOptions = {}) {
   let query = supabase.from('profiles')
-    .select('id, full_name, email, role, status, status_reason, created_at, officer:university_officers(university:universities(name))')
-    .order('created_at', { ascending: false }).limit(300);
+    .select('id, full_name, email, role, status, status_reason, created_at, officer:university_officers(university:universities(name))', exact)
+    .order('created_at', { ascending: oldest }).order('id');
   if (filter.role) query = query.eq('role', filter.role as Enums<'user_role'>);
   if (filter.status) query = query.eq('status', filter.status as Enums<'account_status'>);
-  return unwrap(await query);
+  if (term) query = query.or([...textSearch(term, ['full_name', 'email']), ...labelFilters('role', roleNames, term)].join(','));
+  return readPage(query, page, size);
 }
 
 export async function setUserStatus(user: string, status: Enums<'account_status'>, reason: string | null) {
@@ -62,11 +114,18 @@ export async function setUserStatus(user: string, status: Enums<'account_status'
 }
 
 // --- Reports & audit -----------------------------------------------------------
-export async function listReports(status: Enums<'report_status'> | '' = 'open') {
-  let query = supabase.from('reports').select('id, target_type, target_id, reason, details, status, resolution_note, action_taken, created_at')
-    .order('created_at', { ascending: false }).limit(200);
-  if (status) query = query.eq('status', status);
-  return unwrap(await query);
+export async function listReports(status: Enums<'report_status'> | '' = 'open', { page = 1, size = 15, term = '', oldest = false }: ListOptions = {}) {
+  const columns = 'id, target_type, target_id, reason, details, status, resolution_note, action_taken, created_at';
+  const query = (filters: string[]) => {
+    let q = supabase.from('reports').select(columns, exact).order('created_at', { ascending: oldest }).order('id');
+    if (status) q = q.eq('status', status);
+    if (filters.length) q = q.or(filters.join(','));
+    return q;
+  };
+  const direct = term ? [...textSearch(term, ['details', 'target_id->>0']), ...labelFilters('reason', reportReason, term),
+    ...labelFilters('target_type', Object.fromEntries(Object.keys(reportTarget).map(k => [k, k])), term)] : [];
+  return targetPage(term ? await matchingTargets(term) : [], direct, { page, size },
+    (f, p, n) => readPage(query(f), p, n), (f, p, n) => readPage(query(f).select('id, created_at'), p, n));
 }
 
 export async function resolveReport(report: string, status: Enums<'report_status'>, note: string | null, action: string) {
@@ -74,10 +133,28 @@ export async function resolveReport(report: string, status: Enums<'report_status
   if (error) throw toAppError(error);
 }
 
-export async function listAudit() {
-  return unwrap(await supabase.from('audit_logs')
-    .select('id, action, target_table, target_id, reason, created_at, actor_role, actor:profiles(full_name, email)')
-    .order('created_at', { ascending: false }).limit(200));
+export async function listAudit({ page = 1, size = 15, term = '' }: ListOptions = {}, prefix = '') {
+  const columns = 'id, action, target_table, target_id, reason, created_at, actor_role, actor:profiles(full_name, email), match_actor:profiles()';
+  const query = (filters: string[]) => {
+    let q = supabase.from('audit_logs').select(columns, exact).order('created_at', { ascending: false }).order('id');
+    if (prefix) q = q.like('action', prefix + '.%');
+    if (term) q = q.or(textSearch(term, ['full_name', 'email']).join(','), { referencedTable: 'match_actor' });
+    if (filters.length) q = q.or(filters.join(','));
+    return q;
+  };
+  const labels = { ...Object.fromEntries(Object.keys(jobStatusLabel).map(s => ['job.' + s, formatAuditAction('job.' + s)])), ...auditActionLabels };
+  const direct = term ? [...textSearch(term, ['action', 'target_table', 'target_id', 'reason']),
+    ...labelFilters('action', labels, term), 'match_actor.not.is.null'] : [];
+  return targetPage(term ? await matchingTargets(term) : [], direct, { page, size },
+    (f, p, n) => readPage(query(f), p, n), (f, p, n) => readPage(query(f).select('id, created_at, match_actor:profiles()'), p, n));
+}
+
+export async function reportTargetCounts(ids: string[], status: Enums<'report_status'> | '') {
+  return new Map(await Promise.all([...new Set(ids)].map(async id => {
+    let query = supabase.from('reports').select('id', { count: 'exact', head: true }).eq('target_id', id);
+    if (status) query = query.eq('status', status);
+    return [id, await exactCount(query)] as const;
+  })));
 }
 
 export type TargetReference = {
@@ -121,17 +198,26 @@ export async function resolveTargetNames(targets: TargetReference[]): Promise<Ma
 
 // --- Overview activity -----------------------------------------------------------
 /** Timestamps since `sinceIso` for the overview's daily charts (only one column each; counted per day on the client). */
-export async function activitySince(sinceIso: string) {
-  const [apps, users, approvals] = await Promise.all([
-    supabase.from('applications').select('applied_at').gte('applied_at', sinceIso).limit(5000),
-    supabase.from('profiles').select('created_at').gte('created_at', sinceIso).limit(5000),
-    supabase.from('audit_logs').select('created_at').eq('action', 'job.approve').gte('created_at', sinceIso).limit(5000),
-  ]);
-  return {
-    applications: unwrap(apps).map(r => r.applied_at).filter((d): d is string => !!d),
-    signups: unwrap(users).map(r => r.created_at),
-    approvals: unwrap(approvals).map(r => r.created_at),
-  };
+const head = { count: 'exact', head: true } as const;
+export function overdueCounts(before: Record<'jobs' | 'companies' | 'reports' | 'users', string>) {
+  return Promise.all([
+    exactCount(supabase.from('jobs').select('id', head).eq('status', 'pending_approval').lt('submitted_at', before.jobs)),
+    exactCount(supabase.from('companies').select('id,recent:company_documents()', head).eq('verification_status', 'pending').lt('created_at', before.companies).gte('recent.created_at', before.companies).is('recent', null)),
+    exactCount(supabase.from('profiles').select('id', head).eq('status', 'pending_verification').lt('created_at', before.users)),
+    exactCount(supabase.from('reports').select('id', head).eq('status', 'open').lt('created_at', before.reports)),
+  ]).then(([jobs, companies, users, reports]) => ({ jobs, companies, users, reports }));
+}
+export async function dailyActivity(days: Date[]) {
+  const result = await Promise.all(days.map(day => {
+    const end = new Date(day); end.setDate(end.getDate() + 1);
+    const from = day.toISOString(), to = end.toISOString();
+    return Promise.all([
+      exactCount(supabase.from('applications').select('id', head).gte('applied_at', from).lt('applied_at', to)),
+      exactCount(supabase.from('profiles').select('id', head).gte('created_at', from).lt('created_at', to)),
+      exactCount(supabase.from('audit_logs').select('id', head).eq('action', 'job.approve').gte('created_at', from).lt('created_at', to)),
+    ]);
+  }));
+  return { applications: result.map(v => v[0]), signups: result.map(v => v[1]), approvals: result.map(v => v[2]) };
 }
 
 // --- Analytics & settings (Phase 11) ------------------------------------------------
@@ -162,7 +248,7 @@ export async function updateSetting(key: string, value: unknown) {
 }
 
 /** Audit rows as CSV (newest first), with resolved target names. */
-export function auditCsvRows(rows: Awaited<ReturnType<typeof listAudit>>, names: Map<string, string>, action: (a: string) => string) {
+export function auditCsvRows(rows: Awaited<ReturnType<typeof listAudit>>['rows'], names: Map<string, string>, action: (a: string) => string) {
   return [['Thời gian', 'Người thực hiện', 'Vai trò', 'Thao tác', 'Bảng', 'Đối tượng', 'Mã đối tượng', 'Lý do'],
     ...rows.map(a => {
       const actor = a.actor as { full_name?: string; email?: string } | null;

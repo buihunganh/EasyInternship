@@ -1,3 +1,4 @@
+import { pagedList } from '../../core/ui/pager';
 // Public university page (/pages/university/?id=): identity, live stats, published events (register / booth
 // request), active MoU partners, and the partner inquiry form (partner_inquiries).
 import { dialog, toast } from '../../core/ui/feedback';
@@ -62,13 +63,16 @@ export async function setupUniversityPage() {
       el('span', { className: 'material-symbols-outlined text-[20px]', 'aria-hidden': 'true' }, 'dashboard'), 'Mở cổng quản lý'));
   }
 
-  const [partners, events] = await Promise.all([
-    api.activePartners(university.id).catch(error => { showError(error); return []; }),
-    api.universityEvents(university.id).catch(error => { showError(error); return []; }),
-  ]);
-  renderStats(partners, events);
-  renderPartners(partners, university);
-  await renderEvents(events, university, officer?.university_id === university.id);
+  const partnerList = document.getElementById('university-partners')!;
+  const eventList = document.getElementById('university-events')!;
+  const loadPartners = pagedList(partnerList, 'đối tác', page => api.activePartners(university.id, page),
+    ({ rows }) => renderPartners(rows, university), error => showError(error, partnerList));
+  const loadEvents = pagedList(eventList, 'sự kiện', page => api.universityEvents(university.id, true, page),
+    result => renderEvents(result.rows, university, officer?.university_id === university.id, result.total), error => showError(error, eventList));
+  const eventId = location.hash.match(/^#event-([a-f0-9-]{36})$/i)?.[1];
+  await Promise.all([loadPartners(), loadEvents(eventId ? await api.publicEventPage(university.id, eventId) : 1),
+    Promise.all([api.activePartnerCount(university.id), api.partnerJobCount(university.id), api.upcomingCount(university.id)])
+      .then(([partners, jobs, events]) => renderStats(partners, jobs, events)).catch(error => showError(error))]);
 
   // Rail CTA and any "Gửi đề xuất" button open the inquiry modal
   document.querySelectorAll<HTMLButtonElement>('main button').forEach(b => {
@@ -121,21 +125,19 @@ function renderIdentity(u: api.University, showcase: boolean) {
   }
 }
 
-function renderStats(partners: Awaited<ReturnType<typeof api.activePartners>>, events: api.EventRow[]) {
+function renderStats(partners: number, openJobs: number, upcoming: number) {
   const host = document.getElementById('university-stats');
   if (!host) return;
-  const openJobs = partners.reduce((n, p) => n + p.openJobs, 0);
-  const upcoming = events.filter(e => e.status === 'published').length;
   const stat = (label: string, icon: string, value: string, note: string) => el('div', { className: 'ui-card university-stat' },
     el('div', { className: 'flex items-center justify-between' }, el('span', { className: 'university-stat__label' }, label), el('span', { className: 'material-symbols-outlined', ...css('color:var(--ui-muted)'), 'aria-hidden': 'true' }, icon)),
     el('div', { className: 'university-stat__value' }, value), el('p', { className: 'university-stat__note', ...css('margin:0') }, note));
   host.replaceChildren(
-    stat('Doanh nghiệp đối tác', 'domain', String(partners.length), 'Thỏa thuận hợp tác (MoU) đang hiệu lực'),
+    stat('Doanh nghiệp đối tác', 'domain', String(partners), 'Thỏa thuận hợp tác (MoU) đang hiệu lực'),
     stat('Vị trí đang tuyển', 'work', String(openJobs), 'Từ các doanh nghiệp đối tác của trường'),
     stat('Sự kiện sắp tới', 'event', String(upcoming), 'Ngày hội việc làm, hội thảo hướng nghiệp'));
 }
 
-function renderPartners(partners: Awaited<ReturnType<typeof api.activePartners>>, u: api.University) {
+function renderPartners(partners: Awaited<ReturnType<typeof api.activePartners>>['rows'], u: api.University) {
   const host = document.getElementById('university-partners');
   if (!host) return;
   const more = document.getElementById('university-partners-more')?.closest('a');
@@ -150,11 +152,11 @@ function renderPartners(partners: Awaited<ReturnType<typeof api.activePartners>>
   }));
 }
 
-async function renderEvents(events: api.EventRow[], u: api.University, isOrganizer: boolean) {
+async function renderEvents(events: api.EventRow[], u: api.University, isOrganizer: boolean, total: number) {
   const host = document.getElementById('university-events');
   const count = document.getElementById('university-events-count');
   if (!host) return;
-  if (count) count.textContent = events.length ? `${events.length} sự kiện` : 'Chưa có sự kiện';
+  if (count) count.textContent = events.length ? `${total} sự kiện` : 'Chưa có sự kiện';
   if (!events.length) { showState(host, 'empty', `${u.short_name || u.name} chưa công bố sự kiện sắp tới.`); return; }
   const role = currentRole();
   const ids = events.map(e => e.id);
@@ -213,7 +215,7 @@ async function renderEvents(events: api.EventRow[], u: api.University, isOrganiz
         if (!confirm('Hủy đăng ký sự kiện này?')) return false;
         await api.cancelRegistration(e.id);
         toast('Đã hủy đăng ký.');
-        await renderEvents(events, u, isOrganizer);
+        await renderEvents(events, u, isOrganizer, total);
       }, { keepOpen: true });
     return modal;
   }
@@ -222,7 +224,7 @@ async function renderEvents(events: api.EventRow[], u: api.University, isOrganiz
     try {
       const code = await api.registerForEvent(e.id);
       toast('Đăng ký thành công!');
-      await renderEvents(events, u, isOrganizer);
+      await renderEvents(events, u, isOrganizer, total);
       showTicket(e, code, null);
     } catch (error) { showError(error); }
   }

@@ -1,3 +1,5 @@
+import { renderPager, pagerAfter } from '../../core/ui/pager';
+import { allPages, TABLE_SIZE } from '../../core/pagination';
 // Employer dashboard (Phase 5, updated Phase 7): own jobs with status, counts and lifecycle actions; KPI tiles;
 // today's interviews; AI top matching candidates; talent search dialog.
 import { flash } from '../../core/auth';
@@ -10,12 +12,12 @@ import { el, stateBlock } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { publicUrl } from '../../core/supabase';
 import {
-  applicationStats, changeJobStatus, companyFunnel, companyJobs, deleteDraft, duplicateJob, myCompany,
+  companyJobCount, departments, applicationStats, changeJobStatus, companyFunnel, companyJobs, deleteDraft, duplicateJob, myCompany,
   searchCandidates, startConversation, submitJob, todayInterviews,
   type DashboardJob, type MyCompany,
 } from './api';
 
-type Stat = { job_id: string; status: string; applied_at: string };
+type JobCounts = { fresh: number; interviewing: number };
 const iconText = (el: Element | null | undefined, text: string) => {
   if (!el) return;
   const icon = el.querySelector('.material-symbols-outlined');
@@ -40,16 +42,10 @@ function renderHeader(company: MyCompany) {
   }
 }
 
-function renderKpis(jobs: DashboardJob[], stats: Stat[], interviewsToday: number) {
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const active = jobs.filter(j => j.status === 'active').length;
-  const newToday = stats.filter(s => new Date(s.applied_at) >= today).length;
-  const interviewing = stats.filter(s => s.status === 'interviewing').length;
-  const offered = stats.filter(s => s.status === 'offered').length;
-  const hired = stats.filter(s => s.status === 'hired').length;
+function renderKpis(active: number, pending: number, total: number, newToday: number, interviewing: number, offered: number, hired: number, interviewsToday: number) {
   const tiles: [string, string, string][] = [
-    [String(active), 'vị trí mở', `${jobs.filter(j => j.status === 'pending_approval').length} tin chờ duyệt`],
-    [String(stats.length), 'hồ sơ', `+${newToday} hồ sơ mới hôm nay`],
+    [String(active), 'vị trí mở', `${pending} tin chờ duyệt`],
+    [String(total), 'hồ sơ', `+${newToday} hồ sơ mới hôm nay`],
     [String(interviewing), 'ứng viên', `${interviewsToday} ca phỏng vấn hôm nay`],
     [String(offered + hired), 'ứng viên', `${hired} ứng viên đã chấp thuận`],
   ];
@@ -64,13 +60,13 @@ function renderKpis(jobs: DashboardJob[], stats: Stat[], interviewsToday: number
   });
 }
 
-const statusFilters: [string, string, (j: DashboardJob) => boolean][] = [
-  ['all', 'Tất cả', () => true],
-  ['active', 'Đang nhận đơn', j => j.status === 'active'],
-  ['pending_approval', 'Chờ duyệt', j => j.status === 'pending_approval'],
-  ['paused', 'Tạm dừng', j => j.status === 'paused'],
-  ['draft', 'Bản nháp', j => j.status === 'draft' || j.status === 'rejected'],
-  ['closed', 'Đã đóng', j => j.status === 'closed' || j.status === 'expired'],
+const statusFilters: [string, string, DashboardJob['status'][]][] = [
+  ['all', 'Tất cả', []],
+  ['active', 'Đang nhận đơn', ['active']],
+  ['pending_approval', 'Chờ duyệt', ['pending_approval']],
+  ['paused', 'Tạm dừng', ['paused']],
+  ['draft', 'Bản nháp', ['draft','rejected']],
+  ['closed', 'Đã đóng', ['closed','expired']],
 ];
 
 /** "Còn N ngày" clock (signal colour at 3 days or fewer). */
@@ -101,26 +97,38 @@ export async function setupDashboard() {
   const exportButton = jobSection.querySelector<HTMLButtonElement>('.rc-jobs__head button');
   let filter = 'all';
 
-  let jobs: DashboardJob[] = [];
-  let stats: Stat[] = [];
-
+  const id = company.id;
+  const nav = pagerAfter(list);
+  const interviewsHost = document.getElementById('employer-interviews')!;
+  const interviewsNav = pagerAfter(interviewsHost);
+  let counts = new Map<string, number>(), pageNo = 1, listVersion = 0, interviewVersion = 0;
+  async function loadInterviews(page = 1) {
+    const version = ++interviewVersion;
+    const result = await todayInterviews(id, page);
+    if (version === interviewVersion) {
+      renderInterviews(result.rows, result.total);
+      renderPager(interviewsNav, result.page, result.total, 'ca phỏng vấn', n => loadInterviews(n).catch(showError));
+    }
+    return result.total;
+  }
   async function load() {
     list.replaceChildren(stateBlock('loading'));
     try {
-      jobs = await companyJobs(company!.id);
-      stats = await applicationStats(jobs.map(j => j.id));
-      const interviews = await todayInterviews(company!.id).catch(() => []);
-      renderKpis(jobs, stats, interviews.length);
-      renderInterviews(interviews);
-      void renderTalentMatching(company!.id);
-      void renderFunnel(company!.id);
+      const [totals, total, fresh, interviewing, offered, hired, interviews, depts] = await Promise.all([
+        Promise.all(statusFilters.map(async ([key, , statuses]) => [key, await companyJobCount(id, statuses)] as const)),
+        applicationStats(id), applicationStats(id, undefined, true), applicationStats(id, 'interviewing'), applicationStats(id, 'offered'),
+        applicationStats(id, 'hired'), loadInterviews(), departments(id),
+      ]);
+      counts = new Map(totals);
+      renderKpis(counts.get('active')!, counts.get('pending_approval')!, total, fresh, interviewing, offered, hired, interviews);
+      void renderTalentMatching(id);
+      void renderFunnel(id);
       if (department) {
-        const departments = [...new Set(jobs.map(j => j.department).filter(Boolean))] as string[];
         const current = department.value;
-        department.replaceChildren(new Option('Tất cả phòng ban', ''), ...departments.map(d => new Option(`${d} (${jobs.filter(j => j.department === d).length})`, d)));
-        department.value = departments.includes(current) ? current : '';
+        department.replaceChildren(new Option('Tất cả phòng ban', ''), ...depts.map(([name, n]) => new Option(`${name} (${n})`, name)));
+        department.value = depts.some(([name]) => name === current) ? current : '';
       }
-      render();
+      await render(pageNo);
     } catch (error) {
       list.replaceChildren(stateBlock('error', undefined, () => void load()));
       showError(error);
@@ -128,18 +136,15 @@ export async function setupDashboard() {
   }
 
   function renderTabs() {
-    tabBar.replaceChildren(...statusFilters.map(([key, name, test]) => {
-      const tab = el('button', { type: 'button', className: 'ui-pill' }, el('span', {}, name), el('span', { className: 'rc-count' }, String(jobs.filter(test).length)));
+    tabBar.replaceChildren(...statusFilters.map(([key, name]) => {
+      const tab = el('button', { type: 'button', className: 'ui-pill' }, el('span', {}, name), el('span', { className: 'rc-count' }, String(counts.get(key) ?? 0)));
       tab.setAttribute('aria-pressed', String(key === filter));
-      bind(tab, () => { filter = key; render(); });
+      bind(tab, () => { filter = key; void render(1); });
       return tab;
     }));
   }
 
-  function card(job: DashboardJob) {
-    const jobStats = stats.filter(s => s.job_id === job.id);
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const fresh = jobStats.filter(s => new Date(s.applied_at) >= today).length;
+  function card(job: DashboardJob, { fresh, interviewing }: JobCounts) {
     const cell = (name: string, ...content: (Node | string)[]) => el('div', { className: 'rc-cell' }, el('span', { className: 'rc-cell__label' }, name), ...content);
     const line1 = [job.department || 'Chưa chọn phòng ban', job.city ?? job.address ?? 'Chưa có địa chỉ', workTypeLabel[job.work_type] ?? scheduleLabel[job.work_type] ?? (job.work_type ? String(job.work_type).replace(/_/g, ' ') : '')].filter(Boolean).join(' · ');
     const line2 = [
@@ -159,7 +164,7 @@ export async function setupDashboard() {
       el('div', { className: 'rc-cell rc-cell--status' }, el('span', { className: `ei-chip ei-chip-${job.status}` }, jobStatusLabel[job.status] ?? job.status)),
       cell('Tổng hồ sơ nộp', el('strong', {}, String(job.application_count ?? 0)), fresh ? el('small', {}, ` (+${fresh} mới)`) : ''),
       cell('Lượt xem tin', el('strong', {}, String(job.view_count ?? 0))),
-      cell('Đang phỏng vấn', el('strong', {}, String(jobStats.filter(s => s.status === 'interviewing').length))),
+      cell('Đang phỏng vấn', el('strong', {}, String(interviewing))),
       cell('Hạn nộp', deadlineCell(job)));
     c.dataset.jobId = job.id;
     if (job.status === 'rejected' && job.rejection_reason) {
@@ -184,19 +189,25 @@ export async function setupDashboard() {
     return c;
   }
 
-  function render() {
+  async function render(page: number) {
+    const version = ++listVersion;
     renderTabs();
-    const query = (search?.value || '').trim().toLocaleLowerCase('vi');
-    const test = statusFilters.find(([key]) => key === filter)![2];
-    const visible = jobs.filter(test).filter(j => (!department?.value || j.department === department.value) && (!query || `${j.title} ${j.department ?? ''}`.toLocaleLowerCase('vi').includes(query)));
-    if (!jobs.length) {
-      list.replaceChildren(el('div', { className: 'ui-empty' }, el('p', {}, 'Bạn chưa có tin tuyển dụng nào.'), el('a', { className: 'ui-btn ui-btn--primary', href: routes['post-job'] }, 'Đăng tin đầu tiên')));
-      return;
-    }
-    list.replaceChildren(...(visible.length ? visible.map(card) : [stateBlock('empty', 'Không có tin nào khớp bộ lọc.')]));
+    try {
+      const result = await companyJobs(id, page, statusFilters.find(([key]) => key === filter)![2], department?.value, search?.value.trim());
+      if (version !== listVersion) return;
+      const cards = await Promise.all(result.rows.map(async job => {
+        const [fresh, interviewing] = await Promise.all([applicationStats(id, undefined, true, job.id), applicationStats(id, 'interviewing', false, job.id)]);
+        return card(job, { fresh, interviewing });
+      }));
+      if (version !== listVersion) return;
+      pageNo = result.page;
+      renderPager(nav, pageNo, result.total, 'tin tuyển dụng', render);
+      if (!counts.get('all')) {
+        list.replaceChildren(el('div', { className: 'ui-empty' }, el('p', {}, 'Bạn chưa có tin tuyển dụng nào.'), el('a', { className: 'ui-btn ui-btn--primary', href: routes['post-job'] }, 'Đăng tin đầu tiên')));
+      } else list.replaceChildren(...(cards.length ? cards : [stateBlock('empty', 'Không có tin nào khớp bộ lọc.')]));
+    } catch (error) { if (version === listVersion) showError(error, list); }
   }
-
-  function renderInterviews(rows: Awaited<ReturnType<typeof todayInterviews>>) {
+  function renderInterviews(rows: Awaited<ReturnType<typeof todayInterviews>>['rows'], total: number) {
     const cardBox = document.getElementById('employer-interviews');
     if (!cardBox) return;
     const count = cardBox.querySelector('.ui-chip');
@@ -283,6 +294,8 @@ export async function setupDashboard() {
   }
 
   function openTalentSearch(companyId: string) {
+    let version = 0;
+    let nav: HTMLElement | undefined;
     dialog('Tìm kiếm hồ sơ sinh viên', `
       <div class="flex flex-col gap-sm">
         <label>Từ khóa (Tên, chuyên ngành, kỹ năng...)
@@ -308,13 +321,19 @@ export async function setupDashboard() {
       const cty = value(form, 'city');
       const yr = Number(value(form, 'grad_year')) || undefined;
 
+      const results = resultsEl;
+      nav ??= pagerAfter(results);
+      async function searchPage(page: number) {
+        const request = ++version;
       try {
-        const hits = await searchCandidates({ query: q, city: cty, graduationYear: yr, limit: 15 });
+        const hits = await searchCandidates({ query: q, city: cty, graduationYear: yr, limit: TABLE_SIZE, offset: (page - 1) * TABLE_SIZE });
+        if (request !== version) return;
+        renderPager(nav!, page, hits[0]?.total_count ?? 0, 'ứng viên', searchPage);
         if (!hits.length) {
-          resultsEl.innerHTML = '<p class="ei-muted">Không tìm thấy sinh viên nào phù hợp.</p>';
+          results.innerHTML = '<p class="ei-muted">Không tìm thấy sinh viên nào phù hợp.</p>';
           return;
         }
-        resultsEl.replaceChildren(
+        results.replaceChildren(
           ...hits.map(student => {
             const card = el('div', { className: 'ui-row rc-hit' },
               el('div', { className: 'rc-person' },
@@ -346,15 +365,21 @@ export async function setupDashboard() {
             return card;
           })
         );
-      } catch (err) { showError(err, resultsEl); }
-    });
+      } catch (err) { showError(err, results); }
+      }
+      await searchPage(1);
+      return false;
+    }, { keepOpen: true });
   }
 
-  search?.addEventListener('input', render);
-  department?.addEventListener('change', render);
-  if (exportButton) bind(exportButton, () => csv(`tin-tuyen-dung-${new Date().toISOString().slice(0, 10)}.csv`, [
+  let timer = 0;
+  search?.addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => render(1), 250); });
+  department?.addEventListener('change', () => render(1));
+  if (exportButton) bind(exportButton, async () => {
+    const jobs = await allPages((page, size) => companyJobs(id, page, [], '', '', size));
+    csv(`tin-tuyen-dung-${new Date().toISOString().slice(0, 10)}.csv`, [
     ['Vị trí', 'Trạng thái', 'Phòng ban', 'Số lượng', 'Hồ sơ', 'Lượt xem', 'Ngày đăng'],
     ...jobs.map(j => [j.title, jobStatusLabel[j.status] ?? j.status, j.department ?? '', String(j.openings ?? 0), String(j.application_count ?? 0), String(j.view_count ?? 0), j.published_at ? j.published_at.slice(0, 10) : '']),
-  ]));
+  ]); });
   await load();
 }

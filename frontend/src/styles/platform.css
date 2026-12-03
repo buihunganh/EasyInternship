@@ -7,6 +7,7 @@
  *   .ui-shell--main-right   grid: main | right rail 300 (detail pages)
  *   .ui-shell--left-main    grid: left rail 225 | main (settings, notifications)
  *                           (<992px the right rail drops under main; <768px everything is one column)
+ *   .ui-pager               numbered navigation with range, 44px controls and keyboard focus
  *   .ui-rail                a rail column (stack of cards, gap 8px); add .ui-rail--sticky to stick under the nav
  *   .ui-main                the main column (stack of cards, gap 8px)
  * Surfaces
@@ -27,6 +28,7 @@
  *   .ui-chip                22px status chip, neutral. --success --warning --danger --signal --neutral --accent
  *   .ui-deadline            "Còn N ngày" in tabular numbers; add .is-soon (≤3 days) for the signal colour
  *   .ui-meta                12px faint meta line; children separated by " · "
+ *   .ui-pager               numbered navigation with range, 44px controls and keyboard focus
  * Lists
  *   .ui-list                list inside one card; rows separated by hairlines (no boxed card per item)
  *   .ui-row                 list row: [media] [body: .ui-row__title / .ui-row__subtitle / .ui-meta] [actions]
@@ -277,3 +279,13 @@ body .ui-profile-card__link:hover{background:var(--ui-subtle);color:var(--ui-tex
 .apply-cv-links{margin-top:-4px}
 [hidden]{display:none!important}
 button .material-symbols-outlined{pointer-events:none;flex-shrink:0;max-width:1.3em;overflow:hidden;white-space:nowrap}
+
+body .ui-pager:not([hidden]), .ui-pager__controls { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:var(--ui-space-1); }
+body .ui-pager[hidden] { display:none; }
+body .ui-pager { padding:var(--ui-space-2); color:var(--ui-muted); font-size:var(--ui-text-sm); }
+.ui-pager p { margin-inline-end:var(--ui-space-2); }
+body .ui-pager button { min-width:44px; min-height:44px; padding-inline:var(--ui-space-2); border-radius:var(--ui-radius-pill); background:var(--ui-surface); color:var(--ui-text); }
+body .ui-pager button:hover { background:var(--ui-subtle); }
+body .ui-pager button[aria-current=page] { background:var(--ui-ink); color:var(--ui-surface); }
+body .ui-pager button:focus-visible { outline:2px solid var(--ui-primary); outline-offset:2px; }
+body .ui-pager button:disabled { color:var(--ui-faint); opacity:.6; }

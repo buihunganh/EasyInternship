@@ -1,3 +1,5 @@
+import { pagedList, renderPager } from '../../core/ui/pager';
+import { allPages } from '../../core/pagination';
 // University officer portal (/pages/university-portal/): UseCase_University, DFD 8.3 / 8.4.
 // Every officer action goes through an RPC or RLS policy scoped to the officer's own university.
 import { dialog, toast } from '../../core/ui/feedback';
@@ -70,16 +72,12 @@ export async function setupUniversityPortal() {
     if (badge) { badge.textContent = n ? String(n) : ''; badge.hidden = !n; badge.setAttribute('aria-label', `${n} mục cần xử lý`); }
   };
   async function refreshCounts() {
-    const [students, jobs, reports, events, inquiries] = await Promise.allSettled([
-      api.listStudents(uniId), api.exclusiveJobs(uniId), api.internshipReports(uniId), api.officerEvents(uniId), api.inquiries(uniId)]);
-    if (students.status === 'fulfilled') setCount('students', students.value.filter(s => s.verification_status === 'pending').length);
-    if (jobs.status === 'fulfilled') setCount('jobs', jobs.value.filter(j => j.university_approval === 'pending' && j.status !== 'draft').length);
-    if (reports.status === 'fulfilled') setCount('reports', reports.value.filter(r => r.status === 'submitted').length);
-    if (events.status === 'fulfilled') setCount('events', events.value.reduce((n, e) => n + (e.event_booths ?? []).filter(b => b.status === 'pending').length, 0));
-    if (inquiries.status === 'fulfilled') setCount('inquiries', inquiries.value.filter(i => i.status === 'new').length);
+    const counts = await api.pendingCounts(uniId);
+    Object.entries(counts).forEach(([key, n]) => setCount(key, n));
   }
 
   const current = (): Tab => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'overview'; };
+  let pageNo = 1;
   async function show() {
     const tab = current();
     nav.querySelectorAll<HTMLAnchorElement>('a[data-tab]').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -113,25 +111,20 @@ export async function setupUniversityPortal() {
 
   // --- Overview ---------------------------------------------------------------------------
   async function overview(panel: HTMLElement) {
-    const [rows, students, jobs, reports, events, inquiries] = await Promise.all([
-      api.placement().catch(() => [] as api.Placement[]), api.listStudents(uniId), api.exclusiveJobs(uniId),
-      api.internshipReports(uniId), api.officerEvents(uniId), api.inquiries(uniId)]);
+    const [rows, pending, certified, registered, verified, applied, interviewed, offered, hired] = await Promise.all([
+      api.placement().catch(() => [] as api.Placement[]), api.pendingCounts(uniId), api.reportCount(uniId, 'certified'),
+      api.studentCount(uniId), api.studentCount(uniId, 'verified'), api.placementStudentCount(uniId),
+      api.placementStudentCount(uniId, ['interviewing','offered','hired','offer_declined']),
+      api.placementStudentCount(uniId, ['offered','hired','offer_declined']), api.placementStudentCount(uniId, ['hired']),
+    ]);
     const k = rows[0];
-    // Live counts (the placement warehouse refreshes nightly)
-    const live = {
-      registered: students.length,
-      verified: students.filter(s => s.verification_status === 'verified').length,
-      applied: students.filter(s => s.applications.length).length,
-      interviewed: students.filter(s => s.applications.some(a => ['interviewing', 'offered', 'hired', 'offer_declined'].includes(a.status))).length,
-      offered: students.filter(s => s.applications.some(a => ['offered', 'hired', 'offer_declined'].includes(a.status))).length,
-      hired: students.filter(s => s.applications.some(a => a.status === 'hired')).length,
-    };
+    const live = { registered, verified, applied, interviewed, offered, hired };
     const stat = (label: string, value: string, note: string) => el('div', { className: 'up-stat' }, el('span', { className: 'up-stat__label' }, label), el('strong', { className: 'up-stat__value' }, value), el('span', { className: 'up-stat__note' }, note));
     const stats = el('div', { className: 'up-stats' },
       stat('Sinh viên trên nền tảng', String(live.registered), `${live.verified} đã xác thực`),
       stat('Đã ứng tuyển', String(live.applied), live.registered ? `${Math.round(live.applied / live.registered * 100)}% sinh viên` : '—'),
       stat('Nhận việc thực tập', String(live.hired), live.applied ? `${Math.round(live.hired / live.applied * 100)}% người ứng tuyển` : '—'),
-      stat('Báo cáo đã chứng thực', String(reports.filter(r => r.status === 'certified').length), `${reports.filter(r => r.status === 'submitted').length} chờ chứng thực`));
+      stat('Báo cáo đã chứng thực', String(certified), `${pending.reports} chờ chứng thực`));
 
     // Funnel: one series, bars share one scale
     const steps: [string, number][] = [['Đăng ký', live.registered], ['Xác thực', live.verified], ['Ứng tuyển', live.applied], ['Phỏng vấn', live.interviewed], ['Nhận offer', live.offered], ['Nhận việc', live.hired]];
@@ -143,11 +136,11 @@ export async function setupUniversityPortal() {
         el('span', { className: 'up-funnel__value', role: 'cell' }, String(n)))));
 
     const todo: [Tab, string, number][] = [
-      ['students', 'Sinh viên chờ xác thực', students.filter(s => s.verification_status === 'pending').length],
-      ['jobs', 'Tin độc quyền chờ duyệt', jobs.filter(j => j.university_approval === 'pending' && j.status !== 'draft').length],
-      ['reports', 'Báo cáo thực tập chờ chứng thực', reports.filter(r => r.status === 'submitted').length],
-      ['events', 'Gian hàng sự kiện chờ duyệt', events.reduce((n, e) => n + (e.event_booths ?? []).filter(b => b.status === 'pending').length, 0)],
-      ['inquiries', 'Liên hệ hợp tác mới', inquiries.filter(i => i.status === 'new').length],
+      ['students', 'Sinh viên chờ xác thực', pending.students],
+      ['jobs', 'Tin độc quyền chờ duyệt', pending.jobs],
+      ['reports', 'Báo cáo thực tập chờ chứng thực', pending.reports],
+      ['events', 'Gian hàng sự kiện chờ duyệt', pending.events],
+      ['inquiries', 'Liên hệ hợp tác mới', pending.inquiries],
     ];
     const todoList = el('ul', { className: 'ui-list up-todo' }, ...todo.map(([tab, label, n]) => el('li', {},
       el('a', { href: `#${tab}` }, el('span', {}, label), el('span', { className: `ui-chip ${n ? 'ui-chip--warning' : 'ui-chip--neutral'}` }, String(n))))));
@@ -182,40 +175,40 @@ export async function setupUniversityPortal() {
   let studentFilter: 'pending' | 'verified' | 'other' | 'all' = 'pending';
   let studentQuery = '';
   async function students(panel: HTMLElement) {
-    const list = await api.listStudents(uniId);
-    const draw = () => {
-      const q = norm(studentQuery);
-      const rows = list.filter(s => (studentFilter === 'all' || (studentFilter === 'other' ? !['pending', 'verified'].includes(s.verification_status) : s.verification_status === studentFilter))
-        && (!q || norm(`${s.profile?.full_name} ${s.profile?.email} ${s.student_code} ${s.major}`).includes(q)));
-      body.replaceChildren(...(rows.length ? rows.map(studentRow) : [el('p', { className: 'up-empty' }, 'Không có sinh viên phù hợp.')]));
-    };
-    const search = el('input', { type: 'search', className: 'up-search', placeholder: 'Tìm tên, email, MSSV, ngành...', value: studentQuery, 'aria-label': 'Tìm sinh viên' });
-    search.addEventListener('input', () => { studentQuery = search.value; draw(); });
-    const exportBtn = btn('Xuất CSV', 'neutral', () => csv(`sinh-vien-${uni?.short_name || 'truong'}.csv`, [
-      ['Họ tên', 'Email', 'MSSV', 'Ngành', 'GPA', 'Năm tốt nghiệp', 'Xác thực', 'Số đơn', 'Trạng thái gần nhất', 'Nhận việc tại'],
-      ...list.map(s => {
-        const hired = s.applications.find(a => a.status === 'hired');
-        const hiredJob = hired?.job as { title: string; company: { name: string } | null } | null | undefined;
-        return [s.profile?.full_name || '', s.profile?.email || '', s.student_code || '', s.major || '', s.gpa == null ? '' : String(s.gpa), s.graduation_year == null ? '' : String(s.graduation_year),
-          verifyStatusLabel[s.verification_status] || s.verification_status, String(s.applications.length),
-          s.applications[0] ? applicationStatusLabel[s.applications[0].status] || s.applications[0].status : '', hiredJob ? `${hiredJob.title} – ${hiredJob.company?.name || ''}` : ''];
-      })]), 'download');
     const body = el('div', { className: 'up-rows' });
-    const counts = (f: string) => list.filter(s => f === 'all' || (f === 'other' ? !['pending', 'verified'].includes(s.verification_status) : s.verification_status === f)).length;
+    const counts = new Map(await Promise.all(['pending', 'verified', 'other', 'all'].map(async key => [key, await api.studentCount(uniId, key)] as const)));
+    const count = (key: string) => counts.get(key) ?? 0;
+    const search = el('input', { type: 'search', className: 'up-search', placeholder: 'Tìm tên, email, MSSV, ngành...', value: studentQuery, 'aria-label': 'Tìm sinh viên' });
+    let timer = 0;
+    search.addEventListener('input', () => { studentQuery = search.value; clearTimeout(timer); timer = window.setTimeout(() => load(1), 250); });
+    const exportBtn = btn('Xuất CSV', 'neutral', async () => {
+      try {
+        const rows = await allPages((page, size) => api.listStudents(uniId, page, 'all', '', size));
+        csv(`sinh-vien-${uni?.short_name || 'truong'}.csv`, [
+          ['Họ tên', 'Email', 'MSSV', 'Ngành', 'GPA', 'Năm tốt nghiệp', 'Xác thực', 'Số đơn', 'Trạng thái gần nhất', 'Nhận việc tại'],
+          ...rows.map(s => [s.profile?.full_name ?? '', s.profile?.email ?? '', s.student_code ?? '', s.major ?? '',
+            String(s.gpa ?? ''), String(s.graduation_year ?? ''), verifyStatusLabel[s.verification_status], String(s.applications),
+            s.latest ? applicationStatusLabel[s.latest.status] : '', s.hired ? `${s.hired.job?.title ?? ''} – ${s.hired.job?.company?.name ?? ''}` : '']),
+        ]);
+      } catch (error) { showError(error); }
+    }, 'download');
     panel.replaceChildren(
       head('Sinh viên', 'Xác thực tài khoản sinh viên (MSSV) và theo dõi tiến độ ứng tuyển', exportBtn),
-      el('div', { className: 'up-toolbar' }, pills([['pending', `Chờ xác thực (${counts('pending')})`], ['verified', `Đã xác thực (${counts('verified')})`], ['other', `Khác (${counts('other')})`], ['all', `Tất cả (${counts('all')})`]], studentFilter, v => { studentFilter = v; students(panel); }), search),
+      el('div', { className: 'up-toolbar' }, pills([['pending', `Chờ xác thực (${count('pending')})`], ['verified', `Đã xác thực (${count('verified')})`], ['other', `Khác (${count('other')})`], ['all', `Tất cả (${count('all')})`]], studentFilter, v => { studentFilter = v; students(panel); }), search),
       body);
-    draw();
+    const load = pagedList(body, 'sinh viên', page => api.listStudents(uniId, page, studentFilter, studentQuery.trim()), ({ rows }) => {
+      body.replaceChildren(...(rows.length ? rows.map(studentRow) : [el('p', { className: 'up-empty' }, 'Không có sinh viên phù hợp.')]));
+    }, error => showError(error, body));
+    await load();
   }
   function studentRow(s: api.PortalStudent) {
     const name = s.profile?.full_name || s.profile?.email || 'Sinh viên';
-    const latest = s.applications[0];
-    const hired = s.applications.find(a => a.status === 'hired');
+    const latest = s.latest;
+    const hired = s.hired;
     const hiredJob = hired?.job as { title: string; company: { name: string } | null } | null | undefined;
-    const progress = !s.applications.length ? 'Chưa ứng tuyển'
+    const progress = !s.applications ? 'Chưa ứng tuyển'
       : hired ? `Nhận việc: ${hiredJob?.title || ''} – ${hiredJob?.company?.name || ''}`
-      : `${s.applications.length} đơn · gần nhất: ${applicationStatusLabel[latest.status] || latest.status}`;
+      : `${s.applications} đơn · gần nhất: ${applicationStatusLabel[latest.status] || latest.status}`;
     const actions = el('div', { className: 'up-actions' });
     const decide = async (approve: boolean) => {
       const note = await askNote(approve ? `Xác thực ${name}` : `Từ chối xác thực ${name}`, approve ? 'Xác thực' : 'Từ chối', !approve,
@@ -236,18 +229,23 @@ export async function setupUniversityPortal() {
       actions);
   }
   function studentDetail(s: api.PortalStudent) {
-    const apps = s.applications.map(a => {
+    const modal = dialog(s.profile?.full_name || 'Sinh viên', `<p>${esc(s.profile?.email || '')}${s.profile?.phone ? ' · ' + esc(s.profile.phone) : ''}</p>
+      <p class="app-muted">MSSV ${esc(s.student_code || '—')} · ${esc(s.major || '')} · ${esc(verifyStatusLabel[s.verification_status] || '')}${s.verified_at ? ' ngày ' + esc(formatDate(s.verified_at)) : ''}</p>
+      <h3>Đơn ứng tuyển (${s.applications})</h3><div class="up-student-history"></div>`, 'Đóng');
+    const history = modal.querySelector<HTMLElement>('.up-student-history')!;
+    void pagedList(history, 'đơn ứng tuyển', page => api.studentApplications(s.user_id, page), ({ rows }) => {
+    const apps = rows.map(a => {
       const job = a.job as { title: string; company: { name: string } | null } | null;
       return `<li><strong>${esc(job?.title || 'Tin tuyển dụng')}</strong> – ${esc(job?.company?.name || '')}<br><span class="app-muted">${esc(applicationStatusLabel[a.status] || a.status)} · nộp ${esc(formatDate(a.applied_at))}</span></li>`;
     }).join('');
-    dialog(s.profile?.full_name || 'Sinh viên', `<p>${esc(s.profile?.email || '')}${s.profile?.phone ? ' · ' + esc(s.profile.phone) : ''}</p>
-      <p class="app-muted">MSSV ${esc(s.student_code || '—')} · ${esc(s.major || '')} · ${esc(verifyStatusLabel[s.verification_status] || '')}${s.verified_at ? ' ngày ' + esc(formatDate(s.verified_at)) : ''}</p>
-      <h3>Đơn ứng tuyển (${s.applications.length})</h3>${apps ? `<ul class="up-dialog-list">${apps}</ul>` : '<p class="app-muted">Chưa ứng tuyển vị trí nào.</p>'}`, 'Đóng');
+      history.innerHTML = apps ? '<ul class="up-dialog-list">' + apps + '</ul>' : '<p class="app-muted">Chưa ứng tuyển vị trí nào.</p>';
+    }, error => showError(error, history))();
   }
 
   // --- Exclusive jobs ---------------------------------------------------------------------
   async function jobs(panel: HTMLElement) {
-    const list = (await api.exclusiveJobs(uniId)).filter(j => j.status !== 'draft');
+    const result = await api.exclusiveJobs(uniId, pageNo);
+    const list = result.rows;
     const rows = list.map(j => {
       const company = j.company as { id: string; name: string } | null;
       const actions = el('div', { className: 'up-actions' });
@@ -269,15 +267,21 @@ export async function setupUniversityPortal() {
     });
     panel.replaceChildren(head('Tin tuyển dụng độc quyền', 'Doanh nghiệp đối tác đăng tin chỉ dành cho sinh viên trường bạn; tin hiển thị khi cả quản trị viên và nhà trường đã duyệt'),
       el('div', { className: 'up-rows' }, ...(rows.length ? rows : [el('p', { className: 'up-empty' }, 'Chưa có tin độc quyền nào gửi tới trường.')])));
+    if (!panel.isConnected) return;
+    pageNo = result.page;
+    const pager = el('nav', { 'aria-label': 'Phân trang' });
+    panel.append(pager);
+    renderPager(pager, result.page, result.total, 'tin', next => { pageNo = next; void show(); });
   }
 
   // --- Internship reports -----------------------------------------------------------------
   let reportFilter: 'submitted' | 'certified' | 'rejected' | 'all' = 'submitted';
   async function reports(panel: HTMLElement) {
-    const list = await api.internshipReports(uniId);
+    const result = await api.internshipReports(uniId, pageNo, reportFilter);
+    const list = result.rows;
     const names = await api.profileNames(list.map(r => r.student_id));
-    const shown = list.filter(r => reportFilter === 'all' ? r.status !== 'draft' : r.status === reportFilter);
-    const rows = shown.map(r => {
+    const counts = new Map(await Promise.all(['submitted','certified','rejected','all'].map(async key => [key, await api.reportCount(uniId, key)] as const)));
+    const rows = list.map(r => {
       const app = r.application as { id: string; hired_at: string | null; job: { title: string; company: { name: string } | null } | null } | null;
       const actions = el('div', { className: 'up-actions' });
       if (r.status === 'submitted') {
@@ -307,28 +311,37 @@ export async function setupUniversityPortal() {
           r.review_note ? el('p', { className: 'up-row__note' }, `Ghi chú: ${r.review_note}`) : null),
         actions);
     });
-    const c = (f: string) => list.filter(r => f === 'all' ? r.status !== 'draft' : r.status === f).length;
+    const c = (f: string) => counts.get(f) ?? 0;
     panel.replaceChildren(head('Báo cáo thực tập', 'Sinh viên nộp báo cáo sau khi nhận việc, doanh nghiệp đánh giá, nhà trường chứng thực',
-      btn('Xuất CSV', 'neutral', () => csv(`bao-cao-thuc-tap-${uni?.short_name || 'truong'}.csv`, [
+      btn('Xuất CSV', 'neutral', async () => {
+        const list = await allPages((p, size) => api.internshipReports(uniId, p, 'all', size));
+        const names = await api.profileNames(list.map(r => r.student_id));
+        csv(`bao-cao-thuc-tap-${uni?.short_name || 'truong'}.csv`, [
         ['Sinh viên', 'Vị trí', 'Doanh nghiệp', 'Trạng thái', 'Đánh giá DN', 'Mã chứng nhận', 'Ngày chứng thực'],
         ...list.filter(r => r.status !== 'draft').map(r => {
           const app = r.application as { job: { title: string; company: { name: string } | null } | null } | null;
           return [names.get(r.student_id) || '', app?.job?.title || '', app?.job?.company?.name || '', certLabel[r.status] || r.status, r.employer_rating == null ? '' : String(r.employer_rating), r.verification_code || '', r.certified_at ? formatDate(r.certified_at) : ''];
-        })]), 'download')),
-      el('div', { className: 'up-toolbar' }, pills([['submitted', `Chờ chứng thực (${c('submitted')})`], ['certified', `Đã chứng thực (${c('certified')})`], ['rejected', `Cần chỉnh sửa (${c('rejected')})`], ['all', `Tất cả (${c('all')})`]], reportFilter, v => { reportFilter = v; reports(panel); })),
+        })]); }, 'download')),
+      el('div', { className: 'up-toolbar' }, pills([['submitted', `Chờ chứng thực (${c('submitted')})`], ['certified', `Đã chứng thực (${c('certified')})`], ['rejected', `Cần chỉnh sửa (${c('rejected')})`], ['all', `Tất cả (${c('all')})`]], reportFilter, v => { reportFilter = v; pageNo = 1; void show(); })),
       el('div', { className: 'up-rows' }, ...(rows.length ? rows : [el('p', { className: 'up-empty' }, 'Không có báo cáo nào.')])));
+    if (!panel.isConnected) return;
+    pageNo = result.page;
+    const pager = el('nav', { 'aria-label': 'Phân trang' });
+    panel.append(pager);
+    renderPager(pager, result.page, result.total, 'báo cáo', next => { pageNo = next; void show(); });
   }
 
   // --- Events -----------------------------------------------------------------------------
   async function events(panel: HTMLElement) {
-    const list = await api.officerEvents(uniId);
+    const result = await api.officerEvents(uniId, pageNo);
+    const list = result.rows;
     const rows = list.map(e => {
       const regCount = (e.event_registrations as unknown as { count: number }[] | null)?.[0]?.count ?? 0;
-      const booths = e.event_booths ?? [];
-      const pendingBooths = booths.filter(b => b.status === 'pending').length;
+      const booths = e.event_booths[0]?.count ?? 0;
+      const pendingBooths = e.pending[0]?.count ?? 0;
       const actions = el('div', { className: 'up-actions' },
         btn(`Người đăng ký (${regCount})`, 'neutral', () => registrations(e), 'how_to_reg'),
-        btn(`Gian hàng (${booths.length})${pendingBooths ? ` · ${pendingBooths} chờ duyệt` : ''}`, pendingBooths ? 'primary' : 'neutral', () => boothDialog(e), 'storefront'),
+        btn(`Gian hàng (${booths})${pendingBooths ? ` · ${pendingBooths} chờ duyệt` : ''}`, pendingBooths ? 'primary' : 'neutral', () => boothDialog(e), 'storefront'),
         btn('Sửa', 'tertiary', () => eventForm(e)));
       if (e.status === 'draft') actions.append(btn('Công bố', 'primary', () => setEventStatus(e, 'published')));
       if (e.status === 'published') actions.append(btn('Hủy sự kiện', 'danger', () => setEventStatus(e, 'cancelled')));
@@ -345,6 +358,11 @@ export async function setupUniversityPortal() {
     });
     panel.replaceChildren(head('Sự kiện & Career Fair', 'Tạo sự kiện, duyệt gian hàng doanh nghiệp và điểm danh sinh viên bằng mã vé', btn('Tạo sự kiện', 'primary', () => eventForm(), 'add')),
       el('div', { className: 'up-rows' }, ...(rows.length ? rows : [el('p', { className: 'up-empty' }, 'Chưa có sự kiện nào. Bấm "Tạo sự kiện" để bắt đầu.')])));
+    if (!panel.isConnected) return;
+    pageNo = result.page;
+    const pager = el('nav', { 'aria-label': 'Phân trang' });
+    panel.append(pager);
+    renderPager(pager, result.page, result.total, 'sự kiện', next => { pageNo = next; void show(); });
   }
   async function setEventStatus(e: api.OfficerEvent, status: 'published' | 'cancelled' | 'completed') {
     const ask = status === 'cancelled' ? confirm(`Hủy sự kiện "${e.title}"? Sinh viên đã đăng ký sẽ thấy trạng thái hủy.`) : true;
@@ -387,25 +405,28 @@ export async function setupUniversityPortal() {
       return false;
     }, { keepOpen: true });
     const box = modal.querySelector<HTMLElement>('.up-reg-list')!;
-    async function fill() {
-      showState(box, 'loading');
-      try {
-        const regs = await api.eventRegistrations(e.id);
+    let checked = 0;
+    const fill = pagedList(box, 'lượt đăng ký', async page => {
+      const result = await api.eventRegistrations(e.id, page);
+      checked = result.checked;
+      return result;
+    }, ({ rows: regs, total }) => {
         if (!regs.length) { showState(box, 'empty', 'Chưa có sinh viên đăng ký.'); return; }
         const exp = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm' }, 'Xuất CSV danh sách');
-        exp.addEventListener('click', () => csv(`dang-ky-${e.id.slice(0, 8)}.csv`, [['Họ tên', 'Mã vé', 'Đăng ký lúc', 'Điểm danh lúc'], ...regs.map(r => [r.name, r.ticket_code, formatDateTime(r.created_at), r.checked_in_at ? formatDateTime(r.checked_in_at) : ''])]));
-        box.replaceChildren(el('p', { className: 'app-muted' }, `${regs.length} đăng ký · ${regs.filter(r => r.checked_in_at).length} đã điểm danh`), exp,
+        exp.addEventListener('click', async () => { const regs = await allPages((page, size) => api.eventRegistrations(e.id, page, size)); csv(`dang-ky-${e.id.slice(0, 8)}.csv`, [['Họ tên', 'Mã vé', 'Đăng ký lúc', 'Điểm danh lúc'], ...regs.map(r => [r.name, r.ticket_code, formatDateTime(r.created_at), r.checked_in_at ? formatDateTime(r.checked_in_at) : ''])]); });
+        box.replaceChildren(el('p', { className: 'app-muted' }, `${total} đăng ký · ${checked} đã điểm danh`), exp,
           el('ul', { className: 'up-dialog-list' }, ...regs.map(r => el('li', {}, el('strong', {}, r.name), ` · ${r.ticket_code} · `,
             r.checked_in_at ? el('span', { className: 'ui-chip ui-chip--success' }, `Đã điểm danh ${formatDateTime(r.checked_in_at)}`) : el('span', { className: 'ui-chip ui-chip--neutral' }, 'Chưa điểm danh')))));
-      } catch (error) { showState(box, 'error', toAppError(error).message); }
-    }
+    }, error => showError(error, box));
     fill();
   }
   function boothDialog(e: api.OfficerEvent) {
-    const booths = e.event_booths ?? [];
-    const modal = dialog(`Gian hàng · ${e.title}`, booths.length ? '<ul class="up-dialog-list up-booths"></ul>' : '<p class="app-muted">Chưa có doanh nghiệp nào đăng ký gian hàng.</p>', 'Đóng');
-    const list = modal.querySelector('.up-booths');
-    for (const b of booths) {
+    const modal = dialog(`Gian hàng · ${e.title}`, '<ul class="up-dialog-list up-booths"></ul>', 'Đóng');
+    const list = modal.querySelector('ul')!;
+    void pagedList(list, 'gian hàng', page => api.eventBooths(e.id, page), ({ rows }) => {
+      list.replaceChildren();
+      if (!rows.length) list.textContent = 'Chưa có doanh nghiệp nào đăng ký gian hàng.';
+      for (const b of rows) {
       const company = b.company as { id: string; name: string } | null;
       const li = el('li', {}, el('strong', {}, company?.name || 'Doanh nghiệp'), ' ', chip(b.status, approvalLabel), b.note ? el('p', { className: 'app-muted' }, b.note) : null);
       if (b.status === 'pending') {
@@ -414,13 +435,15 @@ export async function setupUniversityPortal() {
           btn('Từ chối', 'danger', async () => { const note = await askNote('Từ chối gian hàng', 'Từ chối', true); if (note === null) return; try { await api.reviewBooth(b.id, false, note); toast('Đã từ chối gian hàng.'); modal.close(); reload(); } catch (error) { showError(error); } }));
         li.append(row);
       }
-      list?.append(li);
-    }
+      list.append(li);
+      }
+    }, error => showError(error, list))();
   }
 
   // --- Partnerships -----------------------------------------------------------------------
   async function partners(panel: HTMLElement) {
-    const list = await api.partnerships(uniId);
+    const result = await api.partnerships(uniId, pageNo);
+    const list = result.rows;
     const rows = list.map(p => {
       const company = p.company as { id: string; name: string } | null;
       return el('article', { className: 'up-row' },
@@ -436,8 +459,13 @@ export async function setupUniversityPortal() {
     });
     panel.replaceChildren(head('Đối tác doanh nghiệp (MoU)', 'Doanh nghiệp có thỏa thuận đang hiệu lực được hiển thị trên trang trường và đăng tin độc quyền cho sinh viên', btn('Thêm đối tác', 'primary', () => partnerForm(), 'add')),
       el('div', { className: 'up-rows' }, ...(rows.length ? rows : [el('p', { className: 'up-empty' }, 'Chưa có đối tác nào.')])));
+    if (!panel.isConnected) return;
+    pageNo = result.page;
+    const pager = el('nav', { 'aria-label': 'Phân trang' });
+    panel.append(pager);
+    renderPager(pager, result.page, result.total, 'đối tác', next => { pageNo = next; void show(); });
   }
-  function partnerForm(p?: Awaited<ReturnType<typeof api.partnerships>>[number]) {
+  function partnerForm(p?: Awaited<ReturnType<typeof api.partnerships>>['rows'][number]) {
     const company = p?.company as { id: string; name: string } | null | undefined;
     const modal = dialog(p ? `Sửa MoU · ${company?.name}` : 'Thêm đối tác', `
       ${p ? '' : `<label>Tìm doanh nghiệp<input name="q" type="search" placeholder="Nhập tên doanh nghiệp" autocomplete="off"></label>
@@ -476,7 +504,8 @@ export async function setupUniversityPortal() {
 
   // --- Inquiries --------------------------------------------------------------------------
   async function inquiries(panel: HTMLElement) {
-    const list = await api.inquiries(uniId);
+    const result = await api.inquiries(uniId, pageNo);
+    const list = result.rows;
     const rows = list.map(i => {
       const status = el('select', { className: 'up-select', 'aria-label': 'Trạng thái liên hệ' }, ...Object.entries(inquiryLabel).map(([v, t]) => el('option', { value: v, selected: v === i.status }, t)));
       status.addEventListener('change', async () => {
@@ -491,10 +520,15 @@ export async function setupUniversityPortal() {
     });
     panel.replaceChildren(head('Liên hệ hợp tác', 'Yêu cầu gửi từ nút "Liên hệ" trên trang trường công khai'),
       el('div', { className: 'up-rows' }, ...(rows.length ? rows : [el('p', { className: 'up-empty' }, 'Chưa có yêu cầu liên hệ nào.')])));
+    if (!panel.isConnected) return;
+    pageNo = result.page;
+    const pager = el('nav', { 'aria-label': 'Phân trang' });
+    panel.append(pager);
+    renderPager(pager, result.page, result.total, 'liên hệ', next => { pageNo = next; void show(); });
   }
 
   const renderers: Record<Tab, (view: HTMLElement) => Promise<void>> = { overview, students, jobs, reports, events, partners, inquiries };
-  window.addEventListener('hashchange', show);
+  window.addEventListener('hashchange', () => { pageNo = 1; void show(); });
   refreshCounts().catch(() => undefined);
   await show();
 }

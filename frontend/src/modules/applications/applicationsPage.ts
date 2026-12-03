@@ -1,3 +1,4 @@
+import { pagedList } from '../../core/ui/pager';
 // My Applications (Phase 6): status chips + "NTD đã xem CV" badge, timeline from application_status_history,
 // interview RSVP (accept / propose new time / decline), offer accept / decline (reason required),
 // withdraw while under review. Plus saved jobs and job alerts tabs. ?id=<application> opens one.
@@ -11,7 +12,7 @@ import { el, stateBlock } from '../../core/render';
 import { publicUrl } from '../../core/supabase';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import {
-  createAlert, deleteAlert, listAlerts, listApplications, listIndustries, offerLetterUrl, respondInterview, respondOffer,
+  applicationCount, applicationPage, createAlert, deleteAlert, listAlerts, listApplications, listIndustries, offerLetterUrl, respondInterview, respondOffer,
   setAlertActive, statusHistory, withdraw, getInternshipReport, submitInternshipReport, type MyApplication,
 } from './api';
 
@@ -38,7 +39,6 @@ export async function setupApplicationsPage() {
   const list = document.getElementById('application-list')!;
   const filter = document.getElementById('app-filter') as HTMLSelectElement;
   const openId = new URLSearchParams(location.search).get('id');
-  let apps: MyApplication[] = [];
   const opened = new Set<string>(openId ? [openId] : []);
 
   // --- Tabs -------------------------------------------------------------------------------
@@ -55,28 +55,23 @@ export async function setupApplicationsPage() {
   tabs.forEach(t => bind(document.getElementById(`tab-${t}`), () => selectTab(t)));
 
   // --- Applications ---------------------------------------------------------------------------
-  async function load() {
-    list.replaceChildren(...skeletonRows());
-    try { apps = await listApplications(); render(); }
-    catch (error) { list.replaceChildren(stateBlock('error', undefined, () => void load())); showError(error); }
-  }
-
-  const matches = (a: MyApplication, f: string) => !f || (f === 'active' ? underReview.includes(a.status) : f === 'closed' ? closed.includes(a.status) : a.status === f);
+  const statuses = (f: string): MyApplication['status'][] => (f === 'active' ? underReview : f === 'closed' ? closed : f ? [f] : []) as MyApplication['status'][];
   const pills = [...document.querySelectorAll<HTMLButtonElement>('#app-pills [data-filter]')];
-  pills.forEach(p => bind(p, () => { filter.value = p.dataset.filter ?? ''; render(); }));
 
-  function render() {
-    document.getElementById('count-applications')!.textContent = String(apps.length);
-    const f = filter.value;
-    pills.forEach(p => { p.setAttribute('aria-pressed', String((p.dataset.filter ?? '') === f)); p.querySelector('.apps-pill__n')!.textContent = String(apps.filter(a => matches(a, p.dataset.filter ?? '')).length); });
-    const visible = apps.filter(a => matches(a, f));
-    pills.forEach(p => { p.hidden = !apps.length; });
-    if (!apps.length) {
-      list.replaceChildren(emptyState('work', 'Bạn chưa nộp đơn ứng tuyển nào.', el('a', { className: 'ui-btn ui-btn--primary ui-btn--md', href: routes.jobs }, 'Tìm việc ngay')));
-      return;
-    }
-    list.replaceChildren(...(visible.length ? visible.map(item) : [emptyState('filter_list', 'Không có đơn nào ở trạng thái này.')]));
+  const loadRows = pagedList(list, 'đơn ứng tuyển', page => listApplications(page, statuses(filter.value)), ({ rows }) => {
+    pills.forEach(p => p.setAttribute('aria-pressed', String((p.dataset.filter ?? '') === filter.value)));
+    if (rows.length) list.replaceChildren(...rows.map(item));
+    else list.replaceChildren(emptyState('assignment', filter.value ? 'Không có đơn ở trạng thái này.' : 'Bạn chưa ứng tuyển việc làm nào.',
+      filter.value ? undefined : el('a', { className: 'ui-btn ui-btn--primary ui-btn--md', href: routes.jobs }, 'Khám phá việc làm')));
+  }, error => showError(error, list));
+  async function load(page?: number) {
+    await Promise.all([loadRows(page), ...pills.map(async p => {
+      const n = await applicationCount(statuses(p.dataset.filter ?? ''));
+      p.querySelector('.apps-pill__n')!.textContent = String(n);
+      if (!p.dataset.filter) document.getElementById('count-apps')!.textContent = String(n);
+    })]);
   }
+  pills.forEach(p => bind(p, () => { filter.value = p.dataset.filter ?? ''; void loadRows(1); }));
 
   function item(app: MyApplication) {
     const job = app.job as { id: string; title: string; city: string | null; status: string; company: { id: string; name: string; logo_path: string | null } | null } | null;
@@ -222,16 +217,14 @@ export async function setupApplicationsPage() {
     return box;
   }
 
-  filter.addEventListener('change', render);
+  filter.addEventListener('change', () => loadRows(1));
 
   // --- Saved jobs -----------------------------------------------------------------------------
-  async function loadSaved() {
-    const box = document.getElementById('saved-list')!;
-    try {
-      const saved = await listSavedJobs();
-      document.getElementById('count-saved')!.textContent = String(saved.length);
-      if (!saved.length) { box.replaceChildren(emptyState('bookmark', 'Chưa có việc làm đã lưu.', el('a', { className: 'ui-btn ui-btn--secondary ui-btn--md', href: routes.jobs }, 'Khám phá việc làm'))); return; }
-      box.replaceChildren(...saved.map(s => {
+  const savedBox = document.getElementById('saved-list')!;
+  const loadSaved = pagedList(savedBox, 'việc làm', listSavedJobs, ({ rows: saved, total }) => {
+      document.getElementById('count-saved')!.textContent = String(total);
+      if (!saved.length) { savedBox.replaceChildren(emptyState('bookmark', 'Chưa có việc làm đã lưu.', el('a', { className: 'ui-btn ui-btn--secondary ui-btn--md', href: routes.jobs }, 'Khám phá việc làm'))); return; }
+      savedBox.replaceChildren(...saved.map(s => {
         const remove = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm' }, 'Bỏ lưu');
         bind(remove, async () => { try { await setJobSaved(s.job_id, false); await loadSaved(); } catch (error) { showError(error); } });
         const active = s.job?.status === 'active';
@@ -242,19 +235,16 @@ export async function setupApplicationsPage() {
             el('p', { className: 'ui-meta' }, el('span', {}, `Lưu ${relativeTime(s.created_at)}`), ...(active ? [] : [el('span', {}, 'không còn nhận hồ sơ')]))),
           el('div', { className: 'ui-row__actions' }, remove));
       }));
-    } catch (error) { showError(error, box); }
-  }
+  }, error => showError(error, savedBox));
 
   // --- Job alerts -----------------------------------------------------------------------------
   const industries = await listIndustries().catch(() => []);
   (document.getElementById('alert-industry') as HTMLSelectElement).append(...industries.map(i => new Option(i.name, String(i.id))));
-  async function loadAlerts() {
-    const box = document.getElementById('alert-list')!;
-    try {
-      const alerts = await listAlerts();
-      document.getElementById('count-alerts')!.textContent = String(alerts.length);
-      if (!alerts.length) { box.replaceChildren(emptyState('notifications_active', 'Chưa có thông báo việc làm.')); return; }
-      box.replaceChildren(...alerts.map(a => {
+  const alertsBox = document.getElementById('alert-list')!;
+  const loadAlerts = pagedList(alertsBox, 'thông báo', listAlerts, ({ rows: alerts, total }) => {
+      document.getElementById('count-alerts')!.textContent = String(total);
+      if (!alerts.length) { alertsBox.replaceChildren(emptyState('notifications_active', 'Chưa có thông báo việc làm.')); return; }
+      alertsBox.replaceChildren(...alerts.map(a => {
         const toggle = el('button', { type: 'button', className: 'ui-btn ui-btn--neutral ui-btn--sm' }, a.is_active ? 'Tạm dừng' : 'Bật lại');
         const remove = el('button', { type: 'button', className: 'ui-btn ui-btn--danger ui-btn--sm' }, 'Xóa');
         bind(toggle, async () => { try { await setAlertActive(a.id, !a.is_active); await loadAlerts(); } catch (error) { showError(error); } });
@@ -266,8 +256,7 @@ export async function setupApplicationsPage() {
             el('p', { className: 'ui-row__subtitle' }, `${criteria} · ${({ daily: 'hằng ngày', weekly: 'hằng tuần', instant: 'ngay khi có tin' } as Record<string, string>)[a.frequency]}`)),
           el('div', { className: 'ui-row__actions' }, toggle, remove));
       }));
-    } catch (error) { showError(error, box); }
-  }
+  }, error => showError(error, alertsBox));
   const alertForm = document.getElementById('alert-form') as HTMLFormElement;
   alertForm.addEventListener('submit', async e => {
     e.preventDefault();
@@ -283,7 +272,7 @@ export async function setupApplicationsPage() {
   });
 
   selectTab(new URLSearchParams(location.search).get('tab') ?? 'applications');
-  await Promise.all([load(), loadSaved(), loadAlerts()]);
+  await Promise.all([load(openId ? await applicationPage(openId).catch(() => 1) : 1), loadSaved(), loadAlerts()]);
   if (openId) document.getElementById(`application-${openId}`)?.scrollIntoView({ block: 'center' });
 
 }

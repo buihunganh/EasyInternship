@@ -1,3 +1,4 @@
+import { FEED_SIZE } from '../../core/pagination';
 import { isRecruiterWorkspace, workspaceHref } from '../../core/workspace';
 import { currentRole, currentProfile, currentSession } from '../../core/session';
 import { dialog, toast } from '../../core/ui/feedback';
@@ -11,7 +12,7 @@ import { formatDateTime, relativeTime, formatBytes, localDateTimeInput } from '.
 import { reportContent } from '../../core/report';
 import { routes, companyHref, jobHref } from '../../core/navigation';
 import {
-  listConversations, listMessages, sendMessage, uploadMessageAttachment,
+  activeConversationCount, listConversations, listMessages, sendMessage, uploadMessageAttachment,
   messageAttachmentUrl, cvSignedUrl, markConversationRead, setConversationPreference,
   subscribeToMessages, getConversationContext, getInterview, respondInterview,
   type ConversationItem, type MessageItem, type ConversationContextData
@@ -95,6 +96,41 @@ export async function setupMessages() {
   statusEl.hidden = true;
   section.children[1]?.after(statusEl);
 
+  let hasOlder = false, threadVersion = 0, listVersion = 0, offset = 0;
+  let exhausted = false;
+  const more = el('button', { type: 'button', className: 'ui-btn ui-btn--neutral', hidden: true }, 'Xem thêm');
+  feedContainer.after(more);
+  more.addEventListener('click', () => loadBatch());
+  function matchesConversation(conv: ConversationItem) {
+    const query = normal(searchInput.value || '');
+    return (currentFilterMode !== 'unread' || conv.unread_count > 0) &&
+      (!query || [conv.other_user?.full_name, conv.company?.name, conv.last_message_preview || 'Bắt đầu cuộc trò chuyện...',
+        conv.other_user?.role === 'student' ? 'Sinh viên ứng tuyển' : 'Nhà tuyển dụng'].some(v => normal(v || '').includes(query)));
+  }
+  async function loadBatch(reset = false) {
+    const version = ++listVersion;
+    if (reset) { offset = 0; exhausted = false; conversations = []; }
+    more.disabled = true;
+    try {
+      let added = 0;
+      while (!exhausted && added < FEED_SIZE) {
+        const batch = await listConversations(offset, undefined, currentFilterMode === 'archived');
+        if (version !== listVersion) return;
+        for (const conv of batch) {
+          offset++;
+          if (!conversations.some(c => c.id === conv.id) && matchesConversation(conv)) {
+            conversations.push(conv);
+            if (++added === FEED_SIZE) break;
+          }
+        }
+        if (batch.length < FEED_SIZE) exhausted = true;
+      }
+      more.hidden = exhausted;
+      renderConversationsList();
+    } catch (error) { if (version === listVersion) showError(error); }
+    finally { if (version === listVersion) more.disabled = false; }
+  }
+
   // Mobile conversation switcher button
   const switcher = button('Đổi hội thoại', () => {
     if (!conversations.length) {
@@ -110,6 +146,20 @@ export async function setupMessages() {
         const selectedId = value(form, 'conversation');
         selectConversation(selectedId, true);
       });
+    if (!exhausted) {
+      const next = el('button', { type: 'button', className: 'ui-btn ui-btn--neutral' }, 'Xem thêm');
+      modal.querySelector('label')?.after(next);
+      next.addEventListener('click', async () => {
+        next.disabled = true;
+        await loadBatch();
+        const select = modal.querySelector('select')!;
+        const selected = select.value;
+        select.replaceChildren(...conversations.map(c => new Option(c.other_user?.full_name || c.company?.name || 'Hội thoại', c.id)));
+        select.value = selected;
+        next.disabled = false;
+        next.hidden = exhausted;
+      });
+    }
   });
   switcher.classList.add('demo-conversation-switch');
   section.firstElementChild?.append(switcher);
@@ -118,7 +168,7 @@ export async function setupMessages() {
   async function loadData() {
     try {
       feedContainer.innerHTML = '<div class="msg-note">Đang tải cuộc trò chuyện...</div>';
-      conversations = await listConversations();
+      await loadBatch(true);
 
       const urlParams = new URLSearchParams(location.search);
       const convParam = urlParams.get('conversation');
@@ -126,17 +176,21 @@ export async function setupMessages() {
 
       let initial: ConversationItem | undefined;
       if (convParam) {
-        initial = conversations.find(c => c.id === convParam);
+        initial = conversations.find(c => c.id === convParam) ?? (await listConversations(0, convParam))[0];
+        if (initial && !conversations.some(c => c.id === initial!.id)) conversations.unshift(initial);
       } else if (candidateParam) {
-        initial = conversations.find(c =>
-          normal(c.other_user?.full_name || '').includes(normal(candidateParam)));
+        while (true) {
+          initial = conversations.find(c => normal(c.other_user?.full_name || '').includes(normal(candidateParam)));
+          if (initial || exhausted) break;
+          await loadBatch();
+        }
       }
 
       if (!initial && conversations.length > 0) {
         initial = conversations[0];
       }
 
-      if (allTab) setIconlessText(allTab, `Tất cả (${conversations.filter(c => !c.is_archived).length})`);
+      if (allTab) setIconlessText(allTab, `Tất cả (${await activeConversationCount()})`);
       renderConversationsList();
 
       if (initial) {
@@ -233,6 +287,8 @@ export async function setupMessages() {
   async function selectConversation(id: string, reveal = false) {
     const target = conversations.find(c => c.id === id);
     if (!target) return;
+    const version = ++threadVersion;
+    hasOlder = false;
     activeConv = target;
     if (reveal) grid.classList.add('msg-show-thread');
 
@@ -284,7 +340,9 @@ export async function setupMessages() {
         listMessages(target.id),
         getConversationContext(target)
       ]);
-      activeMessages = messagesData;
+      if (version !== threadVersion) return;
+      activeMessages = messagesData.messages;
+      hasOlder = messagesData.hasOlder;
       activeContext = contextData;
 
       renderThreadHeader();
@@ -467,6 +525,23 @@ export async function setupMessages() {
       return;
     }
 
+    if (hasOlder && activeConv) {
+      const id = activeConv.id, version = threadVersion;
+      const older = el('button', { type: 'button', className: 'ui-btn ui-btn--neutral' }, 'Xem tin nhắn cũ hơn');
+      older.addEventListener('click', async () => {
+        older.disabled = true;
+        try {
+          const batch = await listMessages(id, activeMessages[0]);
+          if (version !== threadVersion) return;
+          const height = stream.scrollHeight, top = stream.scrollTop;
+          activeMessages.unshift(...batch.messages);
+          hasOlder = batch.hasOlder;
+          renderStream();
+          stream.scrollTop = top + stream.scrollHeight - height;
+        } catch (error) { older.disabled = false; showError(error); }
+      });
+      stream.append(older);
+    }
     // Render date separator
     const dateDiv = document.createElement('div');
     dateDiv.className = 'msg-date';
@@ -943,12 +1018,13 @@ export async function setupMessages() {
 
   // Bind search input in Column 1
   searchInput.addEventListener('input', () => {
-    renderConversationsList();
+    void loadBatch(true);
   });
 
   // Bind filter tabs in Column 1
   leftAside.querySelectorAll<HTMLButtonElement>('button').forEach(b => {
     const text = b.textContent?.trim() || '';
+    if (b === more) return;
     if (/Tất cả|Chưa đọc|Phỏng vấn|Lưu trữ/.test(text)) {
       bind(b, () => {
         if (/Chưa đọc/.test(text)) currentFilterMode = 'unread';
@@ -965,7 +1041,7 @@ export async function setupMessages() {
             x.setAttribute('aria-pressed', String(x === b));
           }
         });
-        renderConversationsList();
+        void loadBatch(true);
       });
     } else {
       bind(b, () => {
@@ -973,7 +1049,7 @@ export async function setupMessages() {
           `<label>Hiển thị<select name="mode"><option value="all">Đang hoạt động</option><option value="unread">Chưa đọc</option><option value="archived">Đã lưu trữ</option></select></label>`,
           'Áp dụng', f => {
             currentFilterMode = value(f, 'mode');
-            renderConversationsList();
+            void loadBatch(true);
           });
       });
     }

@@ -1,3 +1,4 @@
+import { FEED_SIZE, exactCount } from '../../core/pagination';
 // Messaging data access (Phase 8): conversations, realtime message exchange, file attachments,
 // interview RSVPs and participant preferences.
 import { supabase, signedUrl, type Database, type Enums, type Tables } from '../../core/supabase';
@@ -78,34 +79,23 @@ export interface ConversationContextData {
   } | null;
 }
 
-export async function listConversations(): Promise<ConversationItem[]> {
+export const activeConversationCount = () => exactCount(supabase.from('conversation_participants')
+  .select('conversation_id', { count: 'exact', head: true }).eq('user_id', uid()).eq('is_archived', false));
+
+export async function listConversations(offset = 0, id?: string, archived = false): Promise<ConversationItem[]> {
   const currentUid = uid();
   if (!currentUid) return [];
-
-  const myParticipants = unwrap(await supabase
-    .from('conversation_participants')
-    .select('conversation_id, is_muted, is_archived, last_read_at')
-    .eq('user_id', currentUid));
-
-  if (!myParticipants.length) return [];
-  const convIds = myParticipants.map(p => p.conversation_id);
-
-  const [convsRes, allParticipantsRes] = await Promise.all([
-    supabase.from('conversations')
-      .select('id, company_id, application_id, created_at, last_message_at, last_message_preview, company:companies(id, name, logo_path)')
-      .in('id', convIds)
-      .order('last_message_at', { ascending: false, nullsFirst: false }),
-    supabase.from('conversation_participants')
-      .select('conversation_id, user_id, profile:profiles!conversation_participants_user_id_fkey(id, full_name, email, avatar_path, role)')
-      .in('conversation_id', convIds)
-      .neq('user_id', currentUid)
-  ]);
-
-  const convs = unwrap(convsRes);
-  const otherParticipants = unwrap(allParticipantsRes);
-  const partMap = new Map<string, typeof myParticipants[number]>();
-  myParticipants.forEach(p => partMap.set(p.conversation_id, p));
-
+  let query = supabase.from('conversations')
+    .select('id, company_id, application_id, created_at, last_message_at, last_message_preview, company:companies(id, name, logo_path), mine:conversation_participants!inner(user_id, is_muted, is_archived, last_read_at)')
+    .eq('mine.user_id', currentUid).order('last_message_at', { ascending: false, nullsFirst: false }).order('id');
+  if (id) query = query.eq('id', id);
+  else query = query.eq('mine.is_archived', archived);
+  const convs = unwrap(await query.range(offset, offset + FEED_SIZE - 1));
+  if (!convs.length) return [];
+  const otherParticipants = unwrap(await supabase.from('conversation_participants')
+    .select('conversation_id, user_id, profile:profiles!conversation_participants_user_id_fkey(id, full_name, email, avatar_path, role)')
+    .in('conversation_id', convs.map(c => c.id)).neq('user_id', currentUid));
+  const partMap = new Map(convs.map(c => [c.id, c.mine[0]]));
   const otherMap = new Map<string, ConversationParticipantProfile>();
   otherParticipants.forEach(p => {
     if (p.profile) otherMap.set(p.conversation_id, p.profile as ConversationParticipantProfile);
@@ -152,17 +142,21 @@ export async function listConversations(): Promise<ConversationItem[]> {
   });
 }
 
-export async function listMessages(conversationId: string): Promise<MessageItem[]> {
-  const rows = unwrap(await supabase
+export async function listMessages(conversationId: string, before?: Pick<MessageItem, 'created_at' | 'id'>) {
+  let query = supabase
     .from('messages')
     .select('id, conversation_id, sender_id, kind, body, attachment_name, attachment_path, attachment_size, metadata, created_at, sender:profiles!messages_sender_id_fkey(id, full_name, avatar_path)')
     .eq('conversation_id', conversationId)
-    .order('created_at', { ascending: true }));
-  return rows.map(r => ({
+    .order('created_at', { ascending: false }).order('id', { ascending: false });
+  if (before) query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
+  const batch = unwrap(await query.limit(FEED_SIZE + 1));
+  const rows = batch.slice(0, FEED_SIZE).reverse();
+  const messages = rows.map(r => ({
     ...r,
     metadata: (r.metadata ?? {}) as Record<string, any>,
     sender: r.sender as { id: string; full_name: string | null; avatar_path: string | null } | null,
   }));
+  return { messages, hasOlder: batch.length > FEED_SIZE };
 }
 
 // sender_id comes from its column default (auth.uid()); clients may not write it (column grants, migration 05)

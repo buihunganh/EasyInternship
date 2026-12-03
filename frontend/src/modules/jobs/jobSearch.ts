@@ -218,6 +218,7 @@ export async function setupJobs() {
     list.replaceChildren(...skeletonRows(3));
     try {
       const rows = await searchJobs(args());
+      if (currentRole() === 'student') saved = await savedJobIds(rows.map(row => row.id));
       if (mine !== token) return;
       list.removeAttribute('aria-busy');
       const total = Number(rows[0]?.total_count ?? 0);
@@ -309,7 +310,6 @@ export async function setupJobs() {
     });
   }
 
-  if (isSignedIn() && currentRole() === 'student') saved = await savedJobIds().catch(() => new Set<string>());
   window.addEventListener('saved-jobs-changed', e => {
     const { jobId, saved: on } = (e as CustomEvent<{ jobId: string; saved: boolean }>).detail;
     on ? saved.add(jobId) : saved.delete(jobId);

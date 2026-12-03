@@ -1,3 +1,5 @@
+import { pagedList, renderPager, pagerAfter } from '../../core/ui/pager';
+import { TABLE_SIZE } from '../../core/pagination';
 // Candidate board (Phase 7): real ATS pipeline, Kanban columns from pipeline_stages,
 // applicant drawer with CV preview, screening answers, status history, interview scheduling,
 // scorecards, offers, talent search, and CSV export.
@@ -16,7 +18,7 @@ import { read, write } from '../../core/storage';
 import { createCandidateTable, isClosed } from './candidateTable';
 import type { CvContent } from '../../core/models';
 import {
-  companyJobs, createPipelineStage, cvSignedUrl, getApplicationDetail, getJobApplications,
+  companyJobs, dashboardJobById, createPipelineStage, cvSignedUrl, getApplicationDetail, getJobApplications,
   getPipelineStages, markApplicationViewed, moveApplicationStage, myCompany,
   rateIntern, saveEvaluation, scheduleInterview, searchCandidates, sendOffer,
   startConversation, updateApplicationStatus, updateInterview, updatePipelineStage,
@@ -41,7 +43,11 @@ export async function setupCandidates() {
   const companyLine = [...document.querySelectorAll<HTMLElement>('main span')].find(sp => /HR Hub$/.test(sp.textContent?.trim() || ''));
   if (companyLine) companyLine.textContent = company.name;
 
-  const jobs = await companyJobs(company.id).catch(err => { showError(err); return []; });
+  const params = new URLSearchParams(location.search);
+  const requestedJobId = params.get('job');
+  const initial = requestedJobId ? await dashboardJobById(company.id, requestedJobId) : undefined;
+  const firstJob = initial ?? (await companyJobs(company.id, 1, ['active'], '', '', 1)).rows[0];
+  const jobs = firstJob ? [firstJob] : await companyJobs(company.id, 1, [], '', '', 1).then(r => r.rows).catch(err => { showError(err); return []; });
   if (!jobs.length) {
     const main = document.querySelector('main');
     if (main) {
@@ -57,9 +63,7 @@ export async function setupCandidates() {
   }
 
   // Determine active job from query param or first job
-  const params = new URLSearchParams(location.search);
-  const requestedJobId = params.get('job');
-  let currentJob: DashboardJob = jobs.find(j => j.id === requestedJobId) || jobs.find(j => j.status === 'active') || jobs[0];
+  let currentJob: DashboardJob = jobs[0];
 
   const jobBtn = document.getElementById('jobSelectorBtn') as HTMLButtonElement | null;
   const boardEl = document.querySelector('.candidate-board') as HTMLElement | null;
@@ -277,16 +281,17 @@ export async function setupCandidates() {
       jobBtn.textContent = currentJob.title;
     }
     bind(jobBtn, () => {
-      dialog('Chọn vị trí tuyển dụng', `
+      let choices = [currentJob];
+      const modal = dialog('Chọn vị trí tuyển dụng', `
         <label>Vị trí tuyển dụng
           <select name="job_id">
-            ${jobs.map(j => `<option value="${j.id}" ${j.id === currentJob.id ? 'selected' : ''}>${esc(j.title)} (${j.application_count} hồ sơ)</option>`).join('')}
+            ${choices.map(j => `<option value="${j.id}" ${j.id === currentJob.id ? 'selected' : ''}>${esc(j.title)} (${j.application_count} hồ sơ)</option>`).join('')}
           </select>
         </label>
       `, 'Xem ứng viên', form => {
         const picked = value(form, 'job_id');
         if (picked && picked !== currentJob.id) {
-          const target = jobs.find(j => j.id === picked);
+          const target = choices.find(j => j.id === picked);
           if (target) {
             currentJob = target;
             const u = new URL(location.href);
@@ -297,6 +302,11 @@ export async function setupCandidates() {
           }
         }
       });
+      const select = modal.querySelector('select')!;
+      void pagedList(select.parentElement!, 'vị trí', page => companyJobs(activeCompany.id, page), ({ rows }) => {
+        choices = rows;
+        select.replaceChildren(...rows.map(j => new Option(`${j.title} (${j.application_count} hồ sơ)`, j.id, false, j.id === currentJob.id)));
+      }, error => showError(error))();
     });
   }
 
@@ -997,6 +1007,8 @@ export async function setupCandidates() {
 
   // Talent Search Modal (D7)
   function openTalentSearch() {
+    let version = 0;
+    let nav: HTMLElement | undefined;
     dialog('Tìm kiếm hồ sơ sinh viên tiềm năng', `
       <div class="flex flex-col gap-sm">
         <label>Từ khóa (Tên, chuyên ngành, kỹ năng...)
@@ -1022,13 +1034,19 @@ export async function setupCandidates() {
       const cty = value(form, 'city');
       const yr = Number(value(form, 'grad_year')) || undefined;
 
+      const results = resultsEl;
+      nav ??= pagerAfter(results);
+      async function searchPage(page: number) {
+        const request = ++version;
       try {
-        const hits = await searchCandidates({ query: q, city: cty, graduationYear: yr, limit: 15 });
+        const hits = await searchCandidates({ query: q, city: cty, graduationYear: yr, limit: TABLE_SIZE, offset: (page - 1) * TABLE_SIZE });
+        if (request !== version) return;
+        renderPager(nav!, page, hits[0]?.total_count ?? 0, 'ứng viên', searchPage);
         if (!hits.length) {
-          resultsEl.innerHTML = '<p class="ei-muted">Không tìm thấy sinh viên nào phù hợp hoặc đã bật tìm việc.</p>';
+          results.innerHTML = '<p class="ei-muted">Không tìm thấy sinh viên nào phù hợp hoặc đã bật tìm việc.</p>';
           return;
         }
-        resultsEl.replaceChildren(
+        results.replaceChildren(
           ...hits.map(student => {
             const card = el('div', { className: 'p-sm bg-surface-container-low rounded-xl mb-2 flex items-center justify-between' },
               el('div', { className: 'flex items-center gap-sm' },
@@ -1060,8 +1078,11 @@ export async function setupCandidates() {
             return card;
           })
         );
-      } catch (err) { showError(err, resultsEl); }
-    });
+      } catch (err) { showError(err, results); }
+      }
+      await searchPage(1);
+      return false;
+    }, { keepOpen: true });
   }
 
   // Header quick buttons

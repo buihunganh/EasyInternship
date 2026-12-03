@@ -1,3 +1,4 @@
+import { readPage, exactCount, textSearch } from '../../core/pagination';
 import { supabase, signedUrl, type Database, type Enums, type Tables } from '../../core/supabase';
 import { toAppError, unwrap, unwrapMaybe } from '../../core/errors';
 import { currentSession } from '../../core/session';
@@ -89,18 +90,45 @@ export async function removeMember(companyId: string, userId: string) {
 // --- Jobs --------------------------------------------------------------------------
 const dashboardJob = 'id, title, status, department, city, address, work_type, stipend_min, stipend_max, openings, application_count, view_count, published_at, created_at, submitted_at, rejection_reason, deadline';
 
-export async function companyJobs(companyId: string) {
-  return unwrap(await supabase.from('jobs').select(dashboardJob).eq('company_id', companyId).order('created_at', { ascending: false }));
+type JobStatus = Enums<'job_status'>;
+const head = { count: 'exact', head: true } as const;
+export function companyJobs(id: string, page: number, statuses: JobStatus[] = [], department = '', term = '', size = 20) {
+  let q = supabase.from('jobs').select(dashboardJob, { count: 'exact' }).eq('company_id', id);
+  if (statuses.length) q = q.in('status', statuses);
+  if (department) q = q.eq('department', department);
+  if (term) q = q.or(textSearch(term, ['title', 'department']).join(','));
+  return readPage(q.order('created_at', { ascending: false }).order('id'), page, size);
 }
-export type DashboardJob = Awaited<ReturnType<typeof companyJobs>>[number];
+export type DashboardJob = Awaited<ReturnType<typeof companyJobs>>['rows'][number];
 
-export async function applicationStats(jobIds: string[]) {
-  if (!jobIds.length) return [];
-  return unwrap(await supabase.from('applications').select('job_id, status, applied_at').in('job_id', jobIds));
+export function companyJobCount(id: string, statuses: JobStatus[] = [], department = '') {
+  let q = supabase.from('jobs').select('id', head).eq('company_id', id);
+  if (statuses.length) q = q.in('status', statuses);
+  if (department) q = q.eq('department', department);
+  return exactCount(q);
 }
-
-export async function todayInterviews(companyId: string) {
-  return rpc<Database['public']['Functions']['company_interviews']['Returns']>('company_interviews', { p_company: companyId });
+// Seek to the next distinct department without transferring every job to populate the picker.
+export async function departments(id: string) {
+  let previous = '';
+  const result: [string, number][] = [];
+  while (true) {
+    const rows = unwrap(await supabase.from('jobs').select('department').eq('company_id', id)
+      .gt('department', previous).order('department').limit(1));
+    if (!rows[0]?.department) return result;
+    previous = rows[0].department;
+    result.push([previous, await companyJobCount(id, [], previous)]);
+  }
+}
+export function applicationStats(company: string, status?: Enums<'application_status'>, today = false, job?: string) {
+  let q = supabase.from('applications').select('id, jobs!inner(company_id)', head).eq('jobs.company_id', company);
+  if (job) q = q.eq('job_id', job);
+  if (status) q = q.eq('status', status);
+  if (today) { const start = new Date(); start.setHours(0, 0, 0, 0); q = q.gte('applied_at', start.toISOString()); }
+  return exactCount(q);
+}
+export function todayInterviews(companyId: string, page = 1) {
+  return readPage(supabase.rpc('company_interviews', { p_company: companyId }, { count: 'exact' })
+    .order('scheduled_at').order('interview_id'), page);
 }
 
 export const changeJobStatus = (id: string, status: Enums<'job_status'>) => rpc('change_job_status', { p_job: id, p_status: status });
@@ -412,3 +440,7 @@ export async function searchCandidates(params: SearchCandidatesParams) {
 
 export const cvSignedUrl = (path: string) => signedUrl('cvs', path);
 export const offerLetterSignedUrl = (path: string) => signedUrl('offer-letters', path);
+
+export async function dashboardJobById(company: string, id: string) {
+  return unwrap(await supabase.from('jobs').select(dashboardJob).eq('company_id', company).eq('id', id).maybeSingle());
+}

@@ -1,3 +1,5 @@
+import { pagedList } from '../../core/ui/pager';
+import { TABLE_SIZE } from '../../core/pagination';
 // Company page (?id=<uuid>; employers without an id see their own company): profile, open jobs,
 // rating and reviews, follow, report.
 import { requireSignIn } from '../../core/auth';
@@ -12,7 +14,7 @@ import { showError } from '../../core/errors';
 import { formatDate, formatStipend, relativeTime, workTypeLabel } from '../../core/format';
 import { el, stateBlock } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
-import { companyRating, companyReviews, getCompany, isFollowing, searchJobs, setFollowing, similarCompanies, type CompanyDetail, type JobHit } from './api';
+import { companyStipends, companyRating, companyReviews, getCompany, isFollowing, searchJobs, setFollowing, similarCompanies, type CompanyDetail, type JobHit } from './api';
 import { deadlineClock, setIconText } from './jobSearch';
 import { renderRailFooter } from '../../core/layout/siteFooter';
 import type { CompanyProfile } from '../../core/models';
@@ -27,7 +29,7 @@ function notFound() {
     stateBlock('empty', 'Không tìm thấy doanh nghiệp.'), el('a', { className: 'ei-button ei-button-primary', href: routes.jobs }, 'Xem việc làm')));
 }
 
-function fillHero(company: CompanyDetail, profile: CompanyProfile, jobs: JobHit[], rating: { review_count: number | null; avg_rating: number | null } | null) {
+function fillHero(company: CompanyDetail, profile: CompanyProfile, total: number, stipends: number[], rating: { review_count: number | null; avg_rating: number | null } | null) {
   const h1 = document.querySelector('main h1')!;
   h1.textContent = company.name;
   document.title = `${company.name} | Internships.io`;
@@ -57,9 +59,8 @@ function fillHero(company: CompanyDetail, profile: CompanyProfile, jobs: JobHit[
     }
   }
   // Stats: real numbers instead of the design's sample figures
-  const stipends = jobs.flatMap(j => [j.stipend_min, j.stipend_max]).filter((v): v is number => !!v);
   const stats: [string, string, string][] = [
-    ['jobs', String(jobs.length), 'Vị trí thực tập đang mở'],
+    ['jobs', String(total), 'Vị trí thực tập đang mở'],
     ['followers', String(company.follower_count), 'Người theo dõi'],
     ['stipend', stipends.length ? `${Math.min(...stipends) / 1e6} - ${Math.max(...stipends) / 1e6} tr` : '—', 'Trợ cấp thực tập hàng tháng'],
     ['rating', rating?.review_count ? `${rating.avg_rating} / 5.0` : '—', `Đánh giá từ thực tập sinh (${rating?.review_count ?? 0} lượt)`],
@@ -71,7 +72,7 @@ function fillHero(company: CompanyDetail, profile: CompanyProfile, jobs: JobHit[
     if (data) data.textContent = value;
   }
   const jobsTab = document.querySelector('#tab-jobs span:last-child');
-  if (jobsTab) jobsTab.textContent = String(jobs.length);
+  if (jobsTab) jobsTab.textContent = String(total);
 }
 
 function fillOverview(company: CompanyDetail, profile: CompanyProfile) {
@@ -107,16 +108,15 @@ function fillOverview(company: CompanyDetail, profile: CompanyProfile) {
   }
 }
 
-function fillJobs(jobs: JobHit[], saved: Set<string>, companyLogo: string) {
+function fillJobs(jobs: JobHit[], saved: Set<string>, companyLogo: string, total: number, template: HTMLElement) {
   const section = document.getElementById('jobs-section');
   if (!section) return;
   const header = section.firstElementChild as HTMLElement;
   const counter = header.querySelector(':scope > .ui-chip');
-  if (counter) counter.textContent = `${jobs.length} vị trí đang mở`;
+  if (counter) counter.textContent = `${total} vị trí đang mở`;
   const sub = header.querySelector('p');
   if (sub) sub.textContent = 'Cập nhật trực tiếp từ các tin đã được duyệt.';
   const list = header.nextElementSibling as HTMLElement;
-  const template = list?.firstElementChild as HTMLElement | null;
   if (!list || !template) return;
   if (!jobs.length) { list.replaceChildren(stateBlock('empty', 'Doanh nghiệp chưa có vị trí nào đang tuyển.')); return; }
   list.replaceChildren(...jobs.map(job => {
@@ -298,15 +298,21 @@ export async function setupCompanyPage() {
   try { company = await getCompany(id); } catch (error) { showError(error); }
   if (!company) { notFound(); return; }
   const profile = (company.profile ?? {}) as CompanyProfile;
-  const [jobs, rating, reviews, saved] = await Promise.all([
-    searchJobs({ p_company_id: company.id, p_limit: 50, p_sort: 'newest' }).catch(() => [] as JobHit[]),
-    companyRating(company.id).catch(() => null),
-    companyReviews(company.id).catch(() => []),
-    currentRole() === 'student' ? savedJobIds().catch(() => new Set<string>()) : Promise.resolve(new Set<string>()),
-  ]);
-  fillHero(company, profile, jobs, rating);
+  const [stipends, rating, reviews] = await Promise.all([companyStipends(company.id), companyRating(company.id).catch(() => null), companyReviews(company.id).catch(() => [])]);
+  const detail = company;
+  const list = document.querySelector<HTMLElement>('#jobs-section > :nth-child(2)')!;
+  const template = list.firstElementChild as HTMLElement;
+  const logo = publicUrl('company-assets', company.logo_path) || initialsAvatar(company.name);
+  const loadJobs = pagedList(list, 'vị trí', async page => {
+    const rows = await searchJobs({ p_company_id: detail.id, p_limit: TABLE_SIZE, p_offset: (page - 1) * TABLE_SIZE, p_sort: 'newest' });
+    const saved = currentRole() === 'student' ? await savedJobIds(rows.map(j => j.id)) : new Set<string>();
+    return { rows: rows.map(job => ({ job, saved })), total: Number(rows[0]?.total_count ?? 0), page };
+  }, ({ rows, total }) => {
+    fillHero(detail, profile, total, stipends, rating);
+    fillJobs(rows.map(row => row.job), rows[0]?.saved ?? new Set(), logo, total, template);
+  }, error => showError(error, list));
+  await loadJobs();
   fillOverview(company, profile);
-  fillJobs(jobs, saved, publicUrl('company-assets', company.logo_path) || initialsAvatar(company.name));
   fillReviews(reviews, rating);
   wireActions(company);
   const rail = document.querySelector<HTMLElement>('.jobs-company-rail');

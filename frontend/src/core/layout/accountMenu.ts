@@ -1,3 +1,4 @@
+import { pagedList } from '../ui/pager';
 import { isRecruiterWorkspace, workspaceHref } from '../workspace';
 import { attachMenu, type MenuItem } from '../ui/menu';
 import { dialog, toast } from '../ui/feedback';
@@ -25,9 +26,7 @@ function logout() {
 export async function savedJobs() {
   const modal=dialog('Việc làm đã lưu','<div class="app-saved-list"><p class="app-muted">Đang tải...</p></div>','Đóng');
   const list=modal.querySelector('.app-saved-list')!;
-  async function render(){
-    try {
-      const jobs = await listSavedJobs();
+  const render = pagedList(list, 'việc làm', listSavedJobs, ({ rows: jobs }) => {
       list.replaceChildren();
       if(!jobs.length){list.append(el('p',{className:'app-muted'},'Bạn chưa lưu công việc nào. Bấm biểu tượng đánh dấu ở một tin tuyển dụng để lưu lại.'));return;}
       for (const saved of jobs) {
@@ -37,8 +36,7 @@ export async function savedJobs() {
         list.append(el('div',{className:'app-saved-row'},
           el('a',{href:jobHref(saved.job_id)},title, saved.job?.company ? el('small',{},` · ${saved.job.company.name}`) : null), remove));
       }
-    } catch (error) { showError(error, list as HTMLElement); }
-  }
+  }, error => showError(error, list as HTMLElement));
   await render();
 }
 

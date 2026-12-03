@@ -1,3 +1,5 @@
+import { renderPager as renderNumberedPager } from '../../core/ui/pager';
+import { allPages } from '../../core/pagination';
 // Admin console (Phase 5 core): overview, company verification, job moderation, accounts,
 // reports and the audit log, all on live data through the admin RPCs.
 import { currentProfile, currentRole, initSession, signOut } from '../../core/session';
@@ -9,7 +11,7 @@ import { formatDate, formatDateTime, formatStipend, jobStatusLabel, relativeTime
 import { companyHref, jobHref } from '../../core/navigation';
 import * as api from './api';
 import { auditTable, formatAuditAction, reportReason, reportTarget, roleNames } from './labels';
-import { renderOverview } from './overview';
+import { overviewSkeleton, renderOverview } from './overview';
 import '../../styles/platform.css';
 
 type Tab = 'overview' | 'companies' | 'jobs' | 'users' | 'reports' | 'audit' | 'analytics' | 'settings';
@@ -57,14 +59,15 @@ let status = '';
 let pageNo = 1;
 let rows: Record<string, unknown>[] = [];
 let targetNames = new Map<string, string>();
-let auditView: Audit[] = [];
+let targetCounts = new Map<string, number>();
+let searchTimer = 0;
 let loadToken = 0;
 
 const chip = (status: string, text: string) => `<span class="ei-chip ei-chip-${esc(status)}">${esc(text)}</span>`;
 const table = (headings: string[], body: string) =>
   `<div class="admin-table-wrap"><table class="admin-table"><thead><tr>${headings.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 const button = (id: string, action: string, text: string) => `<button type="button" data-id="${esc(id)}" data-action="${action}">${text}</button>`;
-const empty = (text = 'Không có mục nào cần xử lý.') => `<p class="admin-empty">${text}</p>`;
+const empty = (text = 'Không có mục nào cần xử lý.') => `<p class="admin-empty" role="status"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>${esc(text)}</p>`;
 
 /** Status filter pills ("Tất cả" + the tab's statuses); the pressed one is the active filter. */
 function renderFilters() {
@@ -74,15 +77,9 @@ function renderFilters() {
     `<button type="button" class="ui-pill" data-status="${value}" aria-pressed="${value === status}">${esc(text)}</button>`).join('');
 }
 
-/** Clamp the current page to `list` and return that page's slice. */
-function paginate<T>(list: T[]) {
-  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-  pageNo = Math.min(Math.max(1, pageNo), pages);
-  return list.slice((pageNo - 1) * PAGE_SIZE, pageNo * PAGE_SIZE);
-}
-
 /** Pager under the table: "Hiển thị 16–30 trên 42" and prev / numbered / next buttons (1 … 4 5 6 … 14). */
 function renderPager(total: number) {
+  pager.classList.remove('admin-pager');
   const pages = Math.ceil(total / PAGE_SIZE);
   pager.hidden = pagerTop.hidden = pages <= 1;
   if (pages <= 1) { pager.innerHTML = pagerTop.innerHTML = ''; return; }
@@ -90,15 +87,7 @@ function renderPager(total: number) {
   pagerTop.innerHTML = `<button type="button" data-page="${pageNo - 1}" aria-label="Trang trước (đầu bảng)"${pageNo === 1 ? ' disabled' : ''}><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
     <span>Trang <strong>${pageNo}</strong>/${pages}</span>
     <button type="button" data-page="${pageNo + 1}" aria-label="Trang sau (đầu bảng)"${pageNo === pages ? ' disabled' : ''}><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>`;
-  const shown = [...new Set([1, pageNo - 1, pageNo, pageNo + 1, pages])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
-  const numbers = shown.map((n, i) => `${i && n - shown[i - 1] > 1 ? '<span class="admin-pager__gap" aria-hidden="true">…</span>' : ''}<button type="button" class="admin-pager__page" data-page="${n}" aria-label="Trang ${n}"${n === pageNo ? ' aria-current="page"' : ''}>${n}</button>`).join('');
-  const from = (pageNo - 1) * PAGE_SIZE + 1;
-  pager.innerHTML = `<p class="admin-pager__info">Hiển thị <strong>${from}–${Math.min(pageNo * PAGE_SIZE, total)}</strong> trên <strong>${total}</strong></p>
-    <div class="admin-pager__pages">
-      <button type="button" class="admin-pager__step" data-page="${pageNo - 1}" aria-label="Trang trước"${pageNo === 1 ? ' disabled' : ''}><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span><span>Trước</span></button>
-      ${numbers}
-      <button type="button" class="admin-pager__step" data-page="${pageNo + 1}" aria-label="Trang sau"${pageNo === pages ? ' disabled' : ''}><span>Sau</span><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
-    </div>`;
+  renderNumberedPager(pager, pageNo, total, '', changePage, PAGE_SIZE);
 }
 
 /** The KPI strip only shows on the overview, which rebuilds it on every visit (overview.ts); list-tab actions need no refresh here. */
@@ -107,6 +96,7 @@ async function renderStats() {
 }
 
 async function chooseTab() {
+  clearTimeout(searchTimer);
   const hash = location.hash.slice(1) as Tab;
   tab = tabs.includes(hash) ? hash : 'overview';
   search.value = '';
@@ -124,14 +114,20 @@ async function chooseTab() {
   document.querySelectorAll<HTMLElement>('[data-tab]').forEach(link => link.dataset.tab === tab ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current'));
   document.getElementById('admin-toolbar')!.hidden = panelTabs.includes(tab);
   document.getElementById('admin-stats')!.hidden = tab !== 'overview';
-  document.getElementById('admin-refresh')!.hidden = tab !== 'overview';
+  document.getElementById('admin-refresh')!.hidden = false;
+  if (matchMedia('(max-width: 767px)').matches) {
+    const active = document.querySelector<HTMLElement>('.admin-sidebar nav [aria-current=page]')!;
+    const nav = active.parentElement!;
+    nav.scrollLeft += active.getBoundingClientRect().left - nav.getBoundingClientRect().left
+      - (nav.clientWidth - active.offsetWidth) / 2;
+  }
   board.classList.toggle('is-list', !panelTabs.includes(tab));
   await load();
 }
 
 async function load() {
   const token = ++loadToken;
-  panel.innerHTML = '<div class="app-state app-state-loading" role="status"><p>Đang tải dữ liệu...</p></div>';
+  panel.innerHTML = tab === 'overview' ? overviewSkeleton() : '<div class="app-state app-state-loading" role="status"><p>Đang tải dữ liệu...</p></div>';
   pager.hidden = pagerTop.hidden = true;
   try {
     if (tab === 'overview') {
@@ -143,22 +139,24 @@ async function load() {
     }
     if (tab === 'analytics') { await renderAnalytics(panel, () => token === loadToken); return; }
     if (tab === 'settings') { await renderSettings(panel, () => token === loadToken); return; }
-    if (tab === 'companies') rows = await api.listCompanies(status as never);
-    else if (tab === 'jobs') rows = await api.listJobs(status as never);
-    else if (tab === 'users') rows = await api.listUsers({ status: status || undefined });
-    else if (tab === 'reports') {
-      rows = await api.listReports(status as never);
-      if (token !== loadToken) return;
-      const targets = (rows as Report[]).map(r => ({ target_type: r.target_type, target_id: r.target_id }));
-      targetNames = await api.resolveTargetNames(targets);
-    } else {
-      rows = await api.listAudit();
-      if (token !== loadToken) return;
-      const targets = (rows as Audit[]).map(a => ({ target_table: a.target_table, target_id: a.target_id }));
-      targetNames = await api.resolveTargetNames(targets);
-    }
+    const options = { page: pageNo, size: PAGE_SIZE, term: search.value.trim() };
+    const result = tab === 'companies' ? await api.listCompanies(status as never, options)
+      : tab === 'jobs' ? await api.listJobs(status as never, options)
+      : tab === 'users' ? await api.listUsers({ status, role: roleSelect?.value }, options)
+      : tab === 'reports' ? await api.listReports(status as never, options)
+      : await api.listAudit(options, status);
     if (token !== loadToken) return;
-    render();
+    if (tab === 'reports' || tab === 'audit') {
+      const targets = result.rows as (Report | Audit)[];
+      const [names, counts] = await Promise.all([api.resolveTargetNames(targets),
+        tab === 'reports' ? api.reportTargetCounts((targets as Report[]).map(r => r.target_id), status as never) : new Map<string, number>()]);
+      if (token !== loadToken) return;
+      targetNames = names;
+      targetCounts = counts;
+    }
+    rows = result.rows;
+    pageNo = result.page;
+    render(result.total);
   } catch (error) {
     if (token !== loadToken) return;
     panel.innerHTML = '';
@@ -167,24 +165,17 @@ async function load() {
   }
 }
 
-function matches(values: unknown[]) {
-  const query = search.value.trim().toLocaleLowerCase('vi');
-  return !query || values.join(' ').toLocaleLowerCase('vi').includes(query);
-}
+type Company = Awaited<ReturnType<typeof api.listCompanies>>['rows'][number];
+type Job = Awaited<ReturnType<typeof api.listJobs>>['rows'][number];
+type User = Awaited<ReturnType<typeof api.listUsers>>['rows'][number];
+type Report = Awaited<ReturnType<typeof api.listReports>>['rows'][number];
+type Audit = Awaited<ReturnType<typeof api.listAudit>>['rows'][number];
 
-type Company = Awaited<ReturnType<typeof api.listCompanies>>[number];
-type Job = Awaited<ReturnType<typeof api.listJobs>>[number];
-type User = Awaited<ReturnType<typeof api.listUsers>>[number];
-type Report = Awaited<ReturnType<typeof api.listReports>>[number];
-type Audit = Awaited<ReturnType<typeof api.listAudit>>[number];
-
-function render() {
-  let total = 0;
+function render(total: number) {
   if (tab === 'companies') {
-    const list = (rows as Company[]).filter(c => matches([c.name, c.tax_code, c.city]));
-    count.textContent = `${list.length} doanh nghiệp`;
-    total = list.length;
-    panel.innerHTML = list.length ? table(['Doanh nghiệp', 'Trạng thái', 'Thao tác'], paginate(list).map(c => {
+    const list = rows as Company[];
+    count.textContent = `${total} doanh nghiệp`;
+    panel.innerHTML = list.length ? table(['Doanh nghiệp', 'Trạng thái', 'Thao tác'], list.map(c => {
       const docs = (c.documents ?? []).length;
       const actions = [button(c.id, 'company-docs', `Giấy tờ (${docs})`)];
       if (c.verification_status === 'pending') actions.push(button(c.id, 'company-verify', 'Xác thực'), button(c.id, 'company-reject', 'Từ chối'));
@@ -193,36 +184,23 @@ function render() {
         <td>${chip(c.verification_status, verifyStatusLabel[c.verification_status] ?? c.verification_status)}</td><td><div class="admin-actions">${actions.join('')}</div></td></tr>`;
     }).join('')) : empty();
   } else if (tab === 'jobs') {
-    let list = (rows as Job[]).filter(j => matches([j.title, j.company?.name, j.city]));
-    if (status === 'pending_approval') {
-      list = [...list].sort((a, b) => {
-        const tA = a.submitted_at ? new Date(a.submitted_at).getTime() : Infinity;
-        const tB = b.submitted_at ? new Date(b.submitted_at).getTime() : Infinity;
-        return tA - tB;
-      });
-    }
-    count.textContent = `${list.length} tin`;
-    total = list.length;
-    panel.innerHTML = list.length ? table(['Tin tuyển dụng', 'Trạng thái', 'Thao tác'], paginate(list).map(j => {
+    const list = rows as Job[];
+    count.textContent = `${total} tin`;
+    panel.innerHTML = list.length ? table(['Tin tuyển dụng', 'Trạng thái', 'Thao tác'], list.map(j => {
       const actions = [button(j.id, 'job-view', 'Chi tiết')];
       if (j.status === 'pending_approval') actions.push(button(j.id, 'job-approve', 'Duyệt'), button(j.id, 'job-reject', 'Từ chối'));
       if (['active', 'paused'].includes(j.status)) actions.push(button(j.id, 'job-takedown', 'Gỡ tin'));
       const isOverdue = j.status === 'pending_approval' && j.submitted_at && (Date.now() - new Date(j.submitted_at).getTime() > 60 * 60 * 1000);
-      const overdueChip = isOverdue ? ` <span class="ei-chip ei-chip-pending">Quá hạn 60 phút</span>` : '';
+      const overdueChip = isOverdue ? ` <span class="ei-chip ei-chip-pending admin-overdue">Quá hạn 60 phút</span>` : '';
       const submittedRel = j.submitted_at ? ` · gửi ${esc(relativeTime(j.submitted_at))}` : '';
       return `<tr><td><strong>${esc(j.title)}</strong>${overdueChip}<small>${esc(j.company?.name ?? '')} · ${esc(j.city ?? '')} · ${esc(formatStipend(j.stipend_min, j.stipend_max))}${submittedRel}</small>${j.rejection_reason ? `<small>Lý do: ${esc(j.rejection_reason)}</small>` : ''}</td>
         <td>${chip(j.status, jobStatusLabel[j.status] ?? j.status)}</td><td><div class="admin-actions">${actions.join('')}</div></td></tr>`;
     }).join('')) : empty();
   } else if (tab === 'users') {
     const me = currentProfile()?.id;
-    const selectedRole = roleSelect?.value || '';
-    const list = (rows as User[]).filter(u => {
-      if (selectedRole && u.role !== selectedRole) return false;
-      return matches([u.full_name, u.email, roleNames[u.role]]);
-    });
-    count.textContent = `${list.length} tài khoản`;
-    total = list.length;
-    panel.innerHTML = list.length ? table(['Tài khoản', 'Trạng thái', 'Thao tác'], paginate(list).map(u => {
+    const list = rows as User[];
+    count.textContent = `${total} tài khoản`;
+    panel.innerHTML = list.length ? table(['Tài khoản', 'Trạng thái', 'Thao tác'], list.map(u => {
       const officer = (Array.isArray(u.officer) ? u.officer[0] : u.officer) as { university?: { name: string } | null } | null;
       const actions: string[] = [];
       if (u.role !== 'admin' && u.id !== me) {
@@ -234,19 +212,9 @@ function render() {
         <td>${chip(u.status === 'pending_verification' ? 'pending' : u.status, accountStatus[u.status] ?? u.status)}</td><td><div class="admin-actions">${actions.join('') || '—'}</div></td></tr>`;
     }).join('')) : empty();
   } else if (tab === 'reports') {
-    const list = (rows as Report[]).filter(r => {
-      const targetName = r.target_id ? (targetNames.get(r.target_id) || '') : '';
-      return matches([r.details, reportReason[r.reason], r.target_type, r.target_id, targetName]);
-    });
-    count.textContent = `${list.length} báo cáo`;
-    total = list.length;
-    const targetCounts = new Map<string, number>();
-    for (const r of rows as Report[]) {
-      if (r.target_id) {
-        targetCounts.set(r.target_id, (targetCounts.get(r.target_id) || 0) + 1);
-      }
-    }
-    panel.innerHTML = list.length ? table(['Báo cáo', 'Trạng thái', 'Thao tác'], paginate(list).map(r => {
+    const list = rows as Report[];
+    count.textContent = `${total} báo cáo`;
+    panel.innerHTML = list.length ? table(['Báo cáo', 'Trạng thái', 'Thao tác'], list.map(r => {
       const actions = ['open', 'in_review'].includes(r.status)
         ? [button(r.id, 'report-review', 'Đang xem xét'), button(r.id, 'report-resolve', 'Xử lý vi phạm'), button(r.id, 'report-dismiss', 'Không vi phạm')] : [];
       const targetName = (r.target_id ? targetNames.get(r.target_id) : null) || r.target_id;
@@ -264,18 +232,9 @@ function render() {
         <td>${chip(r.status === 'open' ? 'pending' : r.status === 'resolved' ? 'active' : r.status, reportStatus[r.status] ?? r.status)}</td><td><div class="admin-actions">${actions.join('') || '—'}</div></td></tr>`;
     }).join('')) : empty();
   } else if (tab === 'audit') {
-    const list = (rows as Audit[]).filter(a => {
-      if (status && !a.action.startsWith(status + '.')) return false;
-      const actionText = formatAuditAction(a.action);
-      const targetName = a.target_id ? (targetNames.get(a.target_id) || '') : '';
-      const actor = a.actor as { full_name?: string; email?: string } | null;
-      return matches([a.action, actionText, a.target_table, a.target_id, targetName, a.reason, actor?.full_name, actor?.email]);
-    });
-    // listAudit() is capped at 200 rows: say so instead of presenting the cap as the total
-    count.textContent = rows.length >= 200 ? `${list.length} thao tác (trong 200 gần nhất)` : `${list.length} thao tác`;
-    total = list.length;
-    auditView = list;
-    panel.innerHTML = (list.length ? `<div class="admin-export"><button type="button" class="ei-button" data-export="audit"><span class="material-symbols-outlined" aria-hidden="true">download</span>Xuất CSV (${list.length})</button></div>` : '') + (list.length ? table(['Thời gian', 'Thao tác', 'Đối tượng', 'Lý do'], paginate(list).map(a => {
+    const list = rows as Audit[];
+    count.textContent = `${total} thao tác`;
+    panel.innerHTML = (list.length ? `<div class="admin-export"><button type="button" class="ei-button" data-export="audit"><span class="material-symbols-outlined" aria-hidden="true">download</span>Xuất CSV (${total})</button></div>` : '') + (list.length ? table(['Thời gian', 'Thao tác', 'Đối tượng', 'Lý do'], list.map(a => {
       const actor = a.actor as { full_name?: string; email?: string } | null;
       const actorName = actor?.full_name || actor?.email || 'Hệ thống';
       const actionText = formatAuditAction(a.action);
@@ -292,7 +251,9 @@ function render() {
       }
       const titleAttr = a.target_id ? ` title="${esc(a.target_id)}"` : '';
       const reasonText = a.reason?.trim() ? esc(a.reason) : '—';
-      return `<tr><td>${esc(formatDateTime(a.created_at))}<small>${esc(actorName)}</small></td><td>${esc(actionText)}</td><td${titleAttr}>${targetCellContent}</td><td>${reasonText}</td></tr>`;
+      return `<tr><td>${esc(formatDateTime(a.created_at))}<small>${esc(actorName)}</small></td>
+        <td data-label="Thao tác">${esc(actionText)}</td><td data-label="Đối tượng"${titleAttr}>${targetCellContent}</td>
+        <td data-label="Lý do">${reasonText}</td></tr>`;
     }).join('')) : empty('Chưa có thao tác nào.'));
   }
   renderPager(total);
@@ -310,7 +271,12 @@ function confirmWithReason(title: string, subject: string, fn: (reason: string) 
 
 panel.addEventListener('click', async event => {
   if ((event.target as Element).closest('button[data-export=audit]')) {
-    csv(`nhat-ky-quan-tri-${new Date().toISOString().slice(0, 10)}.csv`, api.auditCsvRows(auditView, targetNames, formatAuditAction));
+    const term = search.value.trim(), prefix = status;
+    try {
+      const audit = await allPages((page, size) => api.listAudit({ term, page, size }, prefix));
+      const names = await api.resolveTargetNames(audit);
+      csv(`nhat-ky-quan-tri-${new Date().toISOString().slice(0, 10)}.csv`, api.auditCsvRows(audit, names, formatAuditAction));
+    } catch (error) { showError(error); }
     return;
   }
   const target = (event.target as Element).closest<HTMLButtonElement>('button[data-action]');
@@ -391,33 +357,65 @@ panel.addEventListener('click', async event => {
   }
 });
 
-search.addEventListener('input', () => { if (tab !== 'overview') { pageNo = 1; render(); } });
-roleSelect?.addEventListener('change', () => { if (tab === 'users') { pageNo = 1; render(); } });
+search.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  pageNo = 1;
+  searchTimer = window.setTimeout(load, 250);
+});
+roleSelect?.addEventListener('change', () => { pageNo = 1; void load(); });
 filters.addEventListener('click', event => {
   const pill = (event.target as Element).closest<HTMLButtonElement>('button[data-status]');
   if (!pill || pill.dataset.status === status) return;
   status = pill.dataset.status!;
   pageNo = 1;
   renderFilters();
-  if (tab === 'audit') {
-    render();
-  } else {
-    void load();
-  }
+  void load();
 });
-[pager, pagerTop].forEach(nav => nav.addEventListener('click', event => {
-  const step = (event.target as Element).closest<HTMLButtonElement>('button[data-page]');
-  if (!step || step.disabled) return;
-  pageNo = Number(step.dataset.page);
-  render();
+function changePage(next: number) {
+  pageNo = next;
+  void load();
   if (board.getBoundingClientRect().top < 0) board.scrollIntoView({ block: 'start' });
-}));
+}
+pagerTop.addEventListener('click', event => {
+  const step = (event.target as Element).closest<HTMLButtonElement>('button[data-page]');
+  if (step && !step.disabled) changePage(Number(step.dataset.page));
+});
 window.addEventListener('hashchange', () => { void chooseTab(); });
 document.getElementById('admin-refresh')!.addEventListener('click', () => { void load(); });
 document.getElementById('exit-admin')!.addEventListener('click', async () => {
   await signOut();
   location.replace('/pages/admin-login/');
 });
+
+/** Reuse the desktop shortcuts in a native, dismissible popover inside the mobile brand row. */
+function setupMobileHeader() {
+  const sidebar = document.querySelector<HTMLElement>('.admin-sidebar')!;
+  const top = document.querySelector<HTMLElement>('.admin-top')!;
+  const shortcuts = top.querySelector('nav')!;
+  const account = shortcuts.querySelector<HTMLElement>('.admin-account')!;
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'admin-shortcut-toggle';
+  trigger.setAttribute('aria-label', shortcuts.getAttribute('aria-label')!);
+  const mobile = matchMedia('(max-width: 767px)');
+  function arrange() {
+    if (mobile.matches) {
+      top.popover = 'auto';
+      trigger.popoverTargetElement = top;
+      trigger.append(account);
+      sidebar.insertBefore(trigger, document.getElementById('exit-admin'));
+    } else {
+      top.removeAttribute('popover');
+      shortcuts.append(account);
+      trigger.remove();
+    }
+  }
+  top.addEventListener('click', event => {
+    if (mobile.matches && (event.target as Element).closest('a')) top.hidePopover();
+  });
+  arrange();
+  mobile.addEventListener('change', arrange);
+}
 
 async function main() {
   await initSession();
@@ -426,6 +424,7 @@ async function main() {
   document.getElementById('admin-name')!.textContent = profile.full_name || 'Quản trị viên';
   document.getElementById('admin-email-label')!.textContent = profile.email ?? '';
   document.getElementById('admin-initials')!.textContent = (profile.full_name || 'AD').split(/\s+/).slice(-2).map(w => w[0]).join('').toUpperCase();
+  setupMobileHeader();
   document.getElementById('admin-app')!.hidden = false;
   await renderStats();
   await chooseTab();
