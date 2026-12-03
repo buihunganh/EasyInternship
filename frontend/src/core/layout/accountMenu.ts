@@ -64,7 +64,7 @@ export async function notifications(){
   const modal=dialog('Thông báo','<div class="app-notification-list"><p class="app-muted">Đang tải...</p></div>','Cài đặt thông báo',settings);
   modal.querySelector('.app-dialog-actions>button[type=button]')!.textContent='Đóng';
   const actions = modal.querySelector('.app-dialog-actions')!;
-  const viewAllBtn = el('button', { type: 'button', className: 'app-btn-secondary' }, 'Xem tất cả →');
+  const viewAllBtn = el('button', { type: 'button', className: 'app-btn-secondary' }, 'Xem tất cả');
   viewAllBtn.addEventListener('click', () => { modal.close(); location.assign(routes.notifications); });
   actions.prepend(viewAllBtn);
 

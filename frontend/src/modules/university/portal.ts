@@ -352,7 +352,7 @@ export async function setupUniversityPortal() {
       return el('article', { className: 'up-row', id: `event-${e.id}` },
         el('div', { className: 'up-row__main' },
           el('div', { className: 'up-row__title' }, el('strong', {}, e.title), chip(e.status, eventStatusLabel)),
-          el('p', { className: 'up-row__meta' }, `${formatDateTime(e.starts_at)} → ${formatDateTime(e.ends_at)} · ${e.is_virtual ? 'Trực tuyến' : e.location || 'Chưa có địa điểm'}${e.capacity ? ` · ${regCount}/${e.capacity} chỗ` : ` · ${regCount} người đăng ký`}`),
+          el('p', { className: 'up-row__meta' }, `${formatDateTime(e.starts_at)} – ${formatDateTime(e.ends_at)} · ${e.is_virtual ? 'Trực tuyến' : e.location || 'Chưa có địa điểm'}${e.capacity ? ` · ${regCount}/${e.capacity} chỗ` : ` · ${regCount} người đăng ký`}`),
           e.description ? el('p', { className: 'up-row__summary' }, e.description) : null),
         actions);
     });

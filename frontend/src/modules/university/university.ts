@@ -172,7 +172,7 @@ async function renderEvents(events: api.EventRow[], u: api.University, isOrganiz
     const start = new Date(e.starts_at);
     const action = el('div', { className: 'university-event__actions' });
     const detail = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm' }, 'Xem chi tiết');
-    detail.addEventListener('click', () => dialog(e.title, `<p class="app-muted">${esc(formatDateTime(e.starts_at))} → ${esc(formatDateTime(e.ends_at))}<br>${esc(e.is_virtual ? 'Trực tuyến' : e.location || 'Địa điểm đang cập nhật')}${e.capacity ? ` · ${e.capacity} chỗ` : ''}</p><p style="white-space:pre-wrap">${esc(e.description || 'Chưa có mô tả.')}</p>`, 'Đóng'));
+    detail.addEventListener('click', () => dialog(e.title, `<p class="app-muted">${esc(formatDateTime(e.starts_at))} – ${esc(formatDateTime(e.ends_at))}<br>${esc(e.is_virtual ? 'Trực tuyến' : e.location || 'Địa điểm đang cập nhật')}${e.capacity ? ` · ${e.capacity} chỗ` : ''}</p><p style="white-space:pre-wrap">${esc(e.description || 'Chưa có mô tả.')}</p>`, 'Đóng'));
     action.append(detail);
     const ended = e.status === 'completed' || new Date(e.ends_at) < new Date();
 

@@ -322,7 +322,7 @@ export async function setupPosting() {
     if (h1) h1.textContent = j.status === 'draft' ? 'Chỉnh sửa bản nháp tin tuyển dụng' : `Chỉnh sửa tin: ${j.title}`;
     if (!message) return;
     const banner = el('div', { id: 'post-job-banner', className: `ei-banner ${message[0]}`, role: 'status', style: 'margin:12px 0' } as never, message[1]);
-    if (j.status === 'active') banner.append(' ', el('a', { href: jobHref(j.id) }, 'Xem tin →'));
+    if (j.status === 'active') banner.append(' ', el('a', { href: jobHref(j.id) }, 'Xem tin'));
     document.querySelector('main section')?.append(banner);
     const submitButton = form.querySelector<HTMLButtonElement>('button[type=submit] span');
     if (submitButton) submitButton.textContent = ['draft', 'rejected'].includes(j.status) ? 'Đăng tin tuyển dụng ngay' : 'Lưu thay đổi';
@@ -340,7 +340,7 @@ export async function setupPosting() {
     if (status) status.textContent = 'Chưa lưu';
     if (company.verification_status !== 'verified') {
       document.querySelector('main section')?.append(el('div', { className: 'ei-banner ei-banner-warning', role: 'status', style: 'margin:12px 0' } as never,
-        'Doanh nghiệp chưa được xác thực: bạn có thể lưu bản nháp, nhưng chỉ gửi duyệt được sau khi được cấp tích xanh. ', el('a', { href: routes['company-settings'] }, 'Hoàn thiện hồ sơ →')));
+        'Doanh nghiệp chưa được xác thực: bạn có thể lưu bản nháp, nhưng chỉ gửi duyệt được sau khi được cấp tích xanh. ', el('a', { href: routes['company-settings'] }, 'Hoàn thiện hồ sơ')));
     }
   }
   renderQuestions();

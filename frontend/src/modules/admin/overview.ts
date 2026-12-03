@@ -184,7 +184,7 @@ async function recent() {
       <td data-label="Thao tác"><strong>${esc(formatAuditAction(a.action))}</strong></td><td data-label="Đối tượng">${esc(target)}</td></tr>`;
   }).join('');
   return `<section class="ui-card admin-ov-card admin-ov-log" aria-labelledby="ov-recent">
-    <div class="admin-ov-card__head"><h2 class="admin-ov-title" id="ov-recent">Hoạt động quản trị gần đây</h2><a class="admin-ov-link" href="#audit">Xem nhật ký →</a></div>
+    <div class="admin-ov-card__head"><h2 class="admin-ov-title" id="ov-recent">Hoạt động quản trị gần đây</h2><a class="admin-ov-link" href="#audit">Xem nhật ký</a></div>
     ${items ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th scope="col">Thời gian</th><th scope="col">Người thực hiện</th><th scope="col">Thao tác</th><th scope="col">Đối tượng</th></tr></thead><tbody>${items}</tbody></table></div>`
       : '<p class="admin-ov-note">Chưa có thao tác nào.</p>'}</section>`;
 }
