@@ -297,7 +297,7 @@ export function setupCommunity() {
       <label>Thẻ (cách nhau bằng dấu phẩy)<input name="tags" maxlength="200" placeholder="phongvan, frontend, cv" value="${esc((post?.tags || []).join(', '))}"></label>
       <label>Đính kèm PDF hoặc ảnh (tối đa 10 MB)<input name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp"></label>
       ${post?.attachment_path ? `<label><input name="remove_file" type="checkbox"> Gỡ tệp đính kèm hiện tại (${esc(fileName(post.attachment_path))})</label>` : ''}
-      <label><input name="anonymous" type="checkbox"${post?.is_anonymous ? ' checked' : ''}> Đăng ẩn danh (tên của bạn được ẩn với mọi người)</label>`;
+      <label><input name="anonymous" type="checkbox"${post?.is_anonymous ? ' checked' : ''}> Đăng ẩn danh (tên của bạn được ẩn với mọi người; không kèm tệp)</label>`;
 
     const modal = dialog(editing ? 'Sửa bài viết' : 'Viết bài', content, editing ? 'Lưu thay đổi' : 'Đăng bài', async form => {
       const get = (n: string) => form.elements.namedItem(n) as HTMLInputElement | null;
@@ -310,6 +310,8 @@ export function setupCommunity() {
       if (chosen === 'document' && !file && !post?.attachment_path) throw new Error('Bài "Tài liệu" cần có tệp đính kèm.');
       let attachment = post?.attachment_path ?? null;
       if (get('remove_file')?.checked) attachment = null;
+      // The file's storage path carries the author's id, so it would unmask an anonymous post (BR-35).
+      if (get('anonymous')!.checked && (file || attachment)) throw new Error('Bài ẩn danh không thể kèm tệp, vì tệp có thể làm lộ danh tính của bạn. Hãy bỏ tệp hoặc bỏ chọn "Đăng ẩn danh".');
       if (file) attachment = await api.uploadAttachment(file);
       const fields = {
         title: get('title')!.value.trim() || null,

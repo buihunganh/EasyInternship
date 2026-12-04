@@ -47,7 +47,9 @@ export const currentRole = (): Role | null => (profile?.status === 'active' ? pr
 export const isActive = () => currentRole() !== null;
 
 /** Mark the signed-in user active (profiles.last_seen_at) now and every minute while the tab is visible.
- *  Only people who share a conversation or a company can read it (RLS: private.can_view_profile). */
+ *  Readable by whoever may see the profile (RLS private.can_view_profile: conversation partners, teammates,
+ *  companies the student applied to, the student's university officers, admins). The DB clamps it to now()
+ *  and a heartbeat does not bump updated_at (migration …13_security_hardening). */
 export function startPresence() {
   if (!session || !isActive()) return;
   const id = session.user.id;
