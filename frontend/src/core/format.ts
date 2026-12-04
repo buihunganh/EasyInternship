@@ -75,3 +75,13 @@ export function formatBytes(bytes: number | null | undefined): string {
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
+
+/** Facebook-style active status from profiles.last_seen_at: online within 5 minutes, "Hoạt động … trước" within a day. */
+export function presence(lastSeen: string | null | undefined): { online: boolean; label: string } {
+  if (!lastSeen) return { online: false, label: '' };
+  const minutes = (Date.now() - new Date(lastSeen).getTime()) / 60000;
+  if (minutes < 5) return { online: true, label: 'Đang hoạt động' };
+  if (minutes < 60) return { online: false, label: `Hoạt động ${Math.floor(minutes)} phút trước` };
+  if (minutes < 1440) return { online: false, label: `Hoạt động ${Math.floor(minutes / 60)} giờ trước` };
+  return { online: false, label: '' };
+}

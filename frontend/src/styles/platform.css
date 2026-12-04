@@ -321,3 +321,7 @@ body .ui-verified{color:var(--ui-verified);font-variation-settings:'FILL' 1;font
 /* Completion meter (profile card, profile page, CV builder): one look everywhere */
 body .ui-meter{display:block;height:6px;border-radius:var(--ui-radius-pill);background:var(--ui-sunken);overflow:hidden}
 body .ui-meter__fill{display:block;height:100%;border-radius:inherit;background:var(--ui-success);transition:width var(--ui-med) var(--ui-ease)}
+
+/* Active status dot (core/format.ts presence): green dot with a surface ring on the avatar's bottom-right */
+body .ui-presence{position:relative;display:inline-flex;flex:none}
+body .ui-presence.is-online::after{content:"";position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:50%;background:var(--ui-success);box-shadow:0 0 0 2px var(--ui-surface)}

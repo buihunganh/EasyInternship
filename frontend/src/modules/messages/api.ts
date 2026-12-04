@@ -19,6 +19,7 @@ export interface ConversationParticipantProfile {
   email: string | null;
   avatar_path: string | null;
   role: Enums<'user_role'>;
+  last_seen_at: string | null;
 }
 
 export interface ConversationItem {
@@ -93,7 +94,7 @@ export async function listConversations(offset = 0, id?: string, archived = fals
   const convs = unwrap(await query.range(offset, offset + FEED_SIZE - 1));
   if (!convs.length) return [];
   const otherParticipants = unwrap(await supabase.from('conversation_participants')
-    .select('conversation_id, user_id, profile:profiles!conversation_participants_user_id_fkey(id, full_name, email, avatar_path, role)')
+    .select('conversation_id, user_id, profile:profiles!conversation_participants_user_id_fkey(id, full_name, email, avatar_path, role, last_seen_at)')
     .in('conversation_id', convs.map(c => c.id)).neq('user_id', currentUid));
   const partMap = new Map(convs.map(c => [c.id, c.mine[0]]));
   const otherMap = new Map<string, ConversationParticipantProfile>();
@@ -315,3 +316,10 @@ export const respondInterview = (interviewId: string, rsvp: Enums<'rsvp_status'>
 
 export const startConversation = (withUser: string, companyId?: string) =>
   rpc<string>('start_conversation', { p_with_user: withUser, p_company: companyId || null });
+
+/** Latest last_seen_at for conversation partners (RLS limits it to people the user shares a conversation with). */
+export async function lastSeen(userIds: string[]): Promise<Map<string, string | null>> {
+  if (!userIds.length) return new Map();
+  const rows = unwrap(await supabase.from('profiles').select('id, last_seen_at').in('id', userIds));
+  return new Map(rows.map(r => [r.id, r.last_seen_at]));
+}

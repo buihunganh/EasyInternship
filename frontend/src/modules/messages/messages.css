@@ -250,3 +250,8 @@ body[data-page=messages] main.msg-main .msg-thread.msg-thread{container-type:inl
   body[data-page=messages] main.msg-main .msg-grid.msg-grid:has(>.msg-info[hidden]){grid-template-columns:340px minmax(0,1fr)}
 }
 body[data-page=messages] main.msg-main .msg-field:has(>input:disabled)>button{opacity:.5;pointer-events:none}
+
+/* Active status under the partner's name (presence() in core/format.ts) */
+body[data-page=messages] .msg-presence{display:block;padding:0;line-height:1.4;background:none;font:400 var(--ui-text-xs) var(--ui-font);color:var(--ui-muted)}
+body[data-page=messages] .msg-presence.is-online{color:var(--ui-success)}
+body[data-page=messages] .msg-presence[hidden]{display:none}

@@ -46,6 +46,23 @@ export const currentProfile = () => profile;
 export const currentRole = (): Role | null => (profile?.status === 'active' ? profile.role : null);
 export const isActive = () => currentRole() !== null;
 
+/** Mark the signed-in user active (profiles.last_seen_at) now and every minute while the tab is visible.
+ *  Only people who share a conversation or a company can read it (RLS: private.can_view_profile). */
+export function startPresence() {
+  if (!session || !isActive()) return;
+  const id = session.user.id;
+  let last = 0;
+  const beat = () => {
+    if (document.visibilityState !== 'visible' || Date.now() - last < 55_000) return;
+    last = Date.now();
+    // A Postgrest query only runs once awaited/then'd; failures are harmless (the next beat retries).
+    supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', id).then(() => undefined, () => undefined);
+  };
+  beat();
+  setInterval(beat, 60_000);
+  document.addEventListener('visibilitychange', beat);
+}
+
 export function onAuthChange(callback: (event: string) => void) {
   const { data } = supabase.auth.onAuthStateChange(event => callback(event));
   return () => data.subscription.unsubscribe();

@@ -10,7 +10,7 @@ import { renderRecruiterSidebar } from './core/layout/recruiterSidebar';
 import { setupWorkflow } from './core/layout/workflow';
 import { setupAccount } from './core/layout/accountMenu';
 import { markDecorativeIcons, prepareOptionButtons, setupCommonControls } from './core/demo/demoShell';
-import { initSession } from './core/session';
+import { initSession, startPresence } from './core/session';
 import { startActions } from './core/ui/actions';
 import { accounts } from './modules/accounts';
 import { jobs } from './modules/jobs';
@@ -50,6 +50,7 @@ async function main() {
   const page = document.body.dataset.page || 'jobs';
   await initSession();   // the Supabase session is restored asynchronously
   if (!setupAccess(page)) return;
+  startPresence();
   // Only buttons from the page's design HTML get core's generic fallback; buttons modules create never do
   document.querySelectorAll<HTMLElement>('button').forEach(b => { b.dataset.designButton = ''; });
   renderSiteFooter(); renderRecruiterSidebar(page); renderSiteHeader(page);

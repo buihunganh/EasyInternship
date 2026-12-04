@@ -8,11 +8,11 @@ import { publicUrl } from '../../core/supabase';
 import { showError } from '../../core/errors';
 import { esc, el } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
-import { formatDateTime, relativeTime, formatBytes, localDateTimeInput } from '../../core/format';
+import { formatDateTime, relativeTime, formatBytes, localDateTimeInput, presence } from '../../core/format';
 import { reportContent } from '../../core/report';
 import { routes, companyHref, jobHref } from '../../core/navigation';
 import {
-  activeConversationCount, listConversations, listMessages, sendMessage, uploadMessageAttachment,
+  activeConversationCount, lastSeen, listConversations, listMessages, sendMessage, uploadMessageAttachment,
   messageAttachmentUrl, cvSignedUrl, markConversationRead, setConversationPreference,
   subscribeToMessages, getConversationContext, getInterview, respondInterview,
   type ConversationItem, type MessageItem, type ConversationContextData
@@ -56,8 +56,13 @@ export async function setupMessages() {
   tabs.find(b => /Phỏng vấn/.test(b.textContent || ''))?.remove();   // conversations have no interview filter
   [...leftAside.querySelectorAll('span')].find(sp => /Đang tìm thực tập/.test(sp.textContent || ''))?.closest('.m-xs')?.remove();   // static status footer
   const header = section.firstElementChild as HTMLElement;   // chat header
-  header.querySelector('.relative > span.absolute')?.remove();   // fake "online" dot on the avatar
-  [...header.querySelectorAll('span')].find(sp => sp.textContent?.trim() === 'Đang online')?.remove();
+  header.querySelector('.relative > span.absolute')?.remove();   // design's fixed dot; the real one is .ui-presence on the wrapper
+  const headerSubtitleLine = () => header.querySelector<HTMLElement>('h2')?.parentElement?.nextElementSibling as HTMLElement | null;
+  const headerPresence = [...header.querySelectorAll('span')].find(sp => sp.textContent?.trim() === 'Đang online');
+  if (headerPresence) {
+    headerPresence.className = 'msg-presence'; headerPresence.textContent = ''; headerPresence.hidden = true;
+    headerSubtitleLine()?.before(headerPresence);   // under the name, above the role line
+  }
   const subbar = section.children[1] as HTMLElement;   // "Đang thảo luận: <job>" bar
   subbar.querySelector('.font-mono')?.remove();   // design job code "TN-2024-FE"
   const headerAvatar = header.querySelector<HTMLImageElement>('img');
@@ -67,12 +72,20 @@ export async function setupMessages() {
   /** Show or hide everything that only makes sense with an open conversation. */
   // The composer (tools row + input/send row) only makes sense with an open conversation
   const composer = [section.querySelector<HTMLElement>('.msg-composer'), input.closest<HTMLElement>('.msg-field')];
+  /** Header dot + "Đang hoạt động" / "Hoạt động 5 phút trước" for the open conversation's partner. */
+  function showPresence(conv: ConversationItem | null | undefined) {
+    const status = presence(conv?.other_user?.last_seen_at);
+    headerAvatar?.parentElement?.classList.add('ui-presence');
+    headerAvatar?.parentElement?.classList.toggle('is-online', status.online);
+    if (headerPresence) { headerPresence.textContent = status.label; headerPresence.hidden = !status.label; headerPresence.classList.toggle('is-online', status.online); }
+  }
   function showThreadChrome(on: boolean) {
     composer.forEach(node => { if (node) node.hidden = !on; });
     if (headerAvatar) headerAvatar.parentElement!.hidden = !on;
     if (headerSubtitle) headerSubtitle.hidden = !on;
     headerActions.hidden = !on;
     if (headerTick) headerTick.hidden = !on;
+    if (!on && headerPresence) headerPresence.hidden = true;
     subbar.hidden = !on;
     if (rightAside) (rightAside as HTMLElement).hidden = !on;
   }
@@ -88,6 +101,16 @@ export async function setupMessages() {
   let activeMessages: MessageItem[] = [];
   let unsubscribeRealtime: (() => void) | null = null;
   let currentFilterMode = 'all';
+
+  // Refresh partners' active status every minute so the dots and "Hoạt động … trước" stay current.
+  setInterval(async () => {
+    if (document.visibilityState !== 'visible' || !conversations.length) return;
+    const seen = await lastSeen(conversations.flatMap(c => c.other_user ? [c.other_user.id] : [])).catch(() => null);
+    if (!seen) return;
+    conversations.forEach(c => { if (c.other_user && seen.has(c.other_user.id)) c.other_user.last_seen_at = seen.get(c.other_user.id) ?? null; });
+    renderConversationsList();
+    if (activeConv) showPresence(activeConv);
+  }, 60_000);
 
   // Status text for muted/archived indicator
   const statusEl = document.createElement('p');
@@ -262,7 +285,7 @@ export async function setupMessages() {
       const timeStr = conv.last_message_at ? relativeTime(conv.last_message_at) : '';
 
       card.innerHTML = `
-        <img class="msg-row__avatar" src="${esc(avatarSrc)}" alt="${esc(partnerName)}">
+        <span class="ui-presence${presence(conv.other_user?.last_seen_at).online ? ' is-online' : ''}"><img class="msg-row__avatar" src="${esc(avatarSrc)}" alt="${esc(partnerName)}"></span>
         <div class="msg-row__body">
           <div class="msg-row__top">
             <h3 class="msg-row__name">${esc(partnerName)}</h3>
@@ -331,6 +354,7 @@ export async function setupMessages() {
         : (target.company?.logo_path ? publicUrl('company-assets', target.company.logo_path) : initialsAvatar(partnerName));
       headerAvatar.alt = partnerName;
     }
+    showPresence(target);
     showThreadChrome(true);
 
     // Load messages and context

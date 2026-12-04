@@ -11,7 +11,8 @@ import { el } from '../../core/render';
 import { normal } from '../../core/ui/actions';
 import { read, write } from '../../core/storage';
 import { initialsAvatar } from '../../core/layout/siteHeader';
-import { listConversations, type ConversationItem } from './api';
+import { presence } from '../../core/format';
+import { lastSeen, listConversations, type ConversationItem } from './api';
 
 const OPEN_KEY = 'messages:dock-open';
 
@@ -35,10 +36,11 @@ function partner(c: ConversationItem) {
 function row(c: ConversationItem) {
   const { name, src } = partner(c);
   const unread = c.unread_count > 0;
+  const status = presence(c.other_user?.last_seen_at);
   const href = workspaceHref(`${routes.messages}?conversation=${encodeURIComponent(c.id)}`);
   return el('li', {},
-    el('a', { className: `msg-dock__row${unread ? ' is-unread' : ''}`, href, 'aria-label': `${name}${unread ? `, ${c.unread_count} tin chưa đọc` : ''}` },
-      el('img', { className: 'msg-dock__avatar', src, alt: '' }),
+    el('a', { className: `msg-dock__row${unread ? ' is-unread' : ''}`, href, 'aria-label': `${name}${status.online ? ', đang hoạt động' : ''}${unread ? `, ${c.unread_count} tin chưa đọc` : ''}` },
+      el('span', { className: `ui-presence${status.online ? ' is-online' : ''}` }, el('img', { className: 'msg-dock__avatar', src, alt: '' })),
       el('span', { className: 'msg-dock__text' },
         el('span', { className: 'msg-dock__line' },
           el('strong', { className: 'msg-dock__name' }, name),
@@ -116,6 +118,15 @@ export async function setupMessagesDock() {
     toggle.setAttribute('aria-expanded', String(open));
     tabs.forEach((t, i) => t.setAttribute('aria-selected', String((i === 0) === (tab === 'inbox'))));
   }
+
+  // Keep the green dots current while the list is open (people come and go).
+  setInterval(async () => {
+    if (!open || document.visibilityState !== 'visible' || !items.length) return;
+    const seen = await lastSeen(items.flatMap(c => c.other_user ? [c.other_user.id] : [])).catch(() => null);
+    if (!seen) return;
+    items.forEach(c => { if (c.other_user && seen.has(c.other_user.id)) c.other_user.last_seen_at = seen.get(c.other_user.id) ?? null; });
+    renderList();
+  }, 60_000);
 
   const setOpen = (value: boolean) => { open = value; write(OPEN_KEY, open); render(); if (open) void load(); };
   head.querySelector('.msg-dock__title')!.addEventListener('click', () => setOpen(!open));
