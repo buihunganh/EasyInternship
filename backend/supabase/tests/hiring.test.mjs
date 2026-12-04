@@ -145,6 +145,36 @@ describe('pipeline (BR-24 … BR-31)', () => {
     assert.equal((await db.one('select rsvp from public.interviews where id = $1', [interview])).rsvp, 'accepted');
   });
 
+  it('updates the meeting link and chat card without changing the time or RSVP', async () => {
+    const student = await db.studentWithCv();
+    const app = await apply(student, job);
+    const scheduledAt = future();
+    const [{ schedule_interview: interview }] = await db.rpc(owner, 'schedule_interview', {
+      p_application: app, p_scheduled_at: scheduledAt, p_meeting_url: 'https://example.com/original',
+    });
+    await db.rpc(student, 'respond_interview', { p_interview: interview, p_rsvp: 'accepted' });
+    const newLink = 'https://example.com/updated';
+    await db.rpc(owner, 'update_interview', { p_interview: interview, p_meeting_url: newLink });
+
+    const row = await db.one('select scheduled_at, rsvp, meeting_url from public.interviews where id = $1', [interview]);
+    assert.equal(new Date(row.scheduled_at).toISOString(), scheduledAt);
+    assert.equal(row.rsvp, 'accepted');
+    assert.equal(row.meeting_url, newLink);
+    const card = await db.one(`select metadata from public.messages
+      where kind = 'interview_invite' and metadata ->> 'interview_id' = $1`, [interview]);
+    assert.equal(card.metadata.meeting_url, newLink);
+    assert.ok(await db.one(`select 1 from public.notifications
+      where user_id = $1 and title like 'Đường dẫn phỏng vấn đã thay đổi:%' and data ->> 'interview_id' = $2`, [student, interview]));
+
+    const rescheduledAt = future(5);
+    await db.rpc(owner, 'update_interview', { p_interview: interview, p_scheduled_at: rescheduledAt });
+    const rescheduled = await db.one('select rsvp, meeting_url from public.interviews where id = $1', [interview]);
+    assert.deepEqual(rescheduled, { rsvp: 'pending', meeting_url: newLink });
+    const updatedCard = await db.one(`select metadata from public.messages
+      where kind = 'interview_invite' and metadata ->> 'interview_id' = $1`, [interview]);
+    assert.equal(new Date(updatedCard.metadata.scheduled_at).toISOString(), rescheduledAt);
+  });
+
   it('BR-29 / BR-31: scorecards, one open offer, accept → hired', async () => {
     const student = await db.studentWithCv();
     const app = await apply(student, job);

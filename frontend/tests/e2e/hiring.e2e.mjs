@@ -76,13 +76,34 @@ try {
   await expect(page.locator('dialog[open] input[name=meeting_url]')).toHaveValue('');
   await page.fill('dialog[open] input[name=meeting_url]', 'https://example.com/hiring-interview');
   await page.click('dialog[open] .app-primary');
-  const interview = await settle(async () => (await service.from('interviews').select('id, rsvp').eq('application_id', appId).maybeSingle()).data);
+  const interview = await settle(async () => (await service.from('interviews').select('id, rsvp, scheduled_at').eq('application_id', appId).maybeSingle()).data);
   assert.ok(interview, 'interview not saved');
   assert.equal((await app()).status, 'interviewing');
   const { data: conv } = await service.from('conversations').select('id').eq('company_id', companyId).single();
   const { data: invite } = await service.from('messages').select('kind').eq('conversation_id', conv.id).eq('kind', 'interview_invite');
   assert.equal(invite.length, 1, 'no interview invite card in the chat');
   step('interview scheduled at the local default time, invite card posted in the chat (BR-33)');
+
+  const newMeetingUrl = 'https://example.com/hiring-interview-updated';
+  await page.keyboard.press('Escape');
+  await openCandidate();
+  await drawer.getByRole('button', { name: 'Cập nhật lịch PV' }).click();
+  await expect(page.locator('dialog[open] input[name=scheduled_at]')).toHaveValue('');
+  await page.locator('dialog[open] input[name=meeting_url]').fill(newMeetingUrl);
+  const [request] = await Promise.all([
+    page.waitForRequest(req => req.url().endsWith('/rpc/update_interview') && req.method() === 'POST'),
+    page.click('dialog[open] .app-primary'),
+  ]);
+  assert.equal(request.postDataJSON().p_scheduled_at, null);
+  assert.equal(request.postDataJSON().p_meeting_url, newMeetingUrl);
+  const updated = await settle(async () => {
+    const { data } = await service.from('interviews').select('meeting_url, scheduled_at, rsvp').eq('id', interview.id).single();
+    return data?.meeting_url === newMeetingUrl && data;
+  });
+  assert.ok(updated, 'interview link was not saved');
+  assert.equal(updated.scheduled_at, interview.scheduled_at);
+  assert.equal(updated.rsvp, interview.rsvp);
+  step('interview link changes independently of the scheduled time and RSVP');
 
   await page.keyboard.press('Escape');
   await board().getByRole('button', { name: 'Đánh giá', exact: true }).first().click();
@@ -139,6 +160,7 @@ try {
   await logout(page);
   await login(page, student.email, DEMO_PASSWORD);
   await page.goto(`${APP}/pages/messages/?conversation=${conv.id}`); await ready(page);
+  await expect(page.getByRole('link', { name: 'Mở phòng họp' })).toHaveAttribute('href', newMeetingUrl);
   await page.locator('main p', { hasText: 'Chào bạn, mời bạn xác nhận lịch phỏng vấn.' }).first().waitFor();
   assert.doesNotMatch(await page.locator('#conversation-status').textContent(), /Đã tắt thông báo/, 'mute leaked to the other participant');
   step('student sees the thread; the employer\'s mute does not apply to them');

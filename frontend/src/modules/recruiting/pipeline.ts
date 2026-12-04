@@ -815,9 +815,8 @@ export async function setupCandidates() {
 
     // Footer actions
     const makeOfferBtn = drawerEl.querySelector('#makeOfferBtn') as HTMLButtonElement | null;
-    const actionButtons = drawerEl.querySelectorAll<HTMLButtonElement>('.flex.items-center.gap-xs button');
-    const scheduleInterviewBtn = actionButtons[0] as HTMLButtonElement | undefined;
-    const rejectBtn = actionButtons[1] as HTMLButtonElement | undefined;
+    const scheduleInterviewBtn = drawerEl.querySelector<HTMLButtonElement>('#candidateInterviewBtn');
+    const rejectBtn = drawerEl.querySelector<HTMLButtonElement>('#candidateRejectBtn');
 
     // Interview action
     if (scheduleInterviewBtn) {
@@ -845,17 +844,20 @@ export async function setupCandidates() {
             const newTime = value(form, 'scheduled_at');
             const act = value(form, 'action');
             const newUrl = value(form, 'meeting_url');
-            try {
-              if (act === 'completed' || act === 'cancelled') {
-                await updateInterview(activeInterview.id, { status: act });
-              } else if (newTime) {
-                await updateInterview(activeInterview.id, { scheduled_at: new Date(newTime).toISOString(), meeting_url: newUrl });
-              }
-              toast('Đã cập nhật lịch phỏng vấn.');
-              await load();
-              await openDrawer(app.id);
-            } catch (err) { showError(err); }
-          });
+            if (act === 'completed' || act === 'cancelled') {
+              await updateInterview(activeInterview.id, { status: act });
+            } else {
+              const linkChanged = newUrl !== (activeInterview.meeting_url ?? '');
+              if (!newTime && !linkChanged) return;
+              await updateInterview(activeInterview.id, {
+                scheduled_at: newTime ? new Date(newTime).toISOString() : undefined,
+                meeting_url: linkChanged ? newUrl : undefined,
+              });
+            }
+            toast('Đã cập nhật lịch phỏng vấn.');
+            await load();
+            if (selectedAppId !== app.id) await openDrawer(app.id);
+          }, { keepOpen: true });
         });
       } else {
         scheduleInterviewBtn.textContent = 'Xếp lịch phỏng vấn';
@@ -949,7 +951,7 @@ export async function setupCandidates() {
     if (makeOfferBtn) {
       const activeOffer = detail.offers.find(o => o.status === 'sent');
       if (activeOffer) {
-        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">cancel</span><span>Rút lại offer đã gửi</span>';
+        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">cancel</span><span>Rút lại offer đã gửi</span>';
         bind(makeOfferBtn, () => {
           dialog(`Rút lại thư mời — ${name}`, `
             <p>Rút lại thư mời làm việc gửi tới <strong>${esc(name)}</strong>?</p>
@@ -968,7 +970,7 @@ export async function setupCandidates() {
           });
         });
       } else if (app.status === 'hired') {
-        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">star</span><span>Đánh giá thực tập sinh</span>';
+        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">star</span><span>Đánh giá thực tập sinh</span>';
         bind(makeOfferBtn, () => {
           dialog(`Đánh giá thực tập sinh — ${name}`, `
             <label>Số sao đánh giá (1–5)
@@ -996,7 +998,7 @@ export async function setupCandidates() {
         makeOfferBtn.hidden = true;
       } else {
         makeOfferBtn.hidden = false;
-        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">verified</span><span>Phê duyệt & Gửi Offer chính thức</span>';
+        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span><span>Phê duyệt & Gửi Offer chính thức</span>';
         bind(makeOfferBtn, () => {
           const startDate = new Date(Date.now() + 86400000 * 7).toISOString().slice(0, 10);
           const expireDate = new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10);

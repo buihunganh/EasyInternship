@@ -562,15 +562,15 @@
 </div>
 <!-- Action Footer -->
 <div class="flex flex-col gap-xs pt-xs">
-<button class="w-full py-2.5 px-md rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-dim transition-colors shadow-sm flex items-center justify-center gap-xs font-semibold" id="makeOfferBtn">
-<span class="material-symbols-outlined text-[18px]">verified</span>
+<button class="w-full py-2.5 px-md rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-dim transition-colors shadow-sm flex items-center justify-center gap-xs font-semibold" id="makeOfferBtn" data-app-control="candidate-offer">
+<span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span>
 <span>Phê duyệt &amp; Gửi Offer chính thức</span>
 </button>
 <div class="flex items-center gap-xs">
-<button class="flex-1 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors text-center">
+<button class="flex-1 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors text-center" id="candidateInterviewBtn" data-app-control="candidate-interview">
             Đặt thêm vòng PV
           </button>
-<button class="flex-1 py-2 rounded-lg bg-error-container/30 hover:bg-error-container/50 text-error-dim font-label-sm text-label-sm transition-colors text-center font-medium">
+<button class="flex-1 py-2 rounded-lg bg-error-container/30 hover:bg-error-container/50 text-error-dim font-label-sm text-label-sm transition-colors text-center font-medium" id="candidateRejectBtn" data-app-control="candidate-reject">
             Từ chối hồ sơ
           </button>
 </div>

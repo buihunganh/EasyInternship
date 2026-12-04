@@ -366,7 +366,7 @@ export const updateInterview = (interviewId: string, params: UpdateInterviewPara
     p_interview: interviewId,
     p_status: params.status || null,
     p_scheduled_at: params.scheduled_at || null,
-    p_meeting_url: params.meeting_url || null,
+    p_meeting_url: params.meeting_url ?? null,
     p_location: params.location || null,
   });
 
