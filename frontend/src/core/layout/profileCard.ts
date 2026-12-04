@@ -49,10 +49,10 @@ async function employerData(name: string): Promise<CardData> {
 function render(card: HTMLElement, d: CardData) {
   const stats = d.stats.map(([label, value]) => el('div', { className: 'ui-profile-card__stat' }, el('span', {}, label), el('span', {}, value)));
   if (d.meter != null) {
-    const bar = el('div', { className: 'ui-profile-card__bar' }); bar.style.width = `${d.meter}%`;
+    const bar = el('div', { className: 'ui-meter__fill' }); bar.style.width = `${d.meter}%`;
     stats.push(el('div', { className: 'ui-profile-card__meter' },
       el('div', { className: 'ui-profile-card__stat' }, el('span', {}, 'Độ hoàn thiện hồ sơ'), el('span', {}, `${d.meter}%`)),
-      el('div', { className: 'ui-profile-card__track', role: 'progressbar', 'aria-valuenow': d.meter, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Độ hoàn thiện hồ sơ' }, bar)));
+      el('div', { className: 'ui-meter ui-profile-card__track', role: 'progressbar', 'aria-valuenow': d.meter, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Độ hoàn thiện hồ sơ' }, bar)));
   }
   card.classList.add('ui-card', 'ui-card--flush', 'ui-profile-card');
   const parts: Node[] = [

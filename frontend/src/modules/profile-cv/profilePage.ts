@@ -200,7 +200,8 @@ export async function setupProfilePage() {
     const meterCard = aside?.firstElementChild as HTMLElement | null;
     if (meterCard) {
       const pct = meterCard.querySelector('h3 + span'); if (pct) pct.textContent = `${meter.percent}%`;
-      const bar = meterCard.querySelector<HTMLElement>('[style*="width"]'); if (bar) bar.style.width = `${meter.percent}%`;
+      const bar = meterCard.querySelector<HTMLElement>('.ui-meter__fill'); if (bar) bar.style.width = `${meter.percent}%`;
+      meterCard.querySelector('.ui-meter')?.setAttribute('aria-valuenow', String(meter.percent));
       const tip = meterCard.lastElementChild?.querySelector('span:last-child'); if (tip) tip.textContent = meter.next ? `Gợi ý: ${meter.next} để hoàn thiện hồ sơ.` : 'Hồ sơ của bạn đã hoàn thiện!';
     }
 

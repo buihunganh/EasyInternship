@@ -27,7 +27,7 @@ a token, add a token here and in `tokens.css` first (shared-file change: ask the
 | Canvas | `--ui-page` | `#f4f2ee` | body background (warm paper) |
 | | `--ui-surface` | `#ffffff` | cards, header, dialogs |
 | | `--ui-subtle` | `#f8f7f5` | row hover, inset blocks |
-| | `--ui-sunken` | `#eeebe5` | search field, progress tracks, skeletons |
+| | `--ui-sunken` | `#eeebe5` | search field, progress tracks (`.ui-meter`, green fill), skeletons |
 | Lines | `--ui-border` | `#e3e0da` | hairlines, card ring |
 | | `--ui-border-strong` | `#c4bfb6` | input and outline-pill borders |
 | Text | `--ui-text` | `#1c1f23` | body and headings (mực đen) |
@@ -37,7 +37,7 @@ a token, add a token here and in `tokens.css` first (shared-file change: ask the
 | | `--ui-primary-hover` | `#9e3016` | |
 | | `--ui-primary-pressed` | `#832610` | |
 | | `--ui-primary-soft` | `#faebe5` | selected row, active nav background |
-| Signal | `--ui-signal` | `#a35f00` | **only** for "đang tìm thực tập", deadline ≤3 days and "Tuyển gấp" (vàng nghệ) |
+| Signal | `--ui-signal` | `#a35f00` | **only** for deadline ≤3 days and "Tuyển gấp" (vàng nghệ) |
 | | `--ui-signal-soft` | `#fdf0d9` | |
 | Semantic | `--ui-success` / `-soft` | `#1d7348` / `#e4f3ea` | |
 | | `--ui-warning` / `-soft` | `#8a5a00` / `#fff3d6` | |
@@ -124,7 +124,7 @@ Icons: Material Symbols Outlined, 20px in rows and buttons, 24px in the nav. The
 3. **"Thẻ sinh viên" top card** on the student profile: a flat đỏ son (vermilion) cover band with the university name
    set small and tracked on it (like a lanyard card), an 152px avatar overlapping the band, then name /
    headline / school · khóa / city. If the student is looking for an internship, the avatar gets a 4px
-   `--ui-signal` ring and an "Đang tìm thực tập" chip.
+   `--ui-success` ring and an "Đang tìm thực tập" status (green).
 4. **Deadline clock**: every job shows "Còn N ngày" in tabular numbers. At ≤3 days it switches to
    `--ui-signal`. This is the only urgency marker. No flames, no emoji.
 5. **Press feedback**: buttons move 1px down on `:active`; cards with a link raise to `--ui-shadow-raised`

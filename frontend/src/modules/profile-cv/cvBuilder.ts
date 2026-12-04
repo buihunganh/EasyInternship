@@ -95,8 +95,7 @@ export async function setupCvBuilder() {
   const textSpan = (re: RegExp) => [...main.querySelectorAll<HTMLElement>('span')].find(sp => re.test(sp.textContent?.trim() || ''));
   textSpan(/^sync\s*Đã đồng bộ tự động/)?.remove();   // the toolbar status shows the real save state
   const meterValue = textSpan(/^Độ hoàn thiện CV:$/)?.nextElementSibling as HTMLElement | null | undefined;
-  const meterBar = main.querySelector<HTMLElement>('div[class*="w-[85%]"]');
-  meterBar?.classList.remove('w-[85%]');
+  const meterBar = main.querySelector<HTMLElement>('.ui-meter__fill');
   const hintRow = textSpan(/Thông tin chuẩn xác/)?.parentElement;
   const [infoHint, projectHint, nextHint] = [...(hintRow?.children ?? [])] as HTMLElement[];
   const doneBadge = textSpan(/^check\s*Hoàn thành$/);
@@ -124,7 +123,7 @@ export async function setupCvBuilder() {
     ];
     const percent = Math.round(100 * checks.filter(c => c[0]).length / checks.length);
     if (meterValue) meterValue.textContent = `${percent}%`;
-    if (meterBar) meterBar.style.width = `${percent}%`;
+    if (meterBar) { meterBar.style.width = `${percent}%`; meterBar.parentElement?.setAttribute('aria-valuenow', String(percent)); }
     setHint(infoHint, personal ? 'Thông tin liên hệ đầy đủ' : 'Thiếu thông tin liên hệ');
     setHint(projectHint, `${projects} dự án`);
     const next = checks.find(c => !c[0]);

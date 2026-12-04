@@ -16,7 +16,7 @@ body[data-page=cv] .site-header button{border:0;background:transparent;font:inhe
 .prof-head{padding:0 var(--ui-space-6) var(--ui-space-4)}
 .prof-avatar{position:relative;width:152px;height:152px;margin-top:-76px;border-radius:50%}
 .prof-avatar .ui-avatar{display:block;box-sizing:border-box;background:var(--ui-sunken)}
-.prof-avatar.is-looking .ui-avatar{box-shadow:0 0 0 4px var(--ui-signal)}
+.prof-avatar.is-looking .ui-avatar{box-shadow:0 0 0 4px var(--ui-success)}
 .prof-avatar__edit{position:absolute;right:4px;bottom:4px;background:var(--ui-surface);box-shadow:0 0 0 1px var(--ui-border-strong);color:var(--ui-text)}
 .prof-avatar__edit:hover{background:var(--ui-subtle)}
 .prof-id{margin-top:var(--ui-space-3)}
@@ -69,8 +69,7 @@ body[data-page=profile] .app-state-empty.prof-empty--folder::before{content:"fol
 
 /* Right rail */
 .prof-pct{font-size:var(--ui-text-lg);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ui-text)}
-.prof-meter{height:8px;margin-bottom:var(--ui-space-3);border-radius:var(--ui-radius-pill);background:var(--ui-sunken);overflow:hidden}
-.prof-meter>div{height:100%;border-radius:inherit;background:var(--ui-primary);transition:width var(--ui-med) var(--ui-ease)}
+.prof-meter{margin-bottom:var(--ui-space-3)}
 .prof-tip{display:flex;align-items:flex-start;gap:var(--ui-space-2);padding:var(--ui-space-3);border-radius:var(--ui-radius-control);background:var(--ui-subtle);font-size:var(--ui-text-sm);line-height:1.45;color:var(--ui-muted)}
 .prof-tip .material-symbols-outlined{flex-shrink:0;font-size:18px;color:var(--ui-faint)}
 .prof-faint{font-size:var(--ui-text-xs);color:var(--ui-faint)}
