@@ -1,27 +1,44 @@
-name: Playwright Tests
+name: Browser E2E
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
   pull_request:
-    branches: [ main, master ]
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  test:
-    timeout-minutes: 60
+  e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: lts/*
-    - name: Install dependencies
-      run: npm ci
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
-      run: npx playwright test
-    - uses: actions/upload-artifact@v4
-      if: ${{ !cancelled() }}
-      with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 30
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start isolated Supabase
+        run: |
+          # All test sign-ins originate from the same runner on a fresh local project.
+          sed -i 's/^sign_in_sign_ups = .*/sign_in_sign_ups = 200/' backend/supabase/config.toml
+          supabase start --workdir backend
+      - name: Seed fixtures and run app E2E
+        shell: bash
+        run: |
+          source <(supabase status --workdir backend -o env)
+          export VITE_SUPABASE_URL="${API_URL:?Missing local API URL}"
+          export VITE_SUPABASE_ANON_KEY="${ANON_KEY:?Missing local anon key}"
+          export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:?Missing local service role key}"
+          npm run db:seed
+          npm run dev &
+          vite_pid=$!
+          trap 'kill "$vite_pid" 2>/dev/null || true' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:5173/ > /dev/null
+          npm run test:e2e

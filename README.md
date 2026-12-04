@@ -55,7 +55,7 @@ Public pages: `/pages/university/`, `/pages/verify/?code=…` (certificate check
    templates in `backend/supabase/templates/`).
 3. **Database:** `npm run db:push` (migrations), and for e-mail automation follow "E-mail automation" in
    [backend/README.md](backend/README.md) (Resend key, `npm run fn:deploy`, two Vault secrets).
-4. **CI:** `.github/workflows/ci.yml` builds and runs `npm run test:db` on every pull request.
+4. **CI:** `.github/workflows/ci.yml` builds and runs `npm run test:db` on every pull request. The Browser E2E workflow runs `npm run test:e2e` against its own local Supabase stack with demo fixtures on pull requests to the default branch and pushes to that branch.
 
 Diagrams are exported to `diagrams/export/pdf` and `diagrams/export/png` (`npm run diagrams:export` regenerates them with the draw.io desktop app).
 
