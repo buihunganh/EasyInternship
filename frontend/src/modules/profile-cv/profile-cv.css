@@ -204,3 +204,9 @@ body[data-page=cv] .ei-page-narrow .ui-btn{justify-self:center}
   .prof-cover{min-height:140px}
   .prof-cover__uni{max-width:52%}
 }
+
+/* CV accent swatches (cvBuilder.ts paints each with its CV colour); the selected one gets an ink ring */
+body[data-page=cv-builder] .cv-swatch{width:20px;height:20px;padding:0;border:0;border-radius:50%;cursor:pointer;outline:2px solid transparent;outline-offset:2px;transition:outline-color var(--ui-fast) var(--ui-ease)}
+body[data-page=cv-builder] .cv-swatch:hover{outline-color:var(--ui-border-strong)}
+body[data-page=cv-builder] .cv-swatch[aria-pressed=true]{outline-color:var(--ui-text)}
+body[data-page=cv-builder] .cv-swatch:focus-visible{outline-color:var(--ui-focus)}

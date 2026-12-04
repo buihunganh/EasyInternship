@@ -49,6 +49,7 @@ export async function setupCvBuilder() {
   const DEFAULT_AVATAR = initialsAvatar(stored.personal?.name || me?.profile.full_name || 'CV');
   let avatar = stored.avatar || publicUrl('avatars', me?.profile.avatar_path) || DEFAULT_AVATAR;
   let zoom = 100;
+  const swatches: HTMLButtonElement[] = [];   // accent colour buttons, painted with their real CV colour
   let dirty = false;
 
   // Fill the editor. A CV saved by this builder restores its exact editor state. Otherwise (a new CV, or one
@@ -138,6 +139,7 @@ export async function setupCvBuilder() {
     const projectHidden = removed.includes('project');
     if (project) project.hidden = projectHidden;
     sheet.style.setProperty('--cv-accent', color); sheet.dataset.template = theme;
+    swatches.forEach(s => s.setAttribute('aria-pressed', String(colors[s.title] === color)));
     sheet.innerHTML = `<div class="demo-cv-header"><div><h3 id="preview-name">${esc(input('fullname').toUpperCase())}</h3><p id="preview-target">${esc(input('title'))}</p><p><span id="preview-email">${esc(input('email'))}</span> · <span id="preview-phone">${esc(input('phone'))}</span></p><p id="preview-location">${esc(input('location'))}</p><p id="preview-links">${esc([input('github'), input('linkedin')].filter(Boolean).join(' · '))}</p></div><img src="${esc(avatar)}" alt="Ảnh CV" width="64" height="64"></div>
     <section><h4>Mục tiêu nghề nghiệp</h4><p id="preview-summary">${esc(input('summary'))}</p></section>
     <section><h4>Học vấn</h4><strong>${esc(input('school'))}</strong><p>${esc(schoolSection.querySelectorAll('input')[2]?.value || '')}</p><p>${esc(input('major'))}${input('gpa') ? ` · GPA: ${esc(input('gpa'))}` : ''}</p><p>${esc(input('courses'))}</p>${extrasHTML('school')}</section>
@@ -219,7 +221,12 @@ export async function setupCvBuilder() {
       if (value === theme) pick(b);
       bind(b, () => { theme = value; pick(b); changed(); });
     }
-    else if (colors[b.title]) bind(b, () => { color = colors[b.title]; changed(); });
+    else if (colors[b.title]) {
+      // The design's bg-primary/bg-tertiary… classes are remapped to app tokens, so paint the CV colour itself.
+      b.className = 'cv-swatch'; b.style.backgroundColor = colors[b.title]; b.setAttribute('aria-label', `Màu ${b.title}`);
+      swatches.push(b);
+      bind(b, () => { color = colors[b.title]; changed(); });
+    }
     else if (icon === 'zoom_in' || icon === 'zoom_out') bind(b, () => { zoom = Math.max(70, Math.min(130, zoom + (icon === 'zoom_in' ? 10 : -10))); sheet.style.fontSize = 14 * zoom / 100 + 'px'; const t = b.parentElement?.querySelector('span:not(.material-symbols-outlined)'); if (t) t.textContent = zoom + '%'; });
     else if (icon === 'close') {
       const key = 'tag-' + index;
