@@ -7,7 +7,7 @@ import { bind, compose, download, field, itemContext, record, schedule, share, t
 
 /** Icon ligature spans are decorative for screen readers. */
 export function markDecorativeIcons() {
-  document.querySelectorAll('.material-symbols-outlined').forEach(icon=>{if(icon.tagName!=='BUTTON')icon.setAttribute('aria-hidden','true');});
+  document.querySelectorAll('.material-symbols-outlined').forEach(icon=>{if(icon.tagName!=='BUTTON'&&icon.getAttribute('role')!=='img')icon.setAttribute('aria-hidden','true');});
 }
 
 /** "…" (more_horiz / more_vert) buttons must not submit forms. Modules attach the actual menus. */

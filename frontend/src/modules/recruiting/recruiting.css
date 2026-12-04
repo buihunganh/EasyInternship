@@ -183,3 +183,5 @@ body[data-page=post-job] #jobForm .material-symbols-outlined{color:inherit}
 .rc-funnel__rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ui-space-2);margin:var(--ui-space-3) 0 0;padding-top:var(--ui-space-3);border-top:1px solid var(--ui-border)}
 .rc-funnel__rates dt{font-size:var(--ui-text-xs);color:var(--ui-muted)}
 .rc-funnel__rates dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.rc-person__name{display:flex;align-items:center;min-width:0}
+.rc-person__name .ui-verified{flex:none}

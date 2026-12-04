@@ -244,7 +244,7 @@ body .jobs-co-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;colo
 body .jobs-co-meta>*{display:inline-flex;align-items:center}
 body .jobs-co-meta .material-symbols-outlined{display:none}
 body .jobs-co-site{font-weight:500}
-body .jobs-co-verified{display:none}   /* the name chip ("Đã xác thực") already says it */
+body .jobs-co-verified{display:none}   /* the verified badge after the name already says it */
 body .jobs-co-actions{display:flex;flex-wrap:wrap;gap:var(--ui-space-2)}
 body .jobs-co-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:var(--ui-space-1) 0 0;padding-top:var(--ui-space-3);border-top:1px solid var(--ui-border)}
 body .jobs-co-stats>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;min-width:0;padding-right:var(--ui-space-3)}

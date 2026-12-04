@@ -24,8 +24,8 @@ const underReview = ['applied', 'cv_viewed', 'shortlisted', 'interviewing'];
 const closed = ['hired', 'rejected', 'withdrawn', 'offer_declined'];
 const rsvpLabel: Record<string, string> = { pending: 'Chờ bạn xác nhận', accepted: 'Bạn đã xác nhận', reschedule_requested: 'Bạn đã đề xuất đổi lịch', declined: 'Bạn đã từ chối' };
 const modeLabel: Record<string, string> = { online: 'Trực tuyến', onsite: 'Tại văn phòng', phone: 'Qua điện thoại' };
-const chipKind: Record<string, string> = { applied: 'neutral', cv_viewed: 'accent', shortlisted: 'accent', interviewing: 'accent', offered: 'success', hired: 'success', rejected: 'danger', withdrawn: 'neutral', offer_declined: 'neutral', active: 'success', paused: 'neutral' };
-const chip = (status: string, text: string) => el('span', { className: `ui-chip ui-chip--${chipKind[status] ?? 'neutral'}` }, text);
+const chipKind: Record<string, string> = { applied: 'muted', cv_viewed: 'accent', shortlisted: 'accent', interviewing: 'accent', offered: 'success', hired: 'success', rejected: 'danger', withdrawn: 'muted', offer_declined: 'muted', active: 'success', paused: 'neutral' };
+const chip = (status: string, text: string) => el('span', { className: `ui-chip ui-chip--${chipKind[status] ?? 'muted'}` }, text);
 /** initialsAvatar takes the last two words: feed it the first two words that start with a letter, punctuation stripped */
 const companyInitialsName = (name = '') => name.split(/\s+/).map(w => w.replace(/^[^\p{L}\p{N}]+/u, '')).filter(w => /^\p{L}/u.test(w)).slice(0, 2).join(' ') || '?';
 const icon = (name: string) => el('span', { className: 'material-symbols-outlined' }, name);

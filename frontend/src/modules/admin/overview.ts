@@ -83,7 +83,7 @@ function priorityQueue(items: Item[], total: number) {
         return `<li class="admin-ov-queue__row">
           <span class="ei-chip admin-ov-queue__kind">${kind(i.tab)}</span>
           <span class="admin-ov-queue__body"><strong>${esc(i.title)}</strong><small>${esc(i.sub)}</small></span>
-          <span class="admin-ov-queue__wait${late ? ' is-late' : ''}">Chờ ${esc(waited(i.since))}${late ? '<span class="sr-only"> (quá hạn)</span>' : ''}</span>
+          <span class="admin-ov-queue__wait${late ? ' is-late' : ''}">Chờ ${esc(waited(i.since))}${late ? ' · quá hạn' : ''}</span>
           <a class="ui-btn ui-btn--neutral ui-btn--sm" href="#${i.tab}">Xử lý</a>
         </li>`;
       }).join('')}</ul>`

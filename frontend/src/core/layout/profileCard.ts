@@ -59,7 +59,7 @@ function render(card: HTMLElement, d: CardData) {
     el('div', { className: 'ui-profile-card__cover' }, el('span', { className: 'ui-profile-card__role' }, d.role)),
     el('div', { className: 'ui-profile-card__identity' },
       el('img', { className: 'ui-avatar ui-avatar--lg ui-profile-card__avatar', src: d.avatar, alt: d.avatarAlt }),
-      el('h2', { className: 'ui-profile-card__name' }, d.name, d.verified ? ' ' : null, d.verified ? verifiedIcon() : null),
+      el('h2', { className: 'ui-profile-card__name' }, d.name, d.verified ? verifiedIcon() : null),
       ...d.lines.map(line => el('p', { className: 'ui-profile-card__line' }, line))),
   ];
   if (stats.length) parts.push(el('div', { className: 'ui-profile-card__stats' }, ...stats));

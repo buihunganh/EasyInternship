@@ -25,7 +25,7 @@ export interface CandidateTableActions {
 /** Applications out of the running: listed under "Đã loại" instead of their stage. */
 export const isClosed = (app: JobApplication) => ['rejected', 'withdrawn', 'offer_declined'].includes(app.status);
 /** Statuses shown as a chip instead of the stage name. */
-const statusChip: Record<string, string> = { rejected: 'ui-chip--danger', withdrawn: 'ui-chip--neutral', offer_declined: 'ui-chip--neutral', hired: 'ui-chip--success' };
+const statusChip: Record<string, string> = { rejected: 'ui-chip--danger', withdrawn: 'ui-chip--muted', offer_declined: 'ui-chip--muted', hired: 'ui-chip--success' };
 
 export function createCandidateTable(host: HTMLElement, actions: CandidateTableActions) {
   let stageFilter = 'active';   // 'active' | 'closed' | <stage id>

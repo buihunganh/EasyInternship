@@ -130,7 +130,7 @@ Icons: Material Symbols Outlined, 20px in rows and buttons, 24px in the nav. The
 5. **Press feedback**: buttons move 1px down on `:active`; cards with a link raise to `--ui-shadow-raised`
    on hover.
 
-- **Status and verification.** A status is a 6px dot plus coloured text (`.ui-chip--success|warning|danger`,
+- **Status and verification.** A status is a 6px dot plus coloured text (`.ui-chip--success|warning|danger|muted`,
   `.ei-chip-<status>`), never a tinted pill. Grey tags (skills, counts) use `--ui-radius-control`, never the pill
   radius buttons use. "Verified" is a filled blue `verified` glyph right after the name (`verifiedBadge()` in
   `core/render.ts`), never a chip; unverified shows nothing.

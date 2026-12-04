@@ -7,7 +7,7 @@ import { label, routes, jobHref } from '../../core/navigation';
 import { dialog, toast } from '../../core/ui/feedback';
 import { bind, csv, esc, value } from '../../core/ui/actions';
 import { showError } from '../../core/errors';
-import { formatDateTime, formatStipend, jobStatusLabel, relativeTime, scheduleLabel, verifyStatusLabel, workTypeLabel } from '../../core/format';
+import { formatDateTime, formatStipend, jobStatusLabel, relativeTime, scheduleLabel, workTypeLabel } from '../../core/format';
 import { el, stateBlock, verifiedBadge } from '../../core/render';
 import { areaChart } from '../../core/ui/charts';
 import { initialsAvatar } from '../../core/layout/siteHeader';
@@ -299,7 +299,7 @@ export async function setupDashboard() {
           el('div', { className: 'rc-person' },
             el('img', { className: 'ui-avatar', src: publicUrl('avatars', c.avatar_path) || initialsAvatar(c.full_name || 'SV'), alt: c.full_name || 'SV' }),
             el('div', { className: 'rc-person__body' },
-              el('strong', { title: c.full_name || 'Sinh viên' }, c.full_name || 'Sinh viên', c.is_verified ? verifiedBadge() : null),
+              el('span', { className: 'rc-person__name' }, el('strong', { title: c.full_name || 'Sinh viên' }, c.full_name || 'Sinh viên'), c.is_verified ? verifiedBadge() : null),
               el('p', { className: 'ui-meta' }, el('span', {}, c.major || 'Chuyên ngành'), c.university_name ? el('span', {}, c.university_name) : null))),
           el('div', { className: 'ui-pills' }, ...(c.skills || []).slice(0, 3).map(sk => el('span', { className: 'ui-chip ui-chip--neutral' }, sk))),
           message);

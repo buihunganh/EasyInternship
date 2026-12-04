@@ -24,7 +24,7 @@ const inquiryLabel: Record<string, string> = { new: 'Mới', contacted: 'Đã li
 const tone = (s: string | null | undefined) =>
   ['verified', 'approved', 'certified', 'active', 'published', 'hired', 'closed_ok'].includes(s || '') ? 'ui-chip--success'
     : ['pending', 'submitted', 'new', 'pending_approval'].includes(s || '') ? 'ui-chip--warning'
-    : ['rejected', 'revoked', 'cancelled', 'terminated', 'expired'].includes(s || '') ? 'ui-chip--danger' : 'ui-chip--neutral';
+    : ['rejected', 'revoked', 'cancelled', 'terminated', 'expired'].includes(s || '') ? 'ui-chip--danger' : 'ui-chip--muted';
 const chip = (status: string | null | undefined, labels: Record<string, string>) => el('span', { className: `ui-chip ${tone(status)}` }, labels[status || ''] || status || '—');
 const btn = (text: string, kind: 'primary' | 'neutral' | 'danger' | 'tertiary', onClick: () => void, icon?: string) => {
   const b = el('button', { type: 'button', className: `ui-btn ui-btn--${kind} ui-btn--sm` }, icon ? el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, icon) : null, text);
@@ -143,7 +143,7 @@ export async function setupUniversityPortal() {
       ['inquiries', 'Liên hệ hợp tác mới', pending.inquiries],
     ];
     const todoList = el('ul', { className: 'ui-list up-todo' }, ...todo.map(([tab, label, n]) => el('li', {},
-      el('a', { href: `#${tab}` }, el('span', {}, label), el('span', { className: `ui-chip ${n ? 'ui-chip--warning' : 'ui-chip--neutral'}` }, String(n))))));
+      el('a', { href: `#${tab}` }, el('span', {}, label), el('span', { className: 'ui-chip ui-chip--neutral' }, String(n))))));
 
     const yearTable = rows.length ? el('table', { className: 'up-table' },
       el('caption', {}, 'Báo cáo theo năm học (kho dữ liệu, cập nhật hằng đêm)'),
@@ -260,7 +260,7 @@ export async function setupUniversityPortal() {
       actions.append(el('a', { className: 'ui-btn ui-btn--tertiary ui-btn--sm', href: `/pages/job-detail/?id=${encodeURIComponent(j.id)}`, target: '_blank', rel: 'noopener' }, 'Xem tin'));
       return el('article', { className: 'up-row' },
         el('div', { className: 'up-row__main' },
-          el('div', { className: 'up-row__title' }, el('strong', {}, j.title), chip(j.university_approval, approvalLabel), el('span', { className: 'ui-chip ui-chip--neutral' }, jobStatusLabel[j.status] || j.status)),
+          el('div', { className: 'up-row__title' }, el('strong', {}, j.title), chip(j.university_approval, approvalLabel), chip(j.status, jobStatusLabel)),
           el('p', { className: 'up-row__meta' }, [company?.name, j.city, formatStipend(j.stipend_min, j.stipend_max), j.deadline && `Hạn ${formatDate(j.deadline)}`].filter(Boolean).join(' · ')),
           j.university_note ? el('p', { className: 'up-row__note' }, `Ghi chú: ${j.university_note}`) : null),
         actions);
@@ -416,7 +416,7 @@ export async function setupUniversityPortal() {
         exp.addEventListener('click', async () => { const regs = await allPages((page, size) => api.eventRegistrations(e.id, page, size)); csv(`dang-ky-${e.id.slice(0, 8)}.csv`, [['Họ tên', 'Mã vé', 'Đăng ký lúc', 'Điểm danh lúc'], ...regs.map(r => [r.name, r.ticket_code, formatDateTime(r.created_at), r.checked_in_at ? formatDateTime(r.checked_in_at) : ''])]); });
         box.replaceChildren(el('p', { className: 'app-muted' }, `${total} đăng ký · ${checked} đã điểm danh`), exp,
           el('ul', { className: 'up-dialog-list' }, ...regs.map(r => el('li', {}, el('strong', {}, r.name), ` · ${r.ticket_code} · `,
-            r.checked_in_at ? el('span', { className: 'ui-chip ui-chip--success' }, `Đã điểm danh ${formatDateTime(r.checked_in_at)}`) : el('span', { className: 'ui-chip ui-chip--neutral' }, 'Chưa điểm danh')))));
+            r.checked_in_at ? el('span', { className: 'ui-chip ui-chip--success' }, `Đã điểm danh ${formatDateTime(r.checked_in_at)}`) : el('span', { className: 'ui-chip ui-chip--muted' }, 'Chưa điểm danh')))));
     }, error => showError(error, box));
     fill();
   }
