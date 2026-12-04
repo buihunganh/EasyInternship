@@ -6,6 +6,7 @@
 |---|---|
 | `index.ts` | `setup` → `setupMessages` |
 | `messages.css` | page styles (prefix `msg-`): one flush card = list / thread / context panel; scoped over the design's Tailwind classes; mobile list → thread switch via `.msg-show-thread` on `.msg-grid` |
+| `dock.ts`, `dock.css` | messaging dock (prefix `msg-dock`): bottom-right panel on every signed-in student/employer page except `messages` (`messagesDock` module in `index.ts`); collapsed bar with unread count, expanded list (Hộp thư / Lưu trữ, search); a row opens `messages?conversation=<id>`. Hidden under 1024px and in print. Storage: `messages:dock-open` |
 | `messages.ts` | conversation list, send messages and files, mute / archive / read state, conversation menu, report |
 
 **Storage:** owns `demo:chat:*` (messages and per-conversation flags); writes `reports` (read by admin).

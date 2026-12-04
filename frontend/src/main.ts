@@ -17,7 +17,7 @@ import { jobs } from './modules/jobs';
 import { profileCv } from './modules/profile-cv';
 import { applications } from './modules/applications';
 import { recruiting } from './modules/recruiting';
-import { messages } from './modules/messages';
+import { messages, messagesDock } from './modules/messages';
 import { community } from './modules/community';
 import { university } from './modules/university';
 import { notifications } from './modules/notifications';
@@ -33,6 +33,7 @@ const modules: FeatureModule[] = [
   applications,
   recruiting,
   messages,
+  messagesDock,
   community,
   university,
   notifications,
