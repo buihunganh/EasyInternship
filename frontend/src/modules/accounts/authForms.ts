@@ -2,7 +2,6 @@ import { safeReturnPath, flash } from '../../core/auth';
 import { label, routes } from '../../core/navigation';
 import { dialog, toast } from '../../core/ui/feedback';
 import { bind, field, value } from '../../core/ui/actions';
-import { controlLabel } from '../../core/demo/demoShell';
 import { currentRole, isActive, refreshProfile, roleHome, signOut, type Role } from '../../core/session';
 import { showError, toAppError } from '../../core/errors';
 import { el } from '../../core/render';
@@ -310,15 +309,6 @@ export function setupAuthPage() {
       try { await sendPasswordReset(value(form,'email')); toast('Đã gửi email đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.'); }
       catch (error) { showError(error); }
     }));
-  });
-  document.querySelectorAll<HTMLButtonElement>('button').forEach(b=>{
-    if(b.dataset.appControl||b.closest('dialog')||b.matches('.role-btn')||(b.type==='submit'&&b.form))return;
-    const text=label(b);
-    if(!/Google|GitHub Dev|SSO|Email trường/.test(text))return;
-    b.setAttribute('aria-label',controlLabel(b));
-    b.setAttribute('aria-disabled','true');
-    const provider=/GitHub/.test(text)?'GitHub':/Google/.test(text)?'Google':'SSO trường';
-    bind(b,()=>dialog(`Đăng nhập bằng ${provider}`,`<p>Đăng nhập bằng ${provider} sẽ sớm được hỗ trợ.</p><p class="app-muted">Hiện tại vui lòng đăng nhập bằng email và mật khẩu.</p>`,'Đã hiểu'));
   });
 }
 

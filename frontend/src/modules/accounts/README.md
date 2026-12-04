@@ -15,6 +15,6 @@
 - `authForms.ts` owns both role switchers. Left/Right arrows move focus, and Enter/Space selects the focused role. Selection updates the email guidance and, on registration, the submit label and role sent to sign-up.
 - After login: employers without a company go to `/pages/company-settings/`; `next` is used only if it passes `safeReturnPath()` and the role may open it.
 - Pending or suspended accounts are signed out again with a clear message (BR-02, BR-03).
-- Social buttons (Google / GitHub / SSO) carry a "Sắp ra mắt" badge and `aria-disabled="true"` (dimmed, `cursor: not-allowed`); no provider is configured, so a click opens the "sẽ sớm được hỗ trợ" dialog.
+- No social or SSO sign-in: no provider is configured in Supabase Auth, so login and register only offer e-mail + password. Add the buttons back (markup + a handler) when a provider is enabled.
 - Supabase Auth settings (password length, redirect URLs) live in `backend/supabase/config.toml` → `npx supabase --workdir backend config push`.
 - Login has no "remember me" control (the checkbox was removed); the password visibility buttons are handled in `setupAuthPage`, which keeps the icon and `aria-label` in sync ("Hiện mật khẩu" / "Ẩn mật khẩu").
