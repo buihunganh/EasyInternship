@@ -13,6 +13,7 @@
 **Storage:** owns `demo:chat:*` (messages and per-conversation flags); writes `reports` (read by admin).
 
 **Watch out**
+- When the dock is visible, the workspace footer reserves room for it so the support link remains clickable.
 - Core's "…" button handling skips this page on purpose (`prepareOptionButtons`). The conversation menu is yours.
 - The same page serves students and recruiters. Check both: sign in as `student`, then as `recruiter`.
 - `messages.ts` still finds the design markup structurally (`aside:first-child`, `section.children[1]`, `rightAside.children[n]`, `.overflow-y-auto.space-y-md`, `input[placeholder^="Nhập tin nhắn"]`). Add classes to those elements, never move or reorder them. The composer stays an `<input>` (tests fill it) and its toolbar buttons are found by icon name.

@@ -17,6 +17,7 @@
 **Data:** `companies`, `company_members`, `company_documents` (+ storage `company-documents/<company_id>/`, `company-assets/<company_id>/`), `jobs`, `job_skills`, `screening_questions` / `screening_question_keys`, `applications` (counts), RPC `company_interviews`.
 
 **Watch out**
+- The drawer shows the CV submitted with the application and the latest saved evaluation. A recruiter editing a scorecard sees their own saved evaluation.
 - Drawer: Trước / Sau (and J / K, Esc closes) walk the list the recruiter is looking at: the table's tab + sort, or the kanban columns in order. Opening a candidate clears its "Mới" badge locally (`mark_application_viewed` does it in the DB).
 - Bulk actions loop the existing RPCs one application at a time: `update_application_status(rejected, reason)` (reason templates in `REJECT_TEMPLATES`), `move_application_stage`, `start_conversation` + a text message (`{ten}` → the candidate's name). "Gửi mail loạt" in the header used to only show a toast; it is relabelled "Nhắn tin loạt" at runtime and sends those messages to the filtered candidates. Partial failures are reported inside the dialog.
 - Kanban columns show 10 cards, then "Xem thêm N ứng viên".

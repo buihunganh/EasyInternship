@@ -1,5 +1,5 @@
-// Flows on pages still on local demo data (community, university contact), plus the CV builder editor
-// (saved to Supabase since Phase 6, as a throwaway student). Registration, search, applying, posting, the
+// University demo contact, plus the real community feed and CV builder (as a throwaway student).
+// Registration, search, applying, job posting, the
 // candidate board and messages (real data since Phases 7–8) are covered by the suites in tests/e2e/.
 import {chromium,expect} from '@playwright/test';
 import assert from 'node:assert/strict';
@@ -21,8 +21,28 @@ try{
   await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));await page.emulateMedia({media:'print'});await expect(page.locator('input:visible')).toHaveCount(0);await expect(page.locator('#demo-print-region')).toBeVisible();await page.emulateMedia({media:'screen'});await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
   console.log('CV live fields, project CRUD, persistence and print isolation passed.');
 
+  await page.getByRole('link', { name: 'Liên hệ hỗ trợ', exact: true }).click();
+  await expect(page).toHaveURL(/\/pages\/help\/#lien-he$/);
+  await expect(page.locator('#lien-he')).toBeVisible();
+
   await setSession(page,student);
-  await goto('community');await page.getByRole('button',{name:/Chia sẻ kinh nghiệm phỏng vấn/}).click();await page.locator('dialog textarea').fill('Demo community post');await submit();await expect(page.locator('#demo-posts')).toContainText('Demo community post');await page.locator('#demo-posts').getByRole('button',{name:'Bình luận',exact:true}).click();await page.locator('dialog textarea').fill('Demo comment');await submit();await page.locator('#demo-posts').getByRole('button',{name:'Bình luận',exact:true}).click();await expect(page.locator('dialog')).toContainText('Demo comment');await page.keyboard.press('Escape');await page.reload();await expect(page.locator('#demo-posts')).toContainText('Demo community post');
+  await goto('community');
+  const body = `Demo community post ${Date.now()}`;
+  await page.getByRole('button', { name: /Chia sẻ kinh nghiệm phỏng vấn/ }).click();
+  await page.locator('dialog[open] textarea[name=body]').fill(body);
+  await submit();
+  const post = page.locator('#community-feed article').filter({ hasText: body });
+  await expect(post).toBeVisible();
+  const commentButton = post.getByRole('button', { name: /Bình luận/ });
+  await commentButton.click();
+  await page.locator('dialog[open] textarea[name=comment]').fill('Demo comment');
+  await submit();
+  await expect(page.locator('dialog[open] .community-comments')).toContainText('Demo comment');
+  await page.reload();
+  await ready(page);
+  await commentButton.click();
+  await expect(page.locator('dialog[open] .community-comments')).toContainText('Demo comment');
+  await page.keyboard.press('Escape');
   await goto('university');await page.locator('#btn-contact-career').click();const contact=page.locator('#partner-inquiry-form');await contact.locator('input').nth(0).fill('Demo Tester');await contact.locator('input').nth(1).fill('Demo Company');await contact.locator('input').nth(2).fill('demo@example.com');await contact.locator('button[type=submit]').click();await expect(page.locator('#contact-modal')).not.toBeVisible();
   console.log('Community posting, comments, persistence and university contact passed.');
   assert.deepEqual(errors,[]);console.log('All demo integration checks passed.');

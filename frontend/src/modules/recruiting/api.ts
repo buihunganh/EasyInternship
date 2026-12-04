@@ -325,6 +325,10 @@ export async function getApplicationDetail(applicationId: string) {
 }
 export type ApplicationDetail = Awaited<ReturnType<typeof getApplicationDetail>>;
 
+export const myEvaluation = (applicationId: string) =>
+  supabase.from('evaluations').select('id, score, criteria, comment')
+    .eq('application_id', applicationId).eq('evaluator_id', uid()).maybeSingle().then(unwrapMaybe);
+
 export const markApplicationViewed = (applicationId: string) =>
   rpc('mark_application_viewed', { p_application: applicationId });
 
@@ -367,9 +371,7 @@ export const updateInterview = (interviewId: string, params: UpdateInterviewPara
   });
 
 export async function saveEvaluation(applicationId: string, score: number, criteria: Record<string, number>, comment?: string) {
-  const currentUid = uid();
-  const existing = unwrapMaybe(await supabase.from('evaluations')
-    .select('id').eq('application_id', applicationId).eq('evaluator_id', currentUid).maybeSingle());
+  const existing = await myEvaluation(applicationId);
   if (existing) {
     unwrap(await supabase.from('evaluations').update({
       score,

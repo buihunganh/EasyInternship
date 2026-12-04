@@ -11,21 +11,32 @@ import { showError } from '../../core/errors';
 import {
   applicationStatusLabel, formatDate, formatDateTime, formatVnd, localDateTimeInput, relativeTime, rsvpStatusLabel
 } from '../../core/format';
-import { el, stateBlock } from '../../core/render';
+import { el, setText, stateBlock } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { publicUrl } from '../../core/supabase';
 import { read, write } from '../../core/storage';
 import { createCandidateTable, isClosed } from './candidateTable';
 import type { CvContent } from '../../core/models';
+import type { Json } from '../../core/database.types';
 import {
   companyJobs, dashboardJobById, createPipelineStage, cvSignedUrl, getApplicationDetail, getJobApplications,
-  getPipelineStages, markApplicationViewed, moveApplicationStage, myCompany,
+  getPipelineStages, markApplicationViewed, moveApplicationStage, myCompany, myEvaluation,
   rateIntern, saveEvaluation, scheduleInterview, searchCandidates, sendOffer,
   startConversation, updateApplicationStatus, updateInterview, updatePipelineStage,
   uploadOfferLetter, withdrawOffer, type ApplicationDetail, type DashboardJob,
   type JobApplication, type MyCompany, type PipelineStage, sendTextMessage } from './api';
 
 const DEFAULT_STAGES = ['Hồ sơ mới nộp', 'Sàng lọc & Test', 'Phỏng vấn', 'Đã gửi thư mời', 'Đã nhận việc'];
+const RUBRIC_CRITERIA = [
+  ['technical', 'tech', 'Kỹ thuật', 'Kỹ năng Kỹ thuật & Code'],
+  ['culture', 'culture', 'Văn hóa', 'Thái độ & Văn hóa Đội ngũ'],
+  ['communication', 'comm', 'Giao tiếp', 'Tiếng Anh & Giao tiếp'],
+] as const;
+
+function rubricScore(criteria: Json | undefined, key: string) {
+  const score = criteria && typeof criteria === 'object' && !Array.isArray(criteria) ? criteria[key] : null;
+  return typeof score === 'number' && score >= 0 && score <= 10 ? score : null;
+}
 
 export async function setupCandidates() {
   // The design's sample KPIs (86 / 32 / 8 / 3) and "Cập nhật 15 phút trước bởi Mai Phương" must never show
@@ -68,6 +79,8 @@ export async function setupCandidates() {
   const jobBtn = document.getElementById('jobSelectorBtn') as HTMLButtonElement | null;
   const boardEl = document.querySelector('.candidate-board') as HTMLElement | null;
   const drawerEl = document.getElementById('candidateDrawer') as HTMLElement | null;
+  const drawerContent = document.getElementById('candidateDrawerContent');
+  const drawerStatus = document.getElementById('candidateDrawerStatus');
   const filterSelects = [...document.querySelectorAll<HTMLSelectElement>('.candidate-filters select')];
   // The design export pre-selects sample filters (match > 90%, ĐH Bách Khoa, Năm 4…); start from "all" so no applicant is hidden
   filterSelects.forEach(sel => { sel.querySelectorAll('option').forEach(o => o.removeAttribute('selected')); sel.selectedIndex = 0; });
@@ -83,6 +96,7 @@ export async function setupCandidates() {
   let stages: PipelineStage[] = [];
   let applications: JobApplication[] = [];
   let selectedAppId: string | null = null;
+  let drawerRequest = 0;
 
   // ── Views: table (candidateTable.ts) or kanban. An explicit choice (?view= or the toggle, remembered) wins;
   // otherwise a job with more than 15 applicants opens as a table, a small pipeline as the kanban.
@@ -606,49 +620,47 @@ export async function setupCandidates() {
     });
   }
 
-  function promptEvaluation(app: JobApplication) {
+  async function promptEvaluation(app: JobApplication) {
     const studentName = app.student?.full_name || 'Ứng viên';
+    let evaluation;
+    try {
+      evaluation = await myEvaluation(app.id);
+    } catch (err) {
+      showError(err);
+      return;
+    }
     dialog(`Đánh giá ứng viên — ${studentName}`, `
-      ${field('score', 'Điểm tổng kết (0–100)', String(app.score ?? 85), 'number')}
+      <label>Điểm tổng kết (0–100)
+        <input type="number" name="score" min="0" max="100" value="${evaluation?.score ?? ''}" required>
+      </label>
       <div class="grid grid-cols-3 gap-sm" style="margin-top:8px">
-        <label class="font-label-sm">Kỹ thuật (0-10)
-          <input type="number" name="tech" min="0" max="10" step="0.5" value="8.5" class="w-full bg-surface-container-low p-xs rounded">
-        </label>
-        <label class="font-label-sm">Văn hóa (0-10)
-          <input type="number" name="culture" min="0" max="10" step="0.5" value="9" class="w-full bg-surface-container-low p-xs rounded">
-        </label>
-        <label class="font-label-sm">Giao tiếp (0-10)
-          <input type="number" name="comm" min="0" max="10" step="0.5" value="8" class="w-full bg-surface-container-low p-xs rounded">
-        </label>
+        ${RUBRIC_CRITERIA.map(([key, name, title]) => `<label class="font-label-sm">${title} (0-10)
+          <input type="number" name="${name}" min="0" max="10" step="0.5" value="${rubricScore(evaluation?.criteria, key) ?? ''}" class="w-full bg-surface-container-low p-xs rounded">
+        </label>`).join('')}
       </div>
       <label style="margin-top:8px">Nhận xét chi tiết
-        <textarea name="comment" required placeholder="Ghi chú đánh giá chuyên môn và văn hóa..."></textarea>
+        <textarea name="comment" required placeholder="Ghi chú đánh giá chuyên môn và văn hóa...">${esc(evaluation?.comment ?? '')}</textarea>
       </label>
     `, 'Lưu đánh giá', async form => {
-      const totalScore = Number(value(form, 'score'));
-      if (isNaN(totalScore) || totalScore < 0 || totalScore > 100) {
-        toast('Điểm phải từ 0 đến 100.');
-        return;
-      }
-      const criteria = {
-        technical: Number(value(form, 'tech')) || 0,
-        culture: Number(value(form, 'culture')) || 0,
-        communication: Number(value(form, 'comm')) || 0,
-      };
+      const score = Number(value(form, 'score'));
+      const criteria = Object.fromEntries(RUBRIC_CRITERIA.flatMap(([key, name]) => {
+        const input = value(form, name);
+        return input ? [[key, Number(input)]] : [];
+      }));
       const comment = value(form, 'comment');
-      try {
-        await saveEvaluation(app.id, totalScore, criteria, comment);
-        toast('Đã lưu phiếu đánh giá.');
-        await load();
-      } catch (err) {
-        showError(err);
-      }
-    });
+      await saveEvaluation(app.id, score, criteria, comment);
+      toast('Đã lưu phiếu đánh giá.');
+      await load();
+    }, { keepOpen: true });
   }
 
   async function openDrawer(appId: string) {
-    if (!drawerEl) return;
+    if (!drawerEl || !drawerContent || !drawerStatus) return;
+    const request = ++drawerRequest;
     selectedAppId = appId;
+    drawerContent.classList.add('hidden');
+    drawerStatus.hidden = false;
+    drawerStatus.textContent = 'Đang tải hồ sơ ứng viên...';
     drawerEl.classList.remove('hidden');
     const opened = applications.find(a => a.id === appId);
     if (opened && !opened.viewed_at) { opened.viewed_at = new Date().toISOString(); render(); }
@@ -663,8 +675,13 @@ export async function setupCandidates() {
 
     try {
       const detail = await getApplicationDetail(appId);
+      if (request !== drawerRequest || selectedAppId !== appId) return;
       renderDrawerContent(detail);
+      drawerStatus.hidden = true;
+      drawerContent.classList.remove('hidden');
     } catch (err) {
+      if (request !== drawerRequest || selectedAppId !== appId) return;
+      drawerStatus.textContent = 'Không tải được hồ sơ ứng viên. Vui lòng thử lại.';
       showError(err);
     }
   }
@@ -701,21 +718,23 @@ export async function setupCandidates() {
         linksRow.append(el('a', { href: links.linkedin, target: '_blank', rel: 'noopener', className: 'font-label-sm text-primary hover:underline' }, 'LinkedIn'));
         linksRow.append(document.createTextNode(' • '));
       }
-      linksRow.append(el('span', { className: 'font-label-sm text-tertiary font-semibold' }, profile?.gpa ? `GPA: ${profile.gpa.toFixed(2)}/4.0` : 'Chưa có GPA'));
+      linksRow.append(el('span', { className: 'font-label-sm text-tertiary font-semibold' }, profile?.gpa != null ? `GPA: ${profile.gpa.toFixed(2)}/4.0` : 'Chưa có GPA'));
     }
 
     // Mini CV Preview
-    const cvBox = drawerEl.querySelector('#candidateDrawer > div:nth-child(3)') as HTMLElement | null;
+    const cvBox = drawerEl.querySelector('#candidateDrawerCv');
     if (cvBox) {
       const cvSnapshot = app.cv_snapshot as unknown as CvContent | null;
       const cvFile = app.cv_file_path;
-      const fullScreenBtn = cvBox.querySelector('.cursor-pointer') as HTMLElement | null;
-      if (fullScreenBtn) {
+      const fullScreenBtn = cvBox.querySelector('button');
+      cvBox.classList.toggle('hidden', !cvFile && !cvSnapshot);
+      setText(cvBox, '[data-cv-name]', cvFile ? cvFile.split('/').pop() || 'CV đính kèm.pdf' : 'CV trực tuyến');
+      if (fullScreenBtn && (cvFile || cvSnapshot)) {
         bind(fullScreenBtn, async () => {
           if (cvFile) {
             try {
               const url = await cvSignedUrl(cvFile);
-              if (url) window.open(url, '_blank');
+              if (url) window.open(url, '_blank', 'noopener');
             } catch (err) { showError(err); }
           } else if (cvSnapshot) {
             dialog(`CV — ${name}`, `
@@ -725,25 +744,35 @@ export async function setupCandidates() {
               <h5>Dự án:</h5>
               <ul>${(cvSnapshot.projects || []).map(p => `<li><strong>${esc(p.title)}:</strong> ${esc(p.description)}</li>`).join('')}</ul>
             `, 'Đóng');
-          } else {
-            toast('Không có bản xem trước CV.');
           }
         });
       }
     }
 
     // Rubric / Scorecard section
-    const rubricBox = drawerEl.querySelector('.bg-surface-container-low.p-md.rounded-xl') as HTMLElement | null;
+    const rubricBox = drawerEl.querySelector('#candidateDrawerRubric');
     if (rubricBox) {
       const latestEval = detail.evaluations[0];
-      const rubricSummary = rubricBox.querySelector('.font-label-sm.text-tertiary') as HTMLElement | null;
-      if (rubricSummary) {
-        rubricSummary.textContent = latestEval ? `Tổng kết: ${(latestEval.score / 10).toFixed(1)}/10 (${latestEval.score}đ)` : (app.score ? `${app.score}đ` : 'Chưa đánh giá');
-      }
-      const noteEl = rubricBox.querySelector('.italic') as HTMLElement | null;
-      if (noteEl) {
-        noteEl.textContent = latestEval?.comment ? `"${latestEval.comment}"` : 'Chưa có ghi chú đánh giá từ hội đồng phỏng vấn.';
-      }
+      const score = latestEval?.score ?? app.score;
+      setText(rubricBox, '[data-rubric-summary]', score == null ? 'Chưa đánh giá' : `Tổng kết: ${(score / 10).toFixed(1)}/10 (${score}đ)`);
+      const criteriaRows = RUBRIC_CRITERIA.flatMap(([key, , , title]) => {
+        const value = rubricScore(latestEval?.criteria, key);
+        return value != null
+          ? [el('div', { className: 'flex items-center justify-between text-body-sm font-body-sm' },
+              el('span', {}, title), el('strong', {}, `${value.toFixed(1)} / 10`))]
+          : [];
+      });
+      const criteriaBox = rubricBox.querySelector('[data-rubric-criteria]');
+      criteriaBox?.replaceChildren(...criteriaRows);
+      criteriaBox?.classList.toggle('hidden', !criteriaRows.length);
+      const noteBox = rubricBox.querySelector('[data-rubric-note]');
+      const comment = latestEval?.comment?.trim();
+      noteBox?.replaceChildren(...(comment ? [
+        el('p', { className: 'font-label-sm text-on-surface-variant' },
+          latestEval.evaluator?.full_name ? `Ghi chú của ${latestEval.evaluator.full_name}` : 'Ghi chú đánh giá'),
+        el('p', { className: 'mt-1 p-xs bg-surface-container-lowest rounded-lg font-body-sm' }, comment),
+      ] : []));
+      noteBox?.classList.toggle('hidden', !comment);
     }
 
     // Screening Answers section
@@ -833,7 +862,7 @@ export async function setupCandidates() {
         bind(scheduleInterviewBtn, () => {
           const defaultTime = new Date(Date.now() + 86400000 * 2);
           defaultTime.setHours(9, 30, 0, 0);
-          dialog(`Lên lịch phỏng vấn — ${name}`, `
+          const modal = dialog(`Lên lịch phỏng vấn — ${name}`, `
             <label>Hình thức phỏng vấn
               <select name="mode">
                 <option value="online">Trực tuyến (Google Meet / Zoom)</option>
@@ -845,10 +874,10 @@ export async function setupCandidates() {
               <input type="datetime-local" name="scheduled_at" required value="${localDateTimeInput(defaultTime)}">
             </label>
             <label>Link phòng họp (nếu trực tuyến)
-              <input type="url" name="meeting_url" placeholder="https://meet.google.com/..." value="https://meet.google.com/sample-meet">
+              <input type="url" name="meeting_url" placeholder="https://meet.google.com/...">
             </label>
             <label>Địa điểm (nếu tại văn phòng)
-              <input type="text" name="location" placeholder="Tầng 12, Tòa nhà TechNova...">
+              <input type="text" name="location">
             </label>
             <label>Ghi chú cho ứng viên
               <textarea name="notes" placeholder="Nội dung phỏng vấn, hồ sơ cần chuẩn bị..."></textarea>
@@ -877,6 +906,15 @@ export async function setupCandidates() {
               await openDrawer(app.id);
             } catch (err) { showError(err); }
           });
+          const modeSelect = modal.querySelector<HTMLSelectElement>('[name="mode"]')!;
+          const meetingInput = modal.querySelector<HTMLInputElement>('[name="meeting_url"]')!;
+          const locationInput = modal.querySelector<HTMLInputElement>('[name="location"]')!;
+          const syncRequiredFields = () => {
+            meetingInput.required = modeSelect.value === 'online';
+            locationInput.required = modeSelect.value === 'onsite';
+          };
+          modeSelect.addEventListener('change', syncRequiredFields);
+          syncRequiredFields();
         });
       }
     }

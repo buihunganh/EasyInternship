@@ -517,32 +517,26 @@
 <span class="material-symbols-outlined text-[20px]">close</span>
 </button>
 </div>
+<p class="font-body-sm text-on-surface-variant" id="candidateDrawerStatus" role="status"></p>
+<div class="hidden flex flex-col gap-md" id="candidateDrawerContent">
 <!-- Candidate Main Info -->
 <div class="flex items-start gap-md">
-<img class="w-16 h-16 rounded-xl object-cover shadow-sm" data-alt="Detailed professional portrait of Vietnamese female software candidate Nguyen Minh Thu, smiling with smart glasses and creative tech workplace background." src="/assets/images/33b19eccb98d1e18.png">
+<img class="w-16 h-16 rounded-xl object-cover shadow-sm" alt="">
 <div class="flex flex-col gap-0.5">
 <div class="flex items-center gap-xs">
-<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Nguyễn Minh Thư</h3>
-<span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary font-label-sm text-[11px] font-bold">Top 1%</span>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold"></h3>
 </div>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Năm 4 - Khoa KH&amp;KT Máy Tính, HCMUT</span>
-<div class="flex items-center gap-sm mt-1">
-<a class="inline-flex items-center gap-1 font-label-sm text-label-sm text-primary hover:underline" href="https://github.com/minhthu-dev" target="_blank">
-<span class="material-symbols-outlined text-[16px]">link</span>
-<span>github.com/minhthu-dev</span>
-</a>
-<span class="text-on-surface-variant">•</span>
-<span class="font-label-sm text-label-sm text-tertiary font-semibold">GPA 3.65 / 4.0</span>
-</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant"></span>
+<div class="flex items-center gap-sm mt-1"></div>
 </div>
 </div>
 <!-- Mini CV Preview Card -->
-<div class="flex flex-col gap-xs">
+<div class="flex flex-col gap-xs" id="candidateDrawerCv">
 <div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
 <span class="font-semibold text-on-surface">Bản xem trước CV (A4):</span>
-<span class="text-primary cursor-pointer hover:underline flex items-center gap-0.5">
-<span class="material-symbols-outlined text-[14px]">open_in_new</span> Toàn màn hình
-          </span>
+<button type="button" class="text-primary hover:underline flex items-center gap-0.5" data-app-control="candidate-cv">
+<span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span> Toàn màn hình
+</button>
 </div>
 <div class="h-32 w-full bg-surface-container-low rounded-lg p-sm flex items-center gap-md relative overflow-hidden group">
 <div class="w-20 h-full bg-surface-container-lowest shadow-sm rounded p-1 flex flex-col gap-1 pointer-events-none">
@@ -553,50 +547,18 @@
 <div class="w-1/2 h-0.5 bg-outline-variant rounded"></div>
 </div>
 <div class="flex flex-col gap-0.5">
-<span class="font-label-md text-label-md text-on-surface font-semibold">CV_NguyenMinhThu_Software.pdf</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Đã được xác thực qua ĐH Bách Khoa TP.HCM</span>
-<span class="font-label-sm text-label-sm text-secondary font-medium">Kèm 3 thư giới thiệu từ giảng viên</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold" data-cv-name></span>
 </div>
 </div>
 </div>
 <!-- Live Interview Scorecard -->
-<div class="flex flex-col gap-sm bg-surface-container-low p-md rounded-xl">
+<div class="flex flex-col gap-sm bg-surface-container-low p-md rounded-xl" id="candidateDrawerRubric">
 <div class="flex items-center justify-between">
 <span class="font-label-md text-label-md text-on-surface font-bold">Phiếu chấm điểm (Interview Rubric)</span>
-<span class="font-label-sm text-label-sm text-tertiary font-bold">Tổng kết: 9.0/10</span>
+<span class="font-label-sm text-label-sm text-tertiary font-bold" data-rubric-summary></span>
 </div>
-<div class="flex flex-col gap-xs">
-<!-- Criteria 1 -->
-<div class="flex items-center justify-between text-body-sm font-body-sm">
-<span class="text-on-surface">1. Kỹ năng Kỹ thuật &amp; Code</span>
-<span class="font-bold text-primary">9.0 / 10</span>
-</div>
-<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
-<div class="h-full bg-primary rounded-full" style="width: 90%;"></div>
-</div>
-<!-- Criteria 2 -->
-<div class="flex items-center justify-between text-body-sm font-body-sm pt-xs">
-<span class="text-on-surface">2. Thái độ &amp; Văn hóa Đội ngũ</span>
-<span class="font-bold text-tertiary">9.5 / 10</span>
-</div>
-<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
-<div class="h-full bg-tertiary rounded-full" style="width: 95%;"></div>
-</div>
-<!-- Criteria 3 -->
-<div class="flex items-center justify-between text-body-sm font-body-sm pt-xs">
-<span class="text-on-surface">3. Tiếng Anh &amp; Giao tiếp</span>
-<span class="font-bold text-secondary">8.5 / 10</span>
-</div>
-<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
-<div class="h-full bg-secondary rounded-full" style="width: 85%;"></div>
-</div>
-</div>
-<div class="pt-xs">
-<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Ghi chú của Tech Lead (Trần Quốc Bảo):</label>
-<div class="mt-1 p-xs bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface text-[13px] italic">
-            "Nắm rất vững React Fiber, State Management và tối ưu re-render. Tư duy phân tích bài toán thực tế mạch lạc, tự tin."
-          </div>
-</div>
+<div class="flex flex-col gap-xs" data-rubric-criteria></div>
+<div class="pt-xs" data-rubric-note></div>
 </div>
 <!-- Action Footer -->
 <div class="flex flex-col gap-xs pt-xs">
@@ -611,6 +573,7 @@
 <button class="flex-1 py-2 rounded-lg bg-error-container/30 hover:bg-error-container/50 text-error-dim font-label-sm text-label-sm transition-colors text-center font-medium">
             Từ chối hồ sơ
           </button>
+</div>
 </div>
 </div>
 </aside>

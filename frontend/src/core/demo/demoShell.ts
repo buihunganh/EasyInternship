@@ -65,9 +65,8 @@ export function setupCommonControls(page:string) {
   });
   // Keep informational/footer destinations in the preview instead of sending users to unrelated pages.
   document.querySelectorAll<HTMLAnchorElement>('footer a').forEach(a=>{
-    // Only links that still have no destination: the shared footer links point at real pages (about, help, terms, privacy)
+    // Only links that still have no destination; real links (help#lien-he, about, terms…) navigate normally
     const text=label(a);if(a.getAttribute('href')==='#')a.dataset.generic='footer-placeholder',bind(a,()=>dialog(text||a.getAttribute('aria-label')||'Thông tin','<p>Internships.io kết nối sinh viên, nhà tuyển dụng và trường đại học.</p><p>Đây là nội dung xem trước. Các chính sách và kênh liên hệ sẽ được hoàn thiện khi nền tảng ra mắt.</p>','Đóng'));
-    else if(/Liên hệ|Gửi thông tin/.test(text)&&!a.href.startsWith('mailto:'))bind(a,()=>compose('Liên hệ Internships.io','partner@internships.io'));
   });
   document.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea').forEach((el,i)=>{
     if(el.labels?.length||el.hasAttribute('aria-label'))return;

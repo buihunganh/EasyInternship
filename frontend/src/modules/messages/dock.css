@@ -1,6 +1,7 @@
 /* Messaging dock (dock.ts): pinned bottom-right on every signed-in page except /pages/messages/.
    One icon family (Material Symbols), tokens only, no emoji. */
-.msg-dock{position:fixed;right:var(--ui-space-6);bottom:0;z-index:40;width:288px;display:flex;flex-direction:column;
+body:has(> .msg-dock){--msg-dock-width:288px}
+.msg-dock{position:fixed;right:var(--ui-space-6);bottom:0;z-index:40;width:var(--msg-dock-width);display:flex;flex-direction:column;
   background:var(--ui-surface);border-radius:var(--ui-radius-card) var(--ui-radius-card) 0 0;box-shadow:var(--ui-shadow-overlay);font-family:var(--ui-font)}
 .msg-dock.is-open{height:min(560px,calc(100vh - var(--ui-header-h) - var(--ui-space-6)))}
 .msg-dock__head{display:flex;align-items:center;gap:var(--ui-space-1);height:48px;padding:0 var(--ui-space-2) 0 var(--ui-space-3);border-bottom:1px solid transparent}
@@ -35,5 +36,8 @@ body .msg-dock__search:focus{outline:none;border-color:var(--ui-focus);backgroun
 .msg-dock__all{display:block;padding:var(--ui-space-3);border-top:1px solid var(--ui-border);text-align:center;font:600 var(--ui-text-sm) var(--ui-font);color:var(--ui-text);text-decoration:none}
 .msg-dock__all:hover{background:var(--ui-subtle)}
 @media (max-width:1023px){.msg-dock{display:none}}   /* small screens reach messages from the nav */
+@media screen and (min-width:1024px){
+  body:has(> .msg-dock) > .workspace-footer{padding-inline-end:calc(var(--msg-dock-width) + var(--ui-space-6) + var(--ui-space-3))}
+}
 @media print{.msg-dock{display:none}}
 @media (prefers-reduced-motion:no-preference){.msg-dock__row,.msg-dock__icon-btn{transition:background var(--ui-fast) var(--ui-ease)}}

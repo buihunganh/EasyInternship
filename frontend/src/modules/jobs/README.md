@@ -18,6 +18,7 @@
 **Layout ("Giấy & Mực")**: home = `.jobs-home` grid (search card on top of the middle column; left rail filters, right rail discovery; one column <768px with filters behind the "Bộ lọc" pill). Job detail and company = `<main>` wrapping `.ui-shell--main-right`; core's workflow trail is prepended into `<main>` above the shell.
 
 **Watch out**
+- Home pagination exposes the buttons "Trang trước" and "Trang sau" to assistive technology.
 - Test contracts: `#job-results article h3` (title text), `main h2 span` (count), `form input` / `form button[type=submit]` (first form = search), `section button` (quick pills; text matched by regex in `jobSearch.ts`), `aside label … input` (filters), `button[title="Lưu công việc"]`; job detail `main h1`, `main button` "Ứng Tuyển Ngay", `main aside a` "Xem hồ sơ công ty" (the about-company card is an `<aside>` in the main column); company `main h1`, `#jobs-section h3`.
 - `search_jobs` is defined in migration `…10`; changing its arguments means dropping and recreating it (one function name only).
 - `job-detail` / `company` also render in the recruiter workspace (`?workspace=employer`); `core/layout/workflow.ts` swaps the apply button there.

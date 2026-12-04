@@ -70,9 +70,3 @@ if (targetCard) {
     }
   });
 }
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && drawer && !drawer.classList.contains('hidden')) {
-    closeCandidateDrawer();
-    targetCard?.focus();
-  }
-});
