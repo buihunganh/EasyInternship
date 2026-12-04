@@ -697,11 +697,11 @@ export async function setupCandidates() {
     // Header info
     const nameEl = drawerEl.querySelector('h3') as HTMLElement | null;
     if (nameEl) nameEl.textContent = name;
-    const avatarImg = drawerEl.querySelector('img') as HTMLImageElement | null;
-    if (avatarImg) {
-      avatarImg.src = publicUrl('avatars', student?.avatar_path) || initialsAvatar(name);
-      avatarImg.alt = name;
-    }
+    drawerEl.querySelector('#candidateDrawerAvatar')?.replaceChildren(el('img', {
+      className: 'w-16 h-16 rounded-xl object-cover shadow-sm',
+      src: publicUrl('avatars', student?.avatar_path) || initialsAvatar(name),
+      alt: name,
+    }));
     const schoolEl = nameEl?.parentElement?.nextElementSibling as HTMLElement | null;
     if (schoolEl) schoolEl.textContent = `${profile?.major || 'Chuyên ngành'} • ${uniName}`;
 
