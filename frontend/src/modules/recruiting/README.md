@@ -16,10 +16,6 @@
 
 **Data:** `companies`, `company_members`, `company_documents` (+ storage `company-documents/<company_id>/`, `company-assets/<company_id>/`), `jobs`, `job_skills`, `screening_questions` / `screening_question_keys`, `applications` (counts), RPC `company_interviews`.
 
-**AI description:** `posting.ts` asks for a prompt and sends it with the job title through `api.ts` to
-`job-description`. The employer can edit the suggestion in the preview before applying it to the
-unsaved description. See [Gemini deployment](../../../../backend/README.md#writing-with-gemini).
-
 **Watch out**
 - The drawer shows the CV submitted with the application and the latest saved evaluation. A recruiter editing a scorecard sees their own saved evaluation.
 - Updating the interview link keeps the appointment time and RSVP. The chat invitation and student notification reflect the updated link.
