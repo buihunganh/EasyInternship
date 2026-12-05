@@ -1,3 +1,4 @@
+import { pagedList } from '../ui/pager';
 import { isRecruiterWorkspace, workspaceHref } from '../workspace';
 import { attachMenu, type MenuItem } from '../ui/menu';
 import { dialog, toast } from '../ui/feedback';
@@ -25,9 +26,7 @@ function logout() {
 export async function savedJobs() {
   const modal=dialog('Việc làm đã lưu','<div class="app-saved-list"><p class="app-muted">Đang tải...</p></div>','Đóng');
   const list=modal.querySelector('.app-saved-list')!;
-  async function render(){
-    try {
-      const jobs = await listSavedJobs();
+  const render = pagedList(list, 'việc làm', listSavedJobs, ({ rows: jobs }) => {
       list.replaceChildren();
       if(!jobs.length){list.append(el('p',{className:'app-muted'},'Bạn chưa lưu công việc nào. Bấm biểu tượng đánh dấu ở một tin tuyển dụng để lưu lại.'));return;}
       for (const saved of jobs) {
@@ -37,8 +36,7 @@ export async function savedJobs() {
         list.append(el('div',{className:'app-saved-row'},
           el('a',{href:jobHref(saved.job_id)},title, saved.job?.company ? el('small',{},` · ${saved.job.company.name}`) : null), remove));
       }
-    } catch (error) { showError(error, list as HTMLElement); }
-  }
+  }, error => showError(error, list as HTMLElement));
   await render();
 }
 
@@ -66,7 +64,7 @@ export async function notifications(){
   const modal=dialog('Thông báo','<div class="app-notification-list"><p class="app-muted">Đang tải...</p></div>','Cài đặt thông báo',settings);
   modal.querySelector('.app-dialog-actions>button[type=button]')!.textContent='Đóng';
   const actions = modal.querySelector('.app-dialog-actions')!;
-  const viewAllBtn = el('button', { type: 'button', className: 'app-btn-secondary' }, 'Xem tất cả →');
+  const viewAllBtn = el('button', { type: 'button', className: 'app-btn-secondary' }, 'Xem tất cả');
   viewAllBtn.addEventListener('click', () => { modal.close(); location.assign(routes.notifications); });
   actions.prepend(viewAllBtn);
 
@@ -97,7 +95,9 @@ function menuItems(): MenuItem[] {
     {label:'Xem trang công ty',icon:'storefront',action:()=>location.assign(workspaceHref(routes.company))},
     {label:'Quản lý tuyển dụng',icon:'dashboard',action:()=>location.assign(routes.employer)},
     {label:'Quản lý ứng viên',icon:'group',action:()=>location.assign(routes.candidates)});
-  else if (role === 'university_officer') items.push({label:'Trang nhà trường',icon:'school',action:()=>location.assign(routes.university)});
+  else if (role === 'university_officer') items.push(
+    {label:'Cổng quản lý nhà trường',icon:'dashboard',action:()=>location.assign(routes['university-portal'])},
+    {label:'Trang trường công khai',icon:'school',action:()=>location.assign(routes.university)});
   else if (role === 'admin') items.push({label:'Bảng quản trị',icon:'admin_panel_settings',action:()=>location.assign('/pages/admin/')});
   items.push({label:'Cài đặt thông báo',icon:'settings',action:()=>{void settings();},divider:true});
   items.push({label:'Đăng xuất',icon:'logout',action:logout,danger:true,divider:true});

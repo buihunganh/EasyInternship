@@ -1,5 +1,5 @@
-// Admin console on real data: login rules, password toggle, collapsed sidebar, every tab, filters,
-// search, HTML escaping of user-submitted report text (XSS), audit log, mobile, logout.
+// Admin console on real data: login rules, password toggle, collapsed sidebar, every tab, filter pills,
+// search, 15-row pagination, HTML escaping of user-submitted report text (XSS), audit log, mobile, logout.
 // Read-only apart from one report it creates and deletes.
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
@@ -45,8 +45,9 @@ try {
 
   // Jobs: pending queue by default, filters, search empty state
   await page.locator('[data-tab=jobs]').click();
-  await expect(page.locator('#admin-filter')).toHaveValue('pending_approval');
-  await page.locator('#admin-filter').selectOption('active');
+  await expect(page.locator('#admin-filters [aria-pressed=true]')).toHaveAttribute('data-status', 'pending_approval');
+  await page.locator('#admin-filters [data-status=active]').click();
+  await expect(page.locator('#admin-filters [aria-pressed=true]')).toHaveAttribute('data-status', 'active');
   await expect(page.locator('#admin-panel tr').first()).toBeVisible();
   await expect(page.locator('#admin-panel')).toContainText('Đang tuyển');
   await page.locator('#admin-search').fill('no-such-job');
@@ -54,9 +55,11 @@ try {
 
   // Companies, accounts
   await page.locator('[data-tab=companies]').click();
-  await page.locator('#admin-filter').selectOption('verified');
+  await page.locator('#admin-filters [data-status=verified]').click();
+  await page.locator('#admin-search').fill('TechNova');
   await expect(page.locator('#admin-panel')).toContainText('TechNova Solutions');
   await page.locator('[data-tab=users]').click();
+  await page.locator('#admin-search').fill('student@demo.internships.io');
   await expect(page.locator('#admin-panel')).toContainText('student@demo.internships.io');
 
   // Reports: user text is escaped, never rendered as HTML
@@ -64,9 +67,17 @@ try {
   await expect(page.locator('#admin-panel')).toContainText(marker);
   await expect(page.locator('#admin-panel img')).toHaveCount(0);
 
-  // Audit log lists earlier admin decisions
+  // Audit log lists earlier admin decisions, 15 rows per page
   await page.locator('[data-tab=audit]').click();
   await expect(page.locator('.admin-table tbody tr').first()).toBeVisible();
+  assert.ok(await page.locator('.admin-table tbody tr').count() <= 15);
+  if (await page.locator('#admin-pager').isVisible()) {
+    const first = await page.locator('.admin-table tbody tr').first().textContent();
+    await page.locator('#admin-pager [aria-label="Trang sau"]').click();
+    await expect(page.locator('#admin-pager [aria-current=page]')).toHaveText('2');
+    await expect(page.locator('#admin-pager')).toContainText('Hiển thị 16–');
+    assert.notEqual(await page.locator('.admin-table tbody tr').first().textContent(), first);
+  }
 
   await page.screenshot({ path: 'test-results/admin-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -75,7 +86,7 @@ try {
   await page.locator('#exit-admin').click(); await page.waitForURL('**/pages/admin-login/');
   await page.goto(base + '/pages/admin/'); await page.waitForURL('**/pages/admin-login/');
   assert.deepEqual(errors, []);
-  console.log('Admin: login rules, sidebar, overview, job/company/account/report/audit tabs, filters, escaping, mobile and logout passed.');
+  console.log('Admin: login rules, sidebar, overview, job/company/account/report/audit tabs, filters, pagination, escaping, mobile and logout passed.');
 } finally {
   if (reportId) await service.from('reports').delete().eq('id', reportId);
   await browser.close();

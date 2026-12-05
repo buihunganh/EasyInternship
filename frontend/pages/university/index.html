@@ -1,604 +1,401 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"><title>Đại học Bách Khoa TP.HCM | Internships.io</title><meta name="description" content="Đại học Bách Khoa TP.HCM — Nền tảng kết nối sinh viên và doanh nghiệp."><link rel="stylesheet" href="/src/styles/generated/university.css"><link rel="stylesheet" href="/src/styles/app.css"><link rel="stylesheet" href="/src/styles/tokens.css"><link rel="stylesheet" href="/src/styles/design-system.css"></head><body data-page="university" class="bg-background font-body-md text-on-background"><header class="fixed top-0 left-0 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-lg max-w-[1440px] mx-auto"><div class="flex items-center gap-xl"><div class="flex items-center gap-sm"><img alt="Internships.io Logo" class="h-8 w-auto object-contain" src="/assets/images/a06f0f33c8f6a3ab.png"><span class="font-headline-md text-headline-md text-primary">Internships.io</span></div><nav class="hidden md:flex items-center gap-lg font-label-md text-label-md"><a class="text-on-surface-variant hover:text-on-surface transition-colors py-1" href="#">Việc làm</a><a class="text-on-surface-variant hover:text-on-surface transition-colors py-1" href="#">Đơn ứng tuyển</a><a class="text-on-surface-variant hover:text-on-surface transition-colors py-1" href="#">Tin nhắn</a><a class="text-on-surface-variant hover:text-on-surface transition-colors py-1" href="#">Cộng đồng</a></nav></div><div class="flex items-center gap-md"><button class="w-10 h-10 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition-colors" title="Tin nhắn"><span class="material-symbols-outlined text-[20px]">chat_bubble_outline</span></button><button class="relative w-10 h-10 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition-colors" title="Thông báo"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-error"></span></button><div class="flex items-center gap-sm border-l border-outline-variant pl-md ml-xs"><a class="flex items-center gap-sm group focus:outline-none" href="#"><img alt="Nguyễn Minh Thư" class="w-9 h-9 rounded-full object-cover shadow-xs ring-1 ring-outline-variant" src="/assets/images/b9998a7b65909586.png"><div class="hidden sm:flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface font-semibold group-hover:text-primary transition-colors leading-none">Nguyễn Minh Thư</span><span class="font-label-sm text-xs text-on-surface-variant mt-0.5">ĐH Bách Khoa TP.HCM</span></div></a></div></div></header><main class="relative pt-16 bg-background min-h-screen"><div class="flex flex-col w-full">
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"><title>Đại học Bách Khoa TP.HCM | Internships.io</title><meta property="og:site_name" content="Internships.io"><meta property="og:type" content="website"><meta property="og:locale" content="vi_VN"><meta property="og:title" content="Đại học Bách Khoa TP.HCM | Internships.io"><meta property="og:description" content="Đại học Bách Khoa TP.HCM — Nền tảng kết nối sinh viên và doanh nghiệp."><meta name="twitter:card" content="summary"><meta name="description" content="Đại học Bách Khoa TP.HCM — Nền tảng kết nối sinh viên và doanh nghiệp."><link rel="stylesheet" href="/src/styles/generated/university.css"><link rel="stylesheet" href="/src/styles/app.css"><link rel="stylesheet" href="/src/styles/tokens.css"><link rel="stylesheet" href="/src/styles/design-system.css"><link rel="stylesheet" href="/src/modules/university/university.css"><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body data-page="university" class="bg-background font-body-md text-on-background"><header class="fixed top-0 left-0 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-lg max-w-[1440px] mx-auto"><div class="flex items-center gap-xl"><div class="flex items-center gap-sm"><img alt="Internships.io Logo" class="h-8 w-auto object-contain" src="/assets/images/a06f0f33c8f6a3ab.png"><span class="font-headline-md text-headline-md text-primary">Internships.io</span></div><nav class="hidden md:flex items-center gap-lg font-label-md text-label-md"><a class="text-on-surface-variant hover:text-on-surface transition-colors py-1" href="#">Việc làm</a><a class="text-on-surface-variant hover:text-on-surface transition-colors py-1" href="#">Đơn ứng tuyển</a><a class="text-on-surface-variant hover:text-on-surface transition-colors py-1" href="#">Tin nhắn</a><a class="text-on-surface-variant hover:text-on-surface transition-colors py-1" href="#">Cộng đồng</a></nav></div><div class="flex items-center gap-md"><button class="w-10 h-10 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition-colors" title="Tin nhắn"><span class="material-symbols-outlined text-[20px]">chat_bubble_outline</span></button><button class="relative w-10 h-10 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition-colors" title="Thông báo"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-error"></span></button><div class="flex items-center gap-sm border-l border-outline-variant pl-md ml-xs"><a class="flex items-center gap-sm group focus:outline-none" href="#"><img alt="Nguyễn Minh Thư" class="w-9 h-9 rounded-full object-cover shadow-xs ring-1 ring-outline-variant" src="/assets/images/b9998a7b65909586.png"><div class="hidden sm:flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface font-semibold group-hover:text-primary transition-colors leading-none">Nguyễn Minh Thư</span><span class="font-label-sm text-xs text-on-surface-variant mt-0.5">ĐH Bách Khoa TP.HCM</span></div></a></div></div></header><main class="ui-shell" style="padding-top:calc(var(--ui-header-h) + var(--ui-space-4))">
 <!-- UNIVERSITY HERO BANNER SECTION -->
-<section class="relative w-full">
-<!-- University Cover Image with Depth Gradient -->
-<div class="relative w-full h-[320px] md:h-[400px] overflow-hidden">
-<div class="w-full h-full bg-cover bg-center" data-alt="Stunning architectural aerial view of a premier prestigious engineering university campus in Ho Chi Minh City Vietnam, lush tropical green trees, elegant modern academic halls, bright daylight with slate blue sky, inspiring scholastic ambience and sharp detail" style="background-image: url('/assets/images/c549a0a5d5e500bf.png')"></div>
-<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/90 via-inverse-surface/40 to-transparent"></div>
-<!-- Top Badges Floating Over Cover -->
-<div class="absolute top-6 right-6 hidden md:flex items-center gap-sm bg-surface/90 backdrop-blur-md px-md py-sm rounded-full shadow-lg">
-<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">verified</span>
-<span class="font-label-md text-label-md text-on-surface font-semibold">Đối tác Chiến lược Vàng (Gold Partner)</span>
+<section class="w-full" style="margin-bottom:var(--ui-space-6)">
+<!-- University Cover: flat, no gradient/photo overlay -->
+<div class="university-cover" style="border-radius:var(--ui-radius-card);overflow:hidden">
+<img alt="Khuôn viên Đại học Bách Khoa TP.HCM" src="/assets/images/c549a0a5d5e500bf.png">
 </div>
-</div>
-<!-- University Identity Meta Bar Overlapping Banner -->
-<div class="max-w-[1200px] mx-auto px-lg -mt-20 relative z-10 w-full">
-<div class="bg-surface-container-lowest rounded-xl shadow-xl p-lg md:p-xl flex flex-col md:flex-row md:items-start justify-between gap-xl">
-<!-- Identity left: Logo & Text -->
-<div class="flex flex-col sm:flex-row items-start sm:items-center md:items-start gap-lg flex-1 min-w-0">
+<!-- University Identity Card Overlapping Banner -->
+<div class="university-identity">
+<div class="ui-card university-identity__inner">
 <!-- Emblem / Logo -->
-<div class="relative flex-shrink-0 w-28 h-28 md:w-32 md:h-32 rounded-xl bg-surface-container-low shadow-md overflow-hidden flex items-center justify-center p-sm">
-<img class="w-full h-full object-contain" data-alt="Official round emblem seal logo of Ho Chi Minh City University of Technology, cobalt blue and silver geometric engineering badge crest, sharp crisp vector render" src="/assets/images/14df1950e2effdac.png">
-<span class="absolute bottom-1 right-1 flex h-4 w-4">
-<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary opacity-75"></span>
-<span class="relative inline-flex rounded-full h-4 w-4 bg-tertiary"></span>
-</span>
+<div class="university-logo">
+<img id="university-logo" alt="" src="/assets/images/14df1950e2effdac.png">
 </div>
 <!-- Titles & Metadata -->
-<div class="flex flex-col gap-xs min-w-0">
-<div class="flex flex-wrap items-center gap-xs">
-<span class="bg-secondary-container text-on-secondary-container px-sm py-0.5 rounded font-label-sm text-label-sm">ĐHQG-HCM</span>
-<span class="bg-primary-container text-on-primary-container px-sm py-0.5 rounded font-label-sm text-label-sm">Mã trường: QSB</span>
-<span class="md:hidden flex items-center gap-1 bg-tertiary-container text-on-tertiary-container px-sm py-0.5 rounded font-label-sm text-label-sm font-semibold">
-<span class="material-symbols-outlined text-[14px]">verified</span> Đối tác Vàng
-              </span>
+<div class="flex flex-col gap-xs flex-1 min-w-0">
+<div class="university-badges" id="university-badges">
+<span class="ui-chip ui-chip--neutral">ĐHQG-HCM</span>
+<span class="ui-chip ui-chip--neutral">Mã trường: QSB</span>
+<span class="ui-chip ui-chip--neutral">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+<span>Đối tác Chiến lược Vàng (Gold Partner)</span>
+</span>
 </div>
-<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight truncate">Trường Đại học Bách Khoa - ĐHQG-HCM (HCMUT)</h1>
-<p class="font-body-md text-body-md text-on-surface-variant italic">"Đơn vị đào tạo kỹ thuật, công nghệ hàng đầu Việt Nam"</p>
-<!-- Quick Metadata Badges -->
-<div class="flex flex-wrap items-center gap-md mt-sm text-on-surface-variant font-body-sm text-body-sm">
-<div class="flex items-center gap-xs">
-<span class="material-symbols-outlined text-primary text-[18px]">history_edu</span>
-<span class="">Thành lập: <strong>1957</strong></span>
-</div>
-<span class="text-outline-variant">•</span>
-<div class="flex items-center gap-xs">
-<span class="material-symbols-outlined text-primary text-[18px]">groups</span>
-<span class="">Sinh viên: <strong>26.000+</strong></span>
-</div>
-<span class="text-outline-variant">•</span>
-<div class="flex items-center gap-xs">
-<span class="material-symbols-outlined text-primary text-[18px]">location_on</span>
-<span class="">Quận 10 &amp; TP. Thủ Đức, TP.HCM</span>
-</div>
-<span class="text-outline-variant">•</span>
-<div class="flex items-center gap-xs">
-<span class="material-symbols-outlined text-tertiary text-[18px]">language</span>
-<a class="text-primary hover:underline font-medium" href="https://hcmut.edu.vn" target="_blank">hcmut.edu.vn</a>
-</div>
-</div>
-</div>
+<h1 class="university-name" id="university-name">Trường Đại học Bách Khoa - ĐHQG-HCM (HCMUT)</h1>
+<p class="university-tagline" id="university-tagline">"Đơn vị đào tạo kỹ thuật, công nghệ hàng đầu Việt Nam"</p>
+<!-- Quick metadata (filled by university.ts) -->
+<div class="university-meta" id="university-meta"></div>
 </div>
 <!-- Action CTAs Right -->
-<div class="flex flex-col sm:flex-row md:flex-col gap-sm flex-shrink-0 w-full md:w-auto">
-<button class="inline-flex items-center justify-center gap-sm bg-primary hover:bg-primary-dim text-on-primary font-label-md text-label-md px-lg py-md rounded-lg shadow-md transition-all" id="btn-contact-career">
+<div class="university-actions" id="university-actions">
+<button class="ui-btn ui-btn--primary" id="btn-contact-career" type="button" style="display:inline-flex;align-items:center;gap:var(--ui-space-2)">
 <span class="material-symbols-outlined text-[20px]">mail</span>
-<span class="">Liên hệ P. CTSV &amp; Hướng nghiệp</span>
+<span>Liên hệ P. CTSV &amp; Hướng nghiệp</span>
 </button>
-<button class="inline-flex items-center justify-center gap-sm bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md text-label-md px-lg py-md rounded-lg transition-all" id="btn-follow-school">
-<span class="material-symbols-outlined text-primary text-[20px]" id="follow-icon">bookmark_add</span>
-<span id="follow-text" class="">Theo dõi cập nhật việc làm</span>
+<button class="ui-btn ui-btn--secondary" id="btn-follow-school" type="button" style="display:inline-flex;align-items:center;gap:var(--ui-space-2)">
+<span class="material-symbols-outlined text-[20px]" id="follow-icon">bookmark_add</span>
+<span id="follow-text">Theo dõi cập nhật việc làm</span>
 </button>
 </div>
 </div>
 </div>
 </section>
+
 <!-- KEY METRICS & IMPACT STATS -->
-<section class="max-w-[1200px] mx-auto px-lg mt-xl w-full">
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
-<!-- Metric 1 -->
-<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
-<div class="flex items-center justify-between">
-<span class="font-label-md text-label-md text-on-surface-variant font-medium">Việc làm tốt nghiệp</span>
-<div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
-<span class="material-symbols-outlined text-[22px]">work</span>
-</div>
-</div>
-<div class="mt-md">
-<div class="flex items-baseline gap-xs">
-<span class="font-display-lg text-display-lg text-secondary font-bold">98.2%</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">Có việc làm sau 6 tháng tốt nghiệp</p>
-</div>
-</div>
-<!-- Metric 2 -->
-<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
-<div class="flex items-center justify-between">
-<span class="font-label-md text-label-md text-on-surface-variant font-medium">Đối tác tuyển dụng</span>
-<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
-<span class="material-symbols-outlined text-[22px]">domain</span>
-</div>
-</div>
-<div class="mt-md">
-<div class="flex items-baseline gap-xs">
-<span class="font-display-lg text-display-lg text-primary font-bold">500+</span>
-<span class="font-label-md text-label-md text-primary font-semibold">Doanh nghiệp</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">Liên kết tuyển dụng tại Internships.io</p>
-</div>
-</div>
-<!-- Metric 3 -->
-<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
-<div class="flex items-center justify-between">
-<span class="font-label-md text-label-md text-on-surface-variant font-medium">Thực tập thành công</span>
-<div class="w-10 h-10 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center">
-<span class="material-symbols-outlined text-[22px]">fact_check</span>
-</div>
-</div>
-<div class="mt-md">
-<div class="flex items-baseline gap-xs">
-<span class="font-display-lg text-display-lg text-tertiary font-bold">3.500+</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">Lượt sinh viên nhận việc (Năm 2023)</p>
-</div>
-</div>
-<!-- Metric 4 -->
-<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
-<div class="flex items-center justify-between">
-<span class="font-label-md text-label-md text-on-surface-variant font-medium">Kiểm định chuẩn quốc tế</span>
-<div class="w-10 h-10 rounded-full bg-surface-container text-primary flex items-center justify-center">
-<span class="material-symbols-outlined text-[22px]">workspace_premium</span>
-</div>
-</div>
-<div class="mt-md">
-<div class="flex items-baseline gap-xs">
-<span class="font-headline-lg text-headline-lg text-on-surface font-bold">ABET &amp; AUN-QA</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">Hơn 30 chương trình đạt kiểm định toàn diện</p>
-</div>
-</div>
-</div>
+<section style="margin-bottom:var(--ui-space-6)">
+<div class="university-stats" id="university-stats"></div>
 </section>
+
 <!-- MAIN DUAL-COLUMN CONTENT GRID -->
-<section class="max-w-[1200px] mx-auto px-lg mt-xl mb-xl w-full">
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-xl">
-<!-- LEFT CONTENT COLUMN (8 Cols) -->
-<div class="lg:col-span-8 flex flex-col gap-xl">
+<div class="ui-shell--main-right">
+<!-- LEFT CONTENT COLUMN -->
+<div class="ui-main">
 <!-- Section: Overview & Career Support Center -->
-<article class="bg-surface-container-lowest rounded-xl p-lg md:p-xl shadow-sm">
-<div class="flex items-center gap-sm mb-md">
-<span class="material-symbols-outlined text-primary">school</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">Giới thiệu &amp; Trung tâm Hỗ trợ Sinh viên &amp; Hướng nghiệp</h2>
+<article class="ui-card" data-hcmut-only>
+<div class="university-section-head">
+<h2 class="university-section-title">
+<span class="material-symbols-outlined">school</span>
+<span>Giới thiệu &amp; Trung tâm Hỗ trợ Sinh viên &amp; Hướng nghiệp</span>
+</h2>
 </div>
-<div class="font-body-md text-body-md text-on-surface-variant space-y-md">
-<p class="">
-              Trường Đại học Bách Khoa – Đại học Quốc gia TP.HCM là trường đại học kỹ thuật đầu ngành khu vực phía Nam. Với truyền thống gần 70 năm kiến tạo và phát triển, HCMUT liên tục cung cấp nguồn nhân lực chất lượng cao, các kỹ sư tinh hoa và nhà nghiên cứu tài năng cho các tập đoàn công nghệ hàng đầu thế giới và Việt Nam.
-            </p>
-<p class="">
+<div style="font-size:var(--ui-text-md);line-height:1.6;color:var(--ui-text);display:flex;flex-direction:column;gap:var(--ui-space-3)">
+<p style="margin:0">
+        Trường Đại học Bách Khoa – Đại học Quốc gia TP.HCM là trường đại học kỹ thuật đầu ngành khu vực phía Nam. Với truyền thống gần 70 năm kiến tạo và phát triển, HCMUT liên tục cung cấp nguồn nhân lực chất lượng cao, các kỹ sư tinh hoa và nhà nghiên cứu tài năng cho các tập đoàn công nghệ hàng đầu thế giới và Việt Nam.
+      </p>
+<p style="margin:0">
 <strong>Trung tâm Hỗ trợ Sinh viên và Việc làm (HCMUT Career Center):</strong> Cầu nối trực tiếp đưa sinh viên tiếp cận môi trường làm việc thực tiễn thông qua các chương trình thực tập học kỳ, kiến tập doanh nghiệp, ngày hội việc làm hàng năm và các buổi phỏng vấn thử định hướng chuyên sâu cùng đội ngũ chuyên gia nhân sự.
-            </p>
+      </p>
 </div>
 <!-- Feature Highlight Cards Inside Overview -->
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-md mt-lg">
-<div class="bg-surface-container-low rounded-lg p-md flex items-start gap-md">
-<span class="material-symbols-outlined text-secondary text-[28px] mt-0.5">handshake</span>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--ui-space-3);margin-top:var(--ui-space-4)">
+<div style="padding:var(--ui-space-3);background:var(--ui-subtle);border-radius:var(--ui-radius-media);display:flex;align-items:flex-start;gap:var(--ui-space-3)">
+<span class="material-symbols-outlined" style="color:var(--ui-primary);font-size:24px;flex-shrink:0;margin-top:2px">handshake</span>
 <div>
-<h4 class="font-label-md text-label-md text-on-surface font-semibold">Chương trình Doanh nghiệp Đồng hành</h4>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">Học bổng doanh nghiệp, phòng lab nghiên cứu chung và dự án R&amp;D thực tế.</p>
+<h4 style="margin:0;font-size:var(--ui-text-sm);font-weight:600;color:var(--ui-text)">Chương trình Doanh nghiệp Đồng hành</h4>
+<p style="margin:4px 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted)">Học bổng doanh nghiệp, phòng lab nghiên cứu chung và dự án R&amp;D thực tế.</p>
 </div>
 </div>
-<div class="bg-surface-container-low rounded-lg p-md flex items-start gap-md">
-<span class="material-symbols-outlined text-primary text-[28px] mt-0.5">psychology</span>
+<div style="padding:var(--ui-space-3);background:var(--ui-subtle);border-radius:var(--ui-radius-media);display:flex;align-items:flex-start;gap:var(--ui-space-3)">
+<span class="material-symbols-outlined" style="color:var(--ui-primary);font-size:24px;flex-shrink:0;margin-top:2px">psychology</span>
 <div>
-<h4 class="font-label-md text-label-md text-on-surface font-semibold">Chương trình Cố vấn Hướng nghiệp</h4>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">Mô hình 1-on-1 cùng Cựu sinh viên thành đạt tại Thung lũng Silicon và các tập đoàn lớn.</p>
+<h4 style="margin:0;font-size:var(--ui-text-sm);font-weight:600;color:var(--ui-text)">Chương trình Cố vấn Hướng nghiệp</h4>
+<p style="margin:4px 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted)">Mô hình 1-on-1 cùng Cựu sinh viên thành đạt tại Thung lũng Silicon và các tập đoàn lớn.</p>
 </div>
 </div>
 </div>
 </article>
+
 <!-- Section: Key Academic Faculties Linked with Internships -->
-<article class="bg-surface-container-lowest rounded-xl p-lg md:p-xl shadow-sm">
-<div class="flex items-center justify-between mb-lg">
-<div class="flex items-center gap-sm">
-<span class="material-symbols-outlined text-primary">account_tree</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">Khoa &amp; Ngành Đào tạo Trọng điểm</h2>
+<article class="ui-card" data-hcmut-only>
+<div class="university-section-head">
+<h2 class="university-section-title">
+<span class="material-symbols-outlined">account_tree</span>
+<span>Khoa &amp; Ngành Đào tạo Trọng điểm</span>
+</h2>
+<span style="font-size:var(--ui-text-xs);color:var(--ui-muted)">Liên kết tuyển dụng mạnh mẽ</span>
 </div>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Liên kết tuyển dụng mạnh mẽ</span>
-</div>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--ui-space-3)">
 <!-- Faculty 1 -->
-<div class="bg-surface-container-low rounded-xl p-md flex flex-col justify-between hover:bg-surface-container transition-colors">
+<div class="university-faculty">
 <div>
 <div class="flex items-center justify-between">
-<span class="px-sm py-0.5 bg-primary-container text-on-primary-container rounded font-label-sm text-label-sm font-semibold">Công nghệ Số</span>
-<span class="font-label-sm text-label-sm text-tertiary font-medium">99% Có việc làm</span>
+<span class="ui-chip ui-chip--neutral">Công nghệ Số</span>
+<span style="font-size:var(--ui-text-xs);color:var(--ui-muted);font-weight:500">99% Có việc làm</span>
 </div>
-<h3 class="font-headline-md text-base text-on-surface font-bold mt-sm">Khoa Khoa học &amp; Kỹ thuật Máy tính</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs line-clamp-2">
-                  Khoa học Máy tính, Kỹ thuật Phần mềm, Trí tuệ Nhân tạo (AI), An ninh Mạng, Hệ thống Nhúng &amp; IoT.
-                </p>
+<h3 style="margin:var(--ui-space-2) 0 0;font-size:var(--ui-text-md);font-weight:600;color:var(--ui-text)">Khoa Khoa học &amp; Kỹ thuật Máy tính</h3>
+<p style="margin:var(--ui-space-1) 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted);line-height:1.4">
+          Khoa học Máy tính, Kỹ thuật Phần mềm, Trí tuệ Nhân tạo (AI), An ninh Mạng, Hệ thống Nhúng &amp; IoT.
+        </p>
 </div>
-<div class="flex items-center justify-between pt-md mt-md border-t border-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
-<span class="">1.400+ Lượt thực tập/năm</span>
-<span class="material-symbols-outlined text-primary text-[18px]">arrow_forward</span>
+<div class="university-faculty__footer">
+<span>1.400+ Lượt thực tập/năm</span>
+<span class="material-symbols-outlined" style="font-size:18px;color:var(--ui-primary)">arrow_forward</span>
 </div>
 </div>
 <!-- Faculty 2 -->
-<div class="bg-surface-container-low rounded-xl p-md flex flex-col justify-between hover:bg-surface-container transition-colors">
+<div class="university-faculty">
 <div>
 <div class="flex items-center justify-between">
-<span class="px-sm py-0.5 bg-secondary-container text-on-secondary-container rounded font-label-sm text-label-sm font-semibold">Phần cứng &amp; Vi mạch</span>
-<span class="font-label-sm text-label-sm text-tertiary font-medium">98.5% Có việc làm</span>
+<span class="ui-chip ui-chip--neutral">Phần cứng &amp; Vi mạch</span>
+<span style="font-size:var(--ui-text-xs);color:var(--ui-muted);font-weight:500">98.5% Có việc làm</span>
 </div>
-<h3 class="font-headline-md text-base text-on-surface font-bold mt-sm">Khoa Điện - Điện tử</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs line-clamp-2">
-                  Kỹ thuật Điện, Điện tử - Viễn thông, Tự động hóa, Thiết kế Vi mạch &amp; Bán dẫn chuyên sâu.
-                </p>
+<h3 style="margin:var(--ui-space-2) 0 0;font-size:var(--ui-text-md);font-weight:600;color:var(--ui-text)">Khoa Điện - Điện tử</h3>
+<p style="margin:var(--ui-space-1) 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted);line-height:1.4">
+          Kỹ thuật Điện, Điện tử - Viễn thông, Tự động hóa, Thiết kế Vi mạch &amp; Bán dẫn chuyên sâu.
+        </p>
 </div>
-<div class="flex items-center justify-between pt-md mt-md border-t border-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
-<span class="">950+ Lượt thực tập/năm</span>
-<span class="material-symbols-outlined text-primary text-[18px]">arrow_forward</span>
+<div class="university-faculty__footer">
+<span>950+ Lượt thực tập/năm</span>
+<span class="material-symbols-outlined" style="font-size:18px;color:var(--ui-primary)">arrow_forward</span>
 </div>
 </div>
 <!-- Faculty 3 -->
-<div class="bg-surface-container-low rounded-xl p-md flex flex-col justify-between hover:bg-surface-container transition-colors">
+<div class="university-faculty">
 <div>
 <div class="flex items-center justify-between">
-<span class="px-sm py-0.5 bg-surface-container-highest text-on-surface-variant rounded font-label-sm text-label-sm font-semibold">Chế tạo &amp; Cơ điện</span>
-<span class="font-label-sm text-label-sm text-tertiary font-medium">97.8% Có việc làm</span>
+<span class="ui-chip ui-chip--neutral">Chế tạo &amp; Cơ điện</span>
+<span style="font-size:var(--ui-text-xs);color:var(--ui-muted);font-weight:500">97.8% Có việc làm</span>
 </div>
-<h3 class="font-headline-md text-base text-on-surface font-bold mt-sm">Khoa Cơ khí</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs line-clamp-2">
-                  Kỹ thuật Cơ khí, Cơ điện tử, Kỹ thuật Ô tô, Công nghệ Nhiệt - Lạnh, Kỹ thuật Hàng không.
-                </p>
+<h3 style="margin:var(--ui-space-2) 0 0;font-size:var(--ui-text-md);font-weight:600;color:var(--ui-text)">Khoa Cơ khí</h3>
+<p style="margin:var(--ui-space-1) 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted);line-height:1.4">
+          Kỹ thuật Cơ khí, Cơ điện tử, Kỹ thuật Ô tô, Công nghệ Nhiệt - Lạnh, Kỹ thuật Hàng không.
+        </p>
 </div>
-<div class="flex items-center justify-between pt-md mt-md border-t border-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
-<span class="">800+ Lượt thực tập/năm</span>
-<span class="material-symbols-outlined text-primary text-[18px]">arrow_forward</span>
+<div class="university-faculty__footer">
+<span>800+ Lượt thực tập/năm</span>
+<span class="material-symbols-outlined" style="font-size:18px;color:var(--ui-primary)">arrow_forward</span>
 </div>
 </div>
 <!-- Faculty 4 -->
-<div class="bg-surface-container-low rounded-xl p-md flex flex-col justify-between hover:bg-surface-container transition-colors">
+<div class="university-faculty">
 <div>
 <div class="flex items-center justify-between">
-<span class="px-sm py-0.5 bg-tertiary-container text-on-tertiary-container rounded font-label-sm text-label-sm font-semibold">Vận hành &amp; Chuỗi cung ứng</span>
-<span class="font-label-sm text-label-sm text-tertiary font-medium">98.9% Có việc làm</span>
+<span class="ui-chip ui-chip--neutral">Vận hành &amp; Chuỗi cung ứng</span>
+<span style="font-size:var(--ui-text-xs);color:var(--ui-muted);font-weight:500">98.9% Có việc làm</span>
 </div>
-<h3 class="font-headline-md text-base text-on-surface font-bold mt-sm">Khoa Quản lý Công nghiệp</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs line-clamp-2">
-                  Quản lý Công nghiệp, Logistics &amp; Chuỗi cung ứng, Quản trị Kinh doanh Công nghệ.
-                </p>
+<h3 style="margin:var(--ui-space-2) 0 0;font-size:var(--ui-text-md);font-weight:600;color:var(--ui-text)">Khoa Quản lý Công nghiệp</h3>
+<p style="margin:var(--ui-space-1) 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted);line-height:1.4">
+          Quản lý Công nghiệp, Logistics &amp; Chuỗi cung ứng, Quản trị Kinh doanh Công nghệ.
+        </p>
 </div>
-<div class="flex items-center justify-between pt-md mt-md border-t border-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
-<span class="">550+ Lượt thực tập/năm</span>
-<span class="material-symbols-outlined text-primary text-[18px]">arrow_forward</span>
+<div class="university-faculty__footer">
+<span>550+ Lượt thực tập/năm</span>
+<span class="material-symbols-outlined" style="font-size:18px;color:var(--ui-primary)">arrow_forward</span>
 </div>
 </div>
 </div>
 </article>
+
 <!-- Section: Upcoming Career Events Timeline -->
-<article class="bg-surface-container-lowest rounded-xl p-lg md:p-xl shadow-sm">
-<div class="flex items-center justify-between mb-lg">
-<div class="flex items-center gap-sm">
-<span class="material-symbols-outlined text-primary">event</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">Lịch Sự kiện Tuyển dụng &amp; Hướng nghiệp Sắp tới</h2>
+<article class="ui-card">
+<div class="university-section-head">
+<h2 class="university-section-title">
+<span class="material-symbols-outlined">event</span>
+<span>Lịch Sự kiện Tuyển dụng &amp; Hướng nghiệp Sắp tới</span>
+</h2>
+<span class="ui-chip ui-chip--neutral" id="university-events-count"></span>
 </div>
-<span class="bg-primary-container text-on-primary-container px-sm py-0.5 rounded font-label-sm text-label-sm font-semibold">3 sự kiện gần nhất</span>
-</div>
-<div class="flex flex-col gap-md">
-<!-- Event 1 -->
-<div class="bg-surface-container-low rounded-xl p-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-md hover:bg-surface-container transition-all">
-<div class="flex items-start gap-md">
-<div class="flex flex-col items-center justify-center w-14 h-14 rounded-lg bg-primary text-on-primary flex-shrink-0">
-<span class="font-label-sm text-label-sm uppercase font-bold">Th.11</span>
-<span class="font-headline-lg text-2xl font-extrabold leading-none">16</span>
-</div>
-<div>
-<div class="flex items-center gap-xs">
-<span class="bg-secondary-container text-on-secondary-container px-sm py-0.5 rounded font-label-sm text-label-sm">Trực tiếp tại Cơ sở 1</span>
-<span class="text-tertiary font-label-sm text-label-sm font-semibold">Quy mô: 120+ Gian hàng</span>
-</div>
-<h3 class="font-headline-md text-base text-on-surface font-bold mt-xs">Ngày hội Việc làm Bách Khoa - BK Career Fair 2024</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Khuôn viên Sân A5, 268 Lý Thường Kiệt, P.14, Quận 10, TP.HCM</p>
-</div>
-</div>
-<button class="w-full sm:w-auto px-md py-sm bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary-dim transition-colors flex items-center justify-center gap-1">
-<span class="">Đăng ký tham gia</span>
-<span class="material-symbols-outlined text-[16px]">chevron_right</span>
-</button>
-</div>
-<!-- Event 2 -->
-<div class="bg-surface-container-low rounded-xl p-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-md hover:bg-surface-container transition-all">
-<div class="flex items-start gap-md">
-<div class="flex flex-col items-center justify-center w-14 h-14 rounded-lg bg-secondary text-on-secondary flex-shrink-0">
-<span class="font-label-sm text-label-sm uppercase font-bold">Th.11</span>
-<span class="font-headline-lg text-2xl font-extrabold leading-none">24</span>
-</div>
-<div>
-<div class="flex items-center gap-xs">
-<span class="bg-surface-container text-on-surface-variant px-sm py-0.5 rounded font-label-sm text-label-sm">Hybrid</span>
-<span class="text-on-surface-variant font-label-sm text-label-sm">Giới hạn 150 sinh viên</span>
-</div>
-<h3 class="font-headline-md text-base text-on-surface font-bold mt-xs">Hội thảo CV Clinic &amp; Phỏng vấn Thử cùng Chuyên gia Nhân sự</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Hội trường B4 &amp; Phát sóng trực tuyến trên Internships.io Live</p>
-</div>
-</div>
-<button class="w-full sm:w-auto px-md py-sm bg-surface-container-high hover:bg-surface-variant text-on-surface rounded-lg font-label-md text-label-md transition-colors flex items-center justify-center gap-1">
-<span class="">Xem chi tiết</span>
-<span class="material-symbols-outlined text-[16px]">chevron_right</span>
-</button>
-</div>
-<!-- Event 3 -->
-<div class="bg-surface-container-low rounded-xl p-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-md hover:bg-surface-container transition-all">
-<div class="flex items-start gap-md">
-<div class="flex flex-col items-center justify-center w-14 h-14 rounded-lg bg-tertiary text-on-tertiary flex-shrink-0">
-<span class="font-label-sm text-label-sm uppercase font-bold">Th.12</span>
-<span class="font-headline-lg text-2xl font-extrabold leading-none">05</span>
-</div>
-<div>
-<div class="flex items-center gap-xs">
-<span class="bg-tertiary-container text-on-tertiary-container px-sm py-0.5 rounded font-label-sm text-label-sm font-semibold">Chuyên đề Công nghệ</span>
-<span class="text-primary font-label-sm text-label-sm">Speaker từ VinAI &amp; Google</span>
-</div>
-<h3 class="font-headline-md text-base text-on-surface font-bold mt-xs">Tech Talk: Cơ hội việc làm &amp; Lộ trình Phát triển Ngành Trí tuệ Nhân tạo (AI)</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Hội trường A5, Trường ĐH Bách Khoa TP.HCM</p>
-</div>
-</div>
-<button class="w-full sm:w-auto px-md py-sm bg-surface-container-high hover:bg-surface-variant text-on-surface rounded-lg font-label-md text-label-md transition-colors flex items-center justify-center gap-1">
-<span class="">Xem chi tiết</span>
-<span class="material-symbols-outlined text-[16px]">chevron_right</span>
-</button>
-</div>
-</div>
+<div class="flex flex-col gap-md" id="university-events"></div>
 </article>
+
 <!-- Section: Top Strategic Corporate Partners -->
-<article class="bg-surface-container-lowest rounded-xl p-lg md:p-xl shadow-sm">
-<div class="flex items-center justify-between mb-lg">
-<div class="flex items-center gap-sm">
-<span class="material-symbols-outlined text-primary">corporate_fare</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">Doanh nghiệp Đối tác Săn đón Sinh viên BK</h2>
-</div>
-<a class="font-label-md text-label-md text-primary hover:underline flex items-center gap-0.5" href="#">
-              Xem toàn bộ 500+ công ty
-              <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+<article class="ui-card">
+<div class="university-section-head">
+<h2 class="university-section-title">
+<span class="material-symbols-outlined">corporate_fare</span>
+<span>Doanh nghiệp đối tác của trường</span>
+</h2>
+<a class="ui-link" style="font-size:var(--ui-text-xs);font-weight:500;display:inline-flex;align-items:center;gap:2px" href="#">
+<span id="university-partners-more">Xem việc làm</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
 </a>
 </div>
-<div class="grid grid-cols-2 sm:grid-cols-3 gap-md">
-<!-- Company 1: VinFast -->
-<div class="bg-surface-container-low rounded-xl p-md flex flex-col items-center text-center hover:shadow-sm transition-all group">
-<div class="w-16 h-16 rounded-xl bg-surface-container-lowest p-2 shadow-xs mb-sm flex items-center justify-center">
-<img class="w-full h-full object-contain" data-alt="VinFast corporate automotive electric vehicle logo emblem in blue and silver on clean white backdrop" src="/assets/images/6dbcc5058ed0a0f3.png">
-</div>
-<h4 class="font-headline-md text-sm text-on-surface font-bold">VinFast Auto</h4>
-<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Cơ khí, Ô tô, AI</span>
-<span class="mt-sm bg-primary-container text-on-primary-container px-sm py-0.5 rounded-full font-label-sm text-label-sm font-medium group-hover:bg-primary group-hover:text-on-primary transition-colors">18 vị trí mở</span>
-</div>
-<!-- Company 2: Viettel -->
-<div class="bg-surface-container-low rounded-xl p-md flex flex-col items-center text-center hover:shadow-sm transition-all group">
-<div class="w-16 h-16 rounded-xl bg-surface-container-lowest p-2 shadow-xs mb-sm flex items-center justify-center">
-<img class="w-full h-full object-contain" data-alt="Viettel telecommunications and aerospace high tech group red corporate emblem logo" src="/assets/images/895c553eef3f96b6.png">
-</div>
-<h4 class="font-headline-md text-sm text-on-surface font-bold">Tập đoàn Viettel</h4>
-<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Viễn thông, An ninh Mạng</span>
-<span class="mt-sm bg-primary-container text-on-primary-container px-sm py-0.5 rounded-full font-label-sm text-label-sm font-medium group-hover:bg-primary group-hover:text-on-primary transition-colors">24 vị trí mở</span>
-</div>
-<!-- Company 3: FPT Software -->
-<div class="bg-surface-container-low rounded-xl p-md flex flex-col items-center text-center hover:shadow-sm transition-all group">
-<div class="w-16 h-16 rounded-xl bg-surface-container-lowest p-2 shadow-xs mb-sm flex items-center justify-center">
-<img class="w-full h-full object-contain" data-alt="FPT Software global tech company multi-color emblem logo crisp corporate logo on white" src="/assets/images/0c16a2206517a7e6.png">
-</div>
-<h4 class="font-headline-md text-sm text-on-surface font-bold">FPT Software</h4>
-<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Phần mềm, Cloud, AI</span>
-<span class="mt-sm bg-primary-container text-on-primary-container px-sm py-0.5 rounded-full font-label-sm text-label-sm font-medium group-hover:bg-primary group-hover:text-on-primary transition-colors">35 vị trí mở</span>
-</div>
-<!-- Company 4: Samsung R&D -->
-<div class="bg-surface-container-low rounded-xl p-md flex flex-col items-center text-center hover:shadow-sm transition-all group">
-<div class="w-16 h-16 rounded-xl bg-surface-container-lowest p-2 shadow-xs mb-sm flex items-center justify-center">
-<img class="w-full h-full object-contain" data-alt="Samsung electronics technology corporate blue oval brand logo on pure white background" src="/assets/images/860b6faa818ec787.png">
-</div>
-<h4 class="font-headline-md text-sm text-on-surface font-bold">Samsung Vietnam (SRV)</h4>
-<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Vi mạch, Thiết bị thông minh</span>
-<span class="mt-sm bg-primary-container text-on-primary-container px-sm py-0.5 rounded-full font-label-sm text-label-sm font-medium group-hover:bg-primary group-hover:text-on-primary transition-colors">15 vị trí mở</span>
-</div>
-<!-- Company 5: Shopee & Sea -->
-<div class="bg-surface-container-low rounded-xl p-md flex flex-col items-center text-center hover:shadow-sm transition-all group">
-<div class="w-16 h-16 rounded-xl bg-surface-container-lowest p-2 shadow-xs mb-sm flex items-center justify-center">
-<img class="w-full h-full object-contain" data-alt="Shopee orange shopping bag modern tech company logo crisp icon" src="/assets/images/01cb70c8aeb9fe2c.png">
-</div>
-<h4 class="font-headline-md text-sm text-on-surface font-bold">Shopee &amp; Sea Group</h4>
-<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">E-Commerce, Data Engineering</span>
-<span class="mt-sm bg-primary-container text-on-primary-container px-sm py-0.5 rounded-full font-label-sm text-label-sm font-medium group-hover:bg-primary group-hover:text-on-primary transition-colors">12 vị trí mở</span>
-</div>
-<!-- Company 6: TechNova Global -->
-<div class="bg-surface-container-low rounded-xl p-md flex flex-col items-center text-center hover:shadow-sm transition-all group">
-<div class="w-16 h-16 rounded-xl bg-surface-container-lowest p-2 shadow-xs mb-sm flex items-center justify-center">
-<img class="w-full h-full object-contain" data-alt="TechNova modern semiconductor and software corporate icon futuristic geometric mark" src="/assets/images/7c920dd9c9ca2e00.png">
-</div>
-<h4 class="font-headline-md text-sm text-on-surface font-bold">TechNova Global</h4>
-<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Semiconductor &amp; ASIC</span>
-<span class="mt-sm bg-primary-container text-on-primary-container px-sm py-0.5 rounded-full font-label-sm text-label-sm font-medium group-hover:bg-primary group-hover:text-on-primary transition-colors">9 vị trí mở</span>
-</div>
-</div>
+<div id="university-partners" class="university-partners"></div>
 </article>
 </div>
-<!-- RIGHT SIDEBAR (4 Cols) -->
-<aside class="lg:col-span-4 flex flex-col gap-xl">
+
+<!-- RIGHT SIDEBAR (Rail) -->
+<aside class="ui-rail ui-rail--sticky" id="university-right-rail">
 <!-- Widget 1: Career Center Contact Card -->
-<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm">
-<div class="flex items-center gap-sm mb-md">
-<span class="material-symbols-outlined text-primary">contact_phone</span>
-<h3 class="font-headline-md text-base text-on-surface font-bold">Phòng Hợp tác Doanh nghiệp</h3>
+<div class="ui-card">
+<div class="ui-card__header">
+<h3 style="margin:0;font-size:var(--ui-text-sm);font-weight:600;color:var(--ui-text);display:flex;align-items:center;gap:var(--ui-space-2)">
+<span class="material-symbols-outlined text-[20px]" style="color:var(--ui-primary)">contact_phone</span>
+<span>Phòng Hợp tác Doanh nghiệp</span>
+</h3>
 </div>
-<div class="flex flex-col gap-md text-on-surface-variant font-body-sm text-body-sm">
-<div class="flex items-start gap-sm">
-<span class="material-symbols-outlined text-primary text-[20px] flex-shrink-0 mt-0.5">location_on</span>
+<div class="flex flex-col gap-md" style="margin-top:var(--ui-space-3)" data-hcmut-only>
+<div class="university-contact-row">
+<span class="material-symbols-outlined">location_on</span>
 <div>
-<p class="font-medium text-on-surface">Văn phòng Tiếp nhận Hợp tác</p>
-<p class="">Phòng 108, Nhà A1, 268 Lý Thường Kiệt, Phường 14, Quận 10, TP. Hồ Chí Minh</p>
+<p style="font-weight:500;color:var(--ui-text);margin:0">Văn phòng Tiếp nhận Hợp tác</p>
+<p style="margin:2px 0 0">Phòng 108, Nhà A1, 268 Lý Thường Kiệt, Phường 14, Quận 10, TP. Hồ Chí Minh</p>
 </div>
 </div>
-<div class="flex items-start gap-sm">
-<span class="material-symbols-outlined text-primary text-[20px] flex-shrink-0 mt-0.5">call</span>
+<div class="university-contact-row">
+<span class="material-symbols-outlined">call</span>
 <div>
-<p class="font-medium text-on-surface">Đường dây nóng Doanh nghiệp</p>
-<p class="text-primary font-bold">(028) 3864 7256 - Ext: 5850</p>
+<p style="font-weight:500;color:var(--ui-text);margin:0">Đường dây nóng Doanh nghiệp</p>
+<p style="margin:2px 0 0;color:var(--ui-primary);font-weight:600">(028) 3864 7256 - Ext: 5850</p>
 </div>
 </div>
-<div class="flex items-start gap-sm">
-<span class="material-symbols-outlined text-primary text-[20px] flex-shrink-0 mt-0.5">alternate_email</span>
+<div class="university-contact-row">
+<span class="material-symbols-outlined">alternate_email</span>
 <div>
-<p class="font-medium text-on-surface">Email Tiếp nhận Đăng tin</p>
-<p class="text-primary">ctsv@hcmut.edu.vn</p>
+<p style="font-weight:500;color:var(--ui-text);margin:0">Email Tiếp nhận Đăng tin</p>
+<p style="margin:2px 0 0;color:var(--ui-primary)">ctsv@hcmut.edu.vn</p>
 </div>
 </div>
-<div class="flex items-start gap-sm">
-<span class="material-symbols-outlined text-primary text-[20px] flex-shrink-0 mt-0.5">schedule</span>
+<div class="university-contact-row">
+<span class="material-symbols-outlined">schedule</span>
 <div>
-<p class="font-medium text-on-surface">Thời gian tiếp doanh nghiệp</p>
-<p class="">Thứ Hai - Thứ Sáu: 07:30 - 16:30</p>
+<p style="font-weight:500;color:var(--ui-text);margin:0">Thời gian tiếp doanh nghiệp</p>
+<p style="margin:2px 0 0">Thứ Hai - Thứ Sáu: 07:30 - 16:30</p>
 </div>
 </div>
 </div>
-<div class="mt-lg pt-md border-t border-surface-container-high">
-<button class="w-full py-sm px-md bg-secondary text-on-secondary hover:bg-secondary-dim rounded-lg font-label-md text-label-md flex items-center justify-center gap-xs transition-colors">
+<div style="margin-top:var(--ui-space-4);padding-top:var(--ui-space-3);border-top:1px solid var(--ui-border)">
+<button class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--block" type="button" style="display:flex;align-items:center;justify-content:center;gap:var(--ui-space-1)">
 <span class="material-symbols-outlined text-[18px]">send</span>
-<span class="">Gửi đề xuất Hợp tác Tuyển dụng</span>
+<span>Gửi đề xuất Hợp tác Tuyển dụng</span>
 </button>
 </div>
 </div>
+
 <!-- Widget 2: Recruiter Onboarding / Partnership Guide -->
-<div class="bg-gradient-to-br from-primary to-primary-dim text-on-primary rounded-xl p-lg shadow-md">
-<div class="flex items-center gap-sm mb-sm">
-<span class="material-symbols-outlined text-secondary-container">handshake</span>
-<h3 class="font-headline-md text-base text-on-primary font-bold">Dành cho Nhà Tuyển Dụng</h3>
+<div class="ui-card">
+<div class="ui-card__header">
+<h3 style="margin:0;font-size:var(--ui-text-sm);font-weight:600;color:var(--ui-text);display:flex;align-items:center;gap:var(--ui-space-2)">
+<span class="material-symbols-outlined text-[20px]" style="color:var(--ui-primary)">handshake</span>
+<span>Dành cho Nhà Tuyển Dụng</span>
+</h3>
 </div>
-<p class="font-body-sm text-body-sm text-on-primary/90 mb-md">
-            Quy trình kết nối trực tiếp với hơn 26.000 kỹ sư và cử nhân tài năng của Đại học Bách Khoa:
-          </p>
-<ol class="space-y-sm text-on-primary font-body-sm text-body-sm pl-2">
-<li class="flex items-start gap-xs">
-<span class="w-5 h-5 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5">1</span>
-<span class="">Đăng ký hồ sơ Doanh nghiệp trên Internships.io</span>
+<p style="font-size:var(--ui-text-xs);color:var(--ui-muted);margin:var(--ui-space-2) 0 var(--ui-space-3)">
+  Quy trình hợp tác tuyển dụng với nhà trường trên Internships.io:
+</p>
+<ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--ui-space-2);font-size:var(--ui-text-xs);color:var(--ui-text)">
+<li style="display:flex;align-items:flex-start;gap:var(--ui-space-2)">
+<span style="width:20px;height:20px;border-radius:50%;background:var(--ui-sunken);color:var(--ui-text);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;flex-shrink:0;margin-top:1px">1</span>
+<span>Đăng ký và xác thực hồ sơ doanh nghiệp</span>
 </li>
-<li class="flex items-start gap-xs">
-<span class="w-5 h-5 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5">2</span>
-<span class="">Xác thực liên kết Trường ĐH Bách Khoa (HCMUT)</span>
+<li style="display:flex;align-items:flex-start;gap:var(--ui-space-2)">
+<span style="width:20px;height:20px;border-radius:50%;background:var(--ui-sunken);color:var(--ui-text);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;flex-shrink:0;margin-top:1px">2</span>
+<span>Gửi đề xuất hợp tác để ký thỏa thuận (MoU) với nhà trường</span>
 </li>
-<li class="flex items-start gap-xs">
-<span class="w-5 h-5 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5">3</span>
-<span class="">Đăng bài thực tập hiển thị ưu tiên tại Cổng sinh viên</span>
+<li style="display:flex;align-items:flex-start;gap:var(--ui-space-2)">
+<span style="width:20px;height:20px;border-radius:50%;background:var(--ui-sunken);color:var(--ui-text);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;flex-shrink:0;margin-top:1px">3</span>
+<span>Đăng tin thực tập độc quyền cho sinh viên đã xác thực của trường</span>
 </li>
-<li class="flex items-start gap-xs">
-<span class="w-5 h-5 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5">4</span>
-<span class="">Tài trợ học bổng &amp; Đặt booth tại BK Career Fair</span>
+<li style="display:flex;align-items:flex-start;gap:var(--ui-space-2)">
+<span style="width:20px;height:20px;border-radius:50%;background:var(--ui-sunken);color:var(--ui-text);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;flex-shrink:0;margin-top:1px">4</span>
+<span>Đăng ký gian hàng tại ngày hội việc làm của trường</span>
 </li>
 </ol>
-<a class="mt-lg block text-center py-sm bg-surface-container-lowest text-primary hover:bg-surface-container font-label-md text-label-md rounded-lg shadow-sm transition-colors" href="#">
-            Tải cẩm nang Hợp tác Doanh nghiệp 2024 (PDF)
-          </a>
+<a class="ui-btn ui-btn--tertiary ui-btn--sm ui-btn--block" style="margin-top:var(--ui-space-3);text-align:center;text-decoration:none" href="/pages/help/#doanh-nghiep"> Xem hướng dẫn cho doanh nghiệp </a>
 </div>
+
 <!-- Widget 3: Data Visualization / Salary Benchmark Report -->
-<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm">
-<div class="flex items-center justify-between mb-sm">
-<div class="flex items-center gap-sm">
-<span class="material-symbols-outlined text-secondary">analytics</span>
-<h3 class="font-headline-md text-base text-on-surface font-bold">Mức Lương Khởi Điểm Khảo Sát</h3>
+<div class="ui-card" data-hcmut-only>
+<div class="ui-card__header">
+<h3 style="margin:0;font-size:var(--ui-text-sm);font-weight:600;color:var(--ui-text);display:flex;align-items:center;gap:var(--ui-space-2)">
+<span class="material-symbols-outlined text-[20px]" style="color:var(--ui-primary)">analytics</span>
+<span>Mức Lương Khởi Điểm Khảo Sát</span>
+</h3>
+<span style="font-size:11px;color:var(--ui-muted)">2023 - 2024</span>
 </div>
-<span class="font-label-sm text-label-sm text-on-surface-variant">2023 - 2024</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mb-md">
-            Mức lương khởi điểm trung bình hàng tháng của sinh viên Bách Khoa sau tốt nghiệp:
-          </p>
-<!-- SVG Bar Chart -->
-<div class="space-y-sm">
+<p style="font-size:var(--ui-text-xs);color:var(--ui-muted);margin:var(--ui-space-1) 0 var(--ui-space-3)">
+  Mức lương khởi điểm trung bình hàng tháng của sinh viên Bách Khoa sau tốt nghiệp:
+</p>
+<div style="display:flex;flex-direction:column;gap:var(--ui-space-3)">
 <!-- Item 1: CS / IT -->
 <div>
-<div class="flex justify-between font-label-sm text-label-sm mb-1">
-<span class="font-medium text-on-surface">Khoa học &amp; Kỹ thuật Máy tính</span>
-<span class="font-bold text-primary">18 - 32 triệu VNĐ</span>
+<div class="flex justify-between" style="font-size:var(--ui-text-xs);margin-bottom:4px">
+<span style="font-weight:500;color:var(--ui-text)">Khoa học &amp; Kỹ thuật Máy tính</span>
+<span style="font-weight:600;color:var(--ui-primary)">18 - 32 triệu VNĐ</span>
 </div>
-<div class="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden">
-<div class="bg-primary h-full rounded-full" style="width: 95%"></div>
+<div class="university-salary-bar-track">
+<div class="university-salary-bar-fill" style="width:95%"></div>
 </div>
 </div>
 <!-- Item 2: Electrical & Electronics -->
 <div>
-<div class="flex justify-between font-label-sm text-label-sm mb-1">
-<span class="font-medium text-on-surface">Điện - Điện tử &amp; Vi mạch</span>
-<span class="font-bold text-secondary">16 - 28 triệu VNĐ</span>
+<div class="flex justify-between" style="font-size:var(--ui-text-xs);margin-bottom:4px">
+<span style="font-weight:500;color:var(--ui-text)">Điện - Điện tử &amp; Vi mạch</span>
+<span style="font-weight:600;color:var(--ui-text)">16 - 28 triệu VNĐ</span>
 </div>
-<div class="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden">
-<div class="bg-secondary h-full rounded-full" style="width: 82%"></div>
+<div class="university-salary-bar-track">
+<div class="university-salary-bar-fill" style="width:82%;background:var(--ui-muted)"></div>
 </div>
 </div>
 <!-- Item 3: Industrial Management -->
 <div>
-<div class="flex justify-between font-label-sm text-label-sm mb-1">
-<span class="font-medium text-on-surface">Quản lý CN &amp; Logistics</span>
-<span class="font-bold text-tertiary">14 - 24 triệu VNĐ</span>
+<div class="flex justify-between" style="font-size:var(--ui-text-xs);margin-bottom:4px">
+<span style="font-weight:500;color:var(--ui-text)">Quản lý CN &amp; Logistics</span>
+<span style="font-weight:600;color:var(--ui-text)">14 - 24 triệu VNĐ</span>
 </div>
-<div class="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden">
-<div class="bg-tertiary h-full rounded-full" style="width: 72%"></div>
+<div class="university-salary-bar-track">
+<div class="university-salary-bar-fill" style="width:72%;background:var(--ui-muted)"></div>
 </div>
 </div>
 <!-- Item 4: Mechanical Engineering -->
 <div>
-<div class="flex justify-between font-label-sm text-label-sm mb-1">
-<span class="font-medium text-on-surface">Cơ khí &amp; Cơ điện tử</span>
-<span class="font-bold text-on-surface-variant">13 - 22 triệu VNĐ</span>
+<div class="flex justify-between" style="font-size:var(--ui-text-xs);margin-bottom:4px">
+<span style="font-weight:500;color:var(--ui-text)">Cơ khí &amp; Cơ điện tử</span>
+<span style="font-weight:600;color:var(--ui-text)">13 - 22 triệu VNĐ</span>
 </div>
-<div class="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden">
-<div class="bg-outline h-full rounded-full" style="width: 65%"></div>
-</div>
-</div>
-</div>
-<div class="mt-md pt-sm border-t border-surface-container-high text-center">
-<span class="font-label-sm text-label-sm text-on-surface-variant">
-              * Dữ liệu khảo sát từ Trung tâm CTSV &amp; 3.200 cựu sinh viên K19.
-            </span>
+<div class="university-salary-bar-track">
+<div class="university-salary-bar-fill" style="width:65%;background:var(--ui-border-strong)"></div>
 </div>
 </div>
+</div>
+<div style="margin-top:var(--ui-space-3);padding-top:var(--ui-space-2);border-top:1px solid var(--ui-border);text-align:center">
+<span style="font-size:11px;color:var(--ui-muted)">
+    * Dữ liệu khảo sát từ Trung tâm CTSV &amp; 3.200 cựu sinh viên K19.
+  </span>
+</div>
+</div>
+
 <!-- Widget 4: Campus Map Snapshot -->
-<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm">
-<div class="flex items-center gap-sm mb-md">
-<span class="material-symbols-outlined text-primary">map</span>
-<h3 class="font-headline-md text-base text-on-surface font-bold">Vị trí &amp; Cơ sở Đào tạo</h3>
+<div class="ui-card" data-hcmut-only>
+<div class="ui-card__header">
+<h3 style="margin:0;font-size:var(--ui-text-sm);font-weight:600;color:var(--ui-text);display:flex;align-items:center;gap:var(--ui-space-2)">
+<span class="material-symbols-outlined text-[20px]" style="color:var(--ui-primary)">map</span>
+<span>Vị trí &amp; Cơ sở Đào tạo</span>
+</h3>
 </div>
-<div class="w-full h-44 bg-cover bg-center rounded-lg shadow-xs overflow-hidden" data-location="268 Lý Thường Kiệt, Phường 14, Quận 10, Thành phố Hồ Chí Minh" style="background-image: url('/assets/images/1bc9a9c322747c42.png')">
+<div style="width:100%;height:140px;border-radius:var(--ui-radius-media);overflow:hidden;margin-top:var(--ui-space-2)">
+<img alt="Bản đồ cơ sở Đại học Bách Khoa" data-location="268 Lý Thường Kiệt, Phường 14, Quận 10, Thành phố Hồ Chí Minh" src="/assets/images/1bc9a9c322747c42.png" style="width:100%;height:100%;object-fit:cover">
 </div>
-<div class="mt-md space-y-xs font-body-sm text-body-sm text-on-surface-variant">
-<p class=""><strong class="text-on-surface">Cơ sở 1:</strong> 268 Lý Thường Kiệt, Phường 14, Quận 10, TP.HCM</p>
-<p class=""><strong class="text-on-surface">Cơ sở 2:</strong> Khu đô thị ĐHQG-HCM, TP. Thủ Đức, TP.HCM</p>
+<div style="margin-top:var(--ui-space-3);display:flex;flex-direction:column;gap:4px;font-size:var(--ui-text-xs);color:var(--ui-muted)">
+<p style="margin:0"><strong style="color:var(--ui-text)">Cơ sở 1:</strong> 268 Lý Thường Kiệt, Phường 14, Quận 10, TP.HCM</p>
+<p style="margin:0"><strong style="color:var(--ui-text)">Cơ sở 2:</strong> Khu đô thị ĐHQG-HCM, TP. Thủ Đức, TP.HCM</p>
 </div>
 </div>
 </aside>
 </div>
-</section>
+
 <!-- POPUP / MODAL: CONTACT CAREER CENTER (Initially hidden) -->
-<div class="fixed inset-0 z-50 bg-inverse-surface/60 backdrop-blur-sm hidden items-center justify-center p-md" id="contact-modal">
-<div class="bg-surface-container-lowest rounded-xl shadow-2xl max-w-lg w-full p-xl relative animate-in fade-in zoom-in duration-200">
-<div class="flex items-center justify-between pb-sm border-b border-surface-container-high">
-<h3 class="font-headline-md text-headline-md text-on-surface">Liên hệ Hợp tác &amp; Hướng nghiệp</h3>
-<button class="w-8 h-8 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-colors" id="close-modal">
+<div class="fixed inset-0 z-50 bg-inverse-surface/60 backdrop-blur-sm hidden items-center justify-center p-md" id="contact-modal" style="display:none">
+<div class="bg-surface-container-lowest rounded-xl shadow-2xl max-w-lg w-full p-xl relative" style="background:var(--ui-surface);border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow-overlay);padding:var(--ui-space-6)">
+<div class="flex items-center justify-between pb-sm" style="border-bottom:1px solid var(--ui-border)">
+<h3 style="margin:0;font-size:var(--ui-text-xl);font-weight:600;color:var(--ui-text)">Liên hệ Hợp tác &amp; Hướng nghiệp</h3>
+<button class="w-8 h-8 rounded-full flex items-center justify-center transition-colors" id="close-modal" type="button" style="border:0;background:var(--ui-subtle);color:var(--ui-muted);cursor:pointer">
 <span class="material-symbols-outlined text-[20px]">close</span>
 </button>
 </div>
-<form class="mt-md space-y-md" id="partner-inquiry-form">
+<form class="mt-md" id="partner-inquiry-form" style="display:flex;flex-direction:column;gap:var(--ui-space-3);margin-top:var(--ui-space-4)">
 <div>
-<label class="block font-label-md text-label-md text-on-surface mb-1">Họ tên đại diện / Nhà tuyển dụng *</label>
-<input class="w-full px-md py-sm bg-surface-container-low rounded-lg text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Nguyễn Văn A" required="" type="text">
+<label style="display:block;font-size:var(--ui-text-xs);font-weight:500;color:var(--ui-text);margin-bottom:4px">Họ tên đại diện / Nhà tuyển dụng *</label>
+<input style="width:100%;height:40px;padding:0 var(--ui-space-3);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-control);box-sizing:border-box;font:inherit;font-size:var(--ui-text-sm)" name="contact_name" maxlength="120" placeholder="Nguyễn Văn A" required="" type="text">
 </div>
 <div>
-<label class="block font-label-md text-label-md text-on-surface mb-1">Tên Doanh nghiệp / Tổ chức *</label>
-<input class="w-full px-md py-sm bg-surface-container-low rounded-lg text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Tập đoàn Công nghệ ABC" required="" type="text">
+<label style="display:block;font-size:var(--ui-text-xs);font-weight:500;color:var(--ui-text);margin-bottom:4px">Tên Doanh nghiệp / Tổ chức *</label>
+<input style="width:100%;height:40px;padding:0 var(--ui-space-3);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-control);box-sizing:border-box;font:inherit;font-size:var(--ui-text-sm)" name="company_name" maxlength="200" placeholder="Tập đoàn Công nghệ ABC" required="" type="text">
 </div>
 <div>
-<label class="block font-label-md text-label-md text-on-surface mb-1">Email liên hệ công việc *</label>
-<input class="w-full px-md py-sm bg-surface-container-low rounded-lg text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" placeholder="recruitment@company.com" required="" type="email">
+<label style="display:block;font-size:var(--ui-text-xs);font-weight:500;color:var(--ui-text);margin-bottom:4px">Email liên hệ công việc *</label>
+<input style="width:100%;height:40px;padding:0 var(--ui-space-3);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-control);box-sizing:border-box;font:inherit;font-size:var(--ui-text-sm)" name="email" placeholder="recruitment@company.com" required="" type="email">
 </div>
 <div>
-<label class="block font-label-md text-label-md text-on-surface mb-1">Nội dung mong muốn kết nối</label>
-<textarea class="w-full px-md py-sm bg-surface-container-low rounded-lg text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Đăng tin tuyển thực tập, tham gia BK Career Fair, tài trợ phòng lab..." rows="3"></textarea>
+<label style="display:block;font-size:var(--ui-text-xs);font-weight:500;color:var(--ui-text);margin-bottom:4px">Nội dung mong muốn kết nối</label>
+<textarea name="message" maxlength="3000" style="width:100%;padding:var(--ui-space-2) var(--ui-space-3);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-control);box-sizing:border-box;font:inherit;font-size:var(--ui-text-sm);resize:vertical" placeholder="Đăng tin tuyển thực tập, tham gia BK Career Fair, tài trợ phòng lab..." rows="3"></textarea>
 </div>
-<div class="flex items-center justify-end gap-sm pt-sm">
-<button class="px-lg py-sm rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md hover:bg-surface-variant transition-colors" id="cancel-modal" type="button">Hủy</button>
-<button class="px-xl py-sm rounded-lg bg-primary hover:bg-primary-dim text-on-primary font-label-md text-label-md shadow-sm transition-colors" type="submit">Gửi lời nhắn</button>
+<div class="flex items-center justify-end gap-sm" style="padding-top:var(--ui-space-2)">
+<button class="ui-btn ui-btn--tertiary ui-btn--sm" id="cancel-modal" type="button">Hủy</button>
+<button class="ui-btn ui-btn--primary ui-btn--sm" type="submit">Gửi lời nhắn</button>
 </div>
 </form>
 </div>
 </div>
 <!-- INTERACTIVE TOAST NOTIFICATION -->
-<div class="fixed bottom-6 right-6 z-50 bg-tertiary text-on-tertiary px-lg py-md rounded-xl shadow-2xl flex items-center gap-sm transform transition-all duration-300 translate-y-24 opacity-0 pointer-events-none" id="toast">
-<span class="material-symbols-outlined text-[24px]">check_circle</span>
-<span class="font-label-md text-label-md" id="toast-message">Đã cập nhật theo dõi!</span>
+<div class="fixed bottom-6 right-6 z-50 px-lg py-md rounded-xl shadow-2xl flex items-center gap-sm transform transition-all duration-300 translate-y-24 opacity-0 pointer-events-none" id="toast" style="background:var(--ui-ink);color:var(--ui-surface);border-radius:var(--ui-radius-card);padding:var(--ui-space-3) var(--ui-space-4)">
+<span class="material-symbols-outlined text-[20px]" style="color:var(--ui-surface)">check_circle</span>
+<span style="font-size:var(--ui-text-sm);font-weight:500" id="toast-message">Đã cập nhật theo dõi!</span>
 </div>
 <!-- JAVASCRIPT LOGIC FOR INTERACTIONS -->
-<script type="module" src="/src/design/university-0.js"></script>
-</div></main><footer class="internships-footer"><div class="itviec-footer-rings" aria-hidden="true"></div><div class="itviec-footer-inner"><div class="itviec-brand-block"><a class="internships-logo" href="/" aria-label="Internships.io home"><span class="internships-logo-mark"></span><span>Internships.io</span></a><p class="internships-tagline"><strong>KẾT NỐI TƯƠNG LAI NGHỀ NGHIỆP<br>SINH VIÊN</strong><small>BUILD YOU THEN BUILD IMPACT</small></p><div class="itviec-socials"><a href="#" aria-label="Website"><span class="material-symbols-outlined">language</span></a><a href="#" aria-label="Facebook"><span class="material-symbols-outlined">public</span></a><a href="#" aria-label="Youtube"><span class="material-symbols-outlined">play_circle</span></a></div></div><div class="itviec-footer-column"><h3>Về Internships.io</h3><a href="/">Trang Chủ</a><a href="/pages/profile/">Về chúng tôi</a><a href="/pages/job-detail/">Dịch vụ AI Matching sinh viên</a><a href="/pages/community/">Liên hệ</a><a href="/">Tất cả vị trí thực tập</a><a href="/pages/community/">Câu hỏi thường gặp</a></div><div class="itviec-footer-column"><h3>Chiến dịch &amp; Cộng đồng</h3><a href="/pages/community/">Chuyện thực tập</a><a href="/pages/community/">Cuộc thi viết CV &amp; Chia sẻ</a><a href="/">Vị trí thực tập nổi bật</a><a href="/pages/community/">Khảo sát lương thực tập sinh hàng năm</a><a href="/pages/university/">Mạng lưới đối tác Trường ĐH</a></div><div class="itviec-footer-column"><h3>Điều khoản chung</h3><a href="/pages/login/">Chính sách bảo mật</a><a href="/pages/login/">Quy chế hoạt động</a><a href="/pages/community/">Giải quyết khiếu nại</a><a href="/pages/login/">Thỏa thuận sử dụng</a><a href="/pages/community/">Thông cáo báo chí</a></div><div class="itviec-footer-column itviec-contact"><h3>Dành cho nhà tuyển dụng</h3><p>Bạn muốn đăng tin tuyển thực tập sinh?<br>Liên hệ tại:</p><a href="tel:+84977460519">Hồ Chí Minh: <b>(+84) 977 460 519</b></a><a href="tel:+84983131351">Hà Nội: <b>(+84) 983 131 351</b></a><a href="mailto:partner@internships.io">Email: partner@internships.io</a><a class="footer-contact-link" href="/pages/community/">Gửi thông tin liên hệ <span class="material-symbols-outlined">arrow_forward</span></a></div><div class="itviec-footer-bottom"><span>Copyright © Internships.io JSC</span><b>|</b><span>Mã số thuế: 0312192258</span></div></div></footer>
 
-
-
-
+</main><footer class="internships-footer"><div class="itviec-footer-rings" aria-hidden="true"></div><div class="itviec-footer-inner"><div class="itviec-brand-block"><a class="internships-logo" href="/" aria-label="Internships.io home"><span class="internships-logo-mark"></span><span>Internships.io</span></a><p class="internships-tagline"><strong>KẾT NỐI TƯƠNG LAI NGHỀ NGHIỆP<br>SINH VIÊN</strong><small>BUILD YOU THEN BUILD IMPACT</small></p><div class="itviec-socials"><a href="#" aria-label="Website"><span class="material-symbols-outlined">language</span></a><a href="#" aria-label="Facebook"><span class="material-symbols-outlined">public</span></a><a href="#" aria-label="Youtube"><span class="material-symbols-outlined">play_circle</span></a></div></div><div class="itviec-footer-column"><h3>Về Internships.io</h3><a href="/">Trang Chủ</a><a href="/pages/profile/">Về chúng tôi</a><a href="/pages/job-detail/">Dịch vụ AI Matching sinh viên</a><a href="/pages/community/">Liên hệ</a><a href="/">Tất cả vị trí thực tập</a><a href="/pages/community/">Câu hỏi thường gặp</a></div><div class="itviec-footer-column"><h3>Chiến dịch &amp; Cộng đồng</h3><a href="/pages/community/">Chuyện thực tập</a><a href="/pages/community/">Cuộc thi viết CV &amp; Chia sẻ</a><a href="/">Vị trí thực tập nổi bật</a><a href="/pages/community/">Khảo sát lương thực tập sinh hàng năm</a><a href="/pages/university/">Mạng lưới đối tác Trường ĐH</a></div><div class="itviec-footer-column"><h3>Điều khoản chung</h3><a href="/pages/login/">Chính sách bảo mật</a><a href="/pages/login/">Quy chế hoạt động</a><a href="/pages/community/">Giải quyết khiếu nại</a><a href="/pages/login/">Thỏa thuận sử dụng</a><a href="/pages/community/">Thông cáo báo chí</a></div><div class="itviec-footer-column itviec-contact"><h3>Dành cho nhà tuyển dụng</h3><p>Bạn muốn đăng tin tuyển thực tập sinh?<br>Liên hệ tại:</p><a href="tel:+84977460519">Hồ Chí Minh: <b>(+84) 977 460 519</b></a><a href="tel:+84983131351">Hà Nội: <b>(+84) 983 131 351</b></a><a href="mailto:partner@internships.io">Email: partner@internships.io</a><a class="footer-contact-link" href="/pages/community/">Gửi thông tin liên hệ <span class="material-symbols-outlined">arrow_forward</span></a></div><div class="itviec-footer-bottom"><span>Copyright © Internships.io JSC</span><b>|</b><span>Mã số thuế: 0312192258</span></div></div></footer>
 <script type="module" src="/src/main.ts"></script></body></html>

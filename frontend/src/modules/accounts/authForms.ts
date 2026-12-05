@@ -2,7 +2,6 @@ import { safeReturnPath, flash } from '../../core/auth';
 import { label, routes } from '../../core/navigation';
 import { dialog, toast } from '../../core/ui/feedback';
 import { bind, field, value } from '../../core/ui/actions';
-import { controlLabel } from '../../core/demo/demoShell';
 import { currentRole, isActive, refreshProfile, roleHome, signOut, type Role } from '../../core/session';
 import { showError, toAppError } from '../../core/errors';
 import { el } from '../../core/render';
@@ -12,6 +11,54 @@ import { employerHasCompany, listUniversities, sendPasswordReset, signIn, signUp
 const registerRoles: Record<string, Exclude<Role, 'admin'>> = { student: 'student', employer: 'employer', university: 'university_officer' };
 
 const nextParam = () => safeReturnPath(new URLSearchParams(location.search).get('next'));
+
+function setupRoleSwitcher(applyRole: (role: string) => void) {
+  const selector = document.getElementById('role-selector');
+  if (!selector) return;
+  const buttons = Array.from(selector.querySelectorAll<HTMLButtonElement>('.role-btn'));
+  if (!buttons.length) return;
+
+  selector.setAttribute('role', 'tablist');
+  const caption = selector.previousElementSibling?.textContent?.trim();
+  if (caption) selector.setAttribute('aria-label', caption);
+  const setTabStop = (target: HTMLButtonElement) => {
+    for (const button of buttons) button.tabIndex = button === target ? 0 : -1;
+  };
+  const select = (target: HTMLButtonElement) => {
+    for (const button of buttons) {
+      const selected = button === target;
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-selected', String(selected));
+    }
+    setTabStop(target);
+    applyRole(target.dataset.role ?? '');
+  };
+
+  buttons.forEach((button, index) => {
+    button.setAttribute('role', 'tab');
+    button.addEventListener('keydown', event => {
+      const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      if (!direction) return;
+      event.preventDefault();
+      const target = buttons[(index + direction + buttons.length) % buttons.length];
+      setTabStop(target);
+      target.focus();
+    });
+  });
+  // Intercept pointer and native Enter/Space clicks before the exported design handlers.
+  selector.addEventListener('click', event => {
+    const target = (event.target as Element).closest<HTMLButtonElement>('.role-btn');
+    if (!target || !buttons.includes(target)) return;
+    event.stopPropagation();
+    select(target);
+  }, true);
+  selector.addEventListener('focusout', event => {
+    if (event.relatedTarget instanceof Node && selector.contains(event.relatedTarget)) return;
+    const selected = buttons.find(button => button.classList.contains('is-selected'));
+    if (selected) setTabStop(selected);
+  });
+  select(buttons.find(button => button.classList.contains('is-selected')) ?? buttons[0]);
+}
 
 /** Where to go after signing in: the allow-listed `next` page if the role may open it, else the role's home. */
 async function destinationAfterLogin() {
@@ -60,6 +107,17 @@ async function finishSignIn(form: HTMLFormElement) {
 
 async function setupLogin(form: HTMLFormElement) {
   if (isActive()) { location.replace(await destinationAfterLogin()); return; }
+  const emailLabel = form.querySelector('#email-label');
+  const email = form.querySelector<HTMLInputElement>('#email');
+  const roleEmail: Record<string, [string, string]> = {
+    candidate: ['Email sinh viên / Email liên hệ', 'minhthu@hcmut.edu.vn hoặc email cá nhân'],
+    recruiter: ['Email công việc / Doanh nghiệp', 'hr@vinagame.com hoặc hr@company.vn'],
+    university: ['Email quản trị trường đại học', 'career-center@edu.vn'],
+  };
+  setupRoleSwitcher(role => {
+    if (!emailLabel || !email || !roleEmail[role]) return;
+    [emailLabel.textContent, email.placeholder] = roleEmail[role];
+  });
   const submit = form.querySelector<HTMLButtonElement>('button[type=submit]');
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -74,9 +132,9 @@ async function setupLogin(form: HTMLFormElement) {
   });
 }
 
-async function setupRegister(form: HTMLFormElement, page: string) {
+async function setupRegister(form: HTMLFormElement) {
   if (isActive()) { location.replace(await destinationAfterLogin()); return; }
-  let role: Exclude<Role, 'admin'> = 'student';
+  let selectedRole: Exclude<Role, 'admin'> = 'student';
   const school = document.querySelector<HTMLSelectElement>('#university');
   const schoolBlock = school?.closest<HTMLElement>('div:has(> label[for="university"])') ?? school?.parentElement?.parentElement ?? null;
 
@@ -99,7 +157,55 @@ async function setupRegister(form: HTMLFormElement, page: string) {
     }
   }
 
-  // Universities from the database
+  const submit = form.querySelector<HTMLButtonElement>('button[type=submit]');
+  const submitLabel = submit?.querySelector('span:first-child');
+  const email = form.querySelector<HTMLInputElement>('#email');
+  const emailLabel = form.querySelector('label[for="email"]');
+  const emailLabelText = emailLabel?.firstChild;
+  const emailBadge = emailLabel?.parentElement?.querySelector<HTMLElement>('label + span');
+  const emailHint = emailLabel?.closest('.accounts-field')?.querySelector('.accounts-field__hint');
+  const studentLabel = emailLabelText?.textContent ?? '';
+  const studentPlaceholder = email?.placeholder ?? '';
+  const studentHint = Array.from(emailHint?.childNodes ?? []);
+  const roleCopy = {
+    student: {
+      label: studentLabel,
+      placeholder: studentPlaceholder,
+      submit: 'Tạo tài khoản sinh viên',
+    },
+    employer: {
+      label: 'Email công việc ',
+      placeholder: 'hr@company.vn',
+      hint: 'Dùng email do doanh nghiệp cấp.',
+      submit: 'Tạo tài khoản Doanh nghiệp',
+    },
+    university_officer: {
+      label: 'Email cơ quan ',
+      placeholder: 'vanphong@university.edu.vn',
+      hint: 'Dùng email do trường hoặc viện cấp.',
+      submit: 'Tạo tài khoản Đại học / Viện',
+    },
+  };
+
+  setupRoleSwitcher(next => {
+    const role = registerRoles[next] ?? 'student';
+    selectedRole = role;
+    const copy = roleCopy[role];
+    if (emailLabelText) emailLabelText.textContent = copy.label;
+    if (email) email.placeholder = copy.placeholder;
+    if (emailBadge) emailBadge.hidden = role !== 'student';
+    if ('hint' in copy) emailHint?.replaceChildren(copy.hint);
+    else emailHint?.replaceChildren(...studentHint);
+    if (submit?.disabled) submit.dataset.label = copy.submit;
+    else if (submitLabel) submitLabel.textContent = copy.submit;
+
+    const needsSchool = role !== 'employer';
+    if (school) { school.required = needsSchool; if (schoolBlock) schoolBlock.hidden = !needsSchool; }
+    const codeBlock = studentCode?.closest<HTMLElement>('div:has(> label)');
+    if (codeBlock) codeBlock.hidden = role !== 'student';
+  });
+
+  // Load universities after wiring the role selector so it works while the request is pending.
   if (school) {
     try {
       const universities = await listUniversities();
@@ -110,17 +216,6 @@ async function setupRegister(form: HTMLFormElement, page: string) {
     } catch (error) { showError(error); }
   }
 
-  const applyRole = (next: Exclude<Role, 'admin'>) => {
-    role = next;
-    const needsSchool = role !== 'employer';
-    if (school) { school.required = needsSchool; if (schoolBlock) schoolBlock.hidden = !needsSchool; }
-    const codeBlock = studentCode?.closest<HTMLElement>('div:has(> label)');
-    if (codeBlock) codeBlock.hidden = role !== 'student';
-  };
-  document.querySelectorAll<HTMLElement>('[data-role]').forEach(button => button.addEventListener('click', () => applyRole(registerRoles[button.dataset.role || ''] ?? 'student')));
-  applyRole('student');
-
-  const submit = form.querySelector<HTMLButtonElement>('button[type=submit]');
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!form.reportValidity()) return;
@@ -129,6 +224,7 @@ async function setupRegister(form: HTMLFormElement, page: string) {
     const confirm = form.querySelector<HTMLInputElement>('#confirm-password');
     if (pw.value.length < 8) { pw.setCustomValidity('Mật khẩu cần ít nhất 8 ký tự.'); pw.reportValidity(); pw.addEventListener('input', () => pw.setCustomValidity(''), { once: true }); return; }
     if (confirm && confirm.value !== pw.value) { confirm.setCustomValidity('Mật khẩu xác nhận chưa khớp.'); confirm.reportValidity(); confirm.addEventListener('input', () => confirm.setCustomValidity(''), { once: true }); return; }
+    const role = selectedRole;
     const universityId = school && school.value && school.value !== 'other' ? school.value : null;
     busy(submit, true, 'Đang tạo tài khoản...');
     try {
@@ -156,7 +252,6 @@ async function setupRegister(form: HTMLFormElement, page: string) {
     } catch (error) { showError(error, box); }
     finally { busy(submit, false); }
   });
-  void page;
 }
 
 /** Login / register form submission, "?next=" handling. Runs in the forms phase. */
@@ -172,26 +267,48 @@ export async function setupAuthForms(page: string) {
     });
   }
   if (page === 'login') await setupLogin(form);
-  else await setupRegister(form, page);
+  else await setupRegister(form);
 }
 
 /** Password strength, forgot password, social sign-in placeholders. Runs in the controls phase. */
 export function setupAuthPage() {
-  const pw=document.querySelector<HTMLInputElement>('#password');pw?.addEventListener('input',()=>{const strength=document.getElementById('strength-text');if(strength)strength.textContent=pw.value.length<8?'Cần ít nhất 8 ký tự':pw.value.length<12?'Khá':'Tốt';});
+  const pw = document.querySelector<HTMLInputElement>('#password');
+  const strength = document.getElementById('strength-text');
+  const strengthRow = strength?.closest<HTMLElement>('.accounts-pw-strength');
+  const updateStrength = () => {
+    if (!pw || !strength) return;
+    if (!pw.value) {
+      if (strengthRow) strengthRow.style.display = 'none';
+      strength.textContent = '';
+      return;
+    }
+    if (strengthRow) strengthRow.style.display = 'flex';
+    strength.textContent = pw.value.length < 8 ? 'Cần ít nhất 8 ký tự' : pw.value.length < 12 ? 'Khá' : 'Tốt';
+  };
+  if (pw && strength) {
+    updateStrength();
+    pw.addEventListener('input', updateStrength);
+  }
+  // Password visibility: one handler in the module (it preempts the design script's own toggle) that flips the
+  // icon and keeps the accessible name in sync: "Hiện mật khẩu" when hidden, "Ẩn mật khẩu" when shown.
+  document.querySelectorAll<HTMLButtonElement>('#toggle-password, #toggle-pw').forEach(toggle => {
+    if (!pw) return;
+    const icon = toggle.id === 'toggle-password' ? toggle.querySelector('.material-symbols-outlined') : toggle;
+    const paintLabel = () => toggle.setAttribute('aria-label', pw.type === 'password' ? 'Hiện mật khẩu' : 'Ẩn mật khẩu');
+    paintLabel();
+    bind(toggle, () => {
+      const reveal = pw.type === 'password';
+      pw.type = reveal ? 'text' : 'password';
+      if (icon) icon.textContent = reveal ? 'visibility_off' : 'visibility';
+      paintLabel();
+    });
+  });
   document.querySelectorAll<HTMLAnchorElement>('a').forEach(a=>{
     if(!/quên mật khẩu/i.test(label(a)))return;
     bind(a,()=>dialog('Lấy lại mật khẩu',field('email','Email đăng ký','','email')+'<p class="app-muted">Chúng tôi sẽ gửi đường dẫn đặt lại mật khẩu đến email này.</p>','Gửi email',async form=>{
       try { await sendPasswordReset(value(form,'email')); toast('Đã gửi email đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.'); }
       catch (error) { showError(error); }
     }));
-  });
-  document.querySelectorAll<HTMLButtonElement>('button').forEach(b=>{
-    if(b.dataset.appControl||b.closest('dialog')||b.matches('.role-btn')||(b.type==='submit'&&b.form))return;
-    const text=label(b);
-    if(!/Google|GitHub Dev|SSO|Email trường/.test(text))return;
-    b.setAttribute('aria-label',controlLabel(b));
-    const provider=/GitHub/.test(text)?'GitHub':/Google/.test(text)?'Google':'SSO trường';
-    bind(b,()=>dialog(`Đăng nhập bằng ${provider}`,`<p>Đăng nhập bằng ${provider} sẽ sớm được hỗ trợ.</p><p class="app-muted">Hiện tại vui lòng đăng nhập bằng email và mật khẩu.</p>`,'Đã hiểu'));
   });
 }
 

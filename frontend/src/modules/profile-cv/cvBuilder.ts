@@ -12,7 +12,10 @@ import { publicUrl } from '../../core/supabase';
 import { el } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import type { CvContent } from '../../core/models';
-import { cvFileUrl, deleteCv, getMyProfile, myCvs, saveCv, setCvFlags, uploadAvatar, uploadCvFile, type CvRow } from './api';
+import {
+  cvFileUrl, deleteCv, generateCvFields, generateCvSummary, getMyProfile, myCvs, saveCv,
+  setCvFlags, uploadAvatar, uploadCvFile, type CvRow,
+} from './api';
 
 type Extra = { id: string; kind: string; title: string; detail: string };
 const colors: Record<string, string> = { 'Modern Blue': '#3f5baa', Teal: '#087f76', 'Navy Emerald': '#193a51', Charcoal: '#30343b' };
@@ -49,6 +52,7 @@ export async function setupCvBuilder() {
   const DEFAULT_AVATAR = initialsAvatar(stored.personal?.name || me?.profile.full_name || 'CV');
   let avatar = stored.avatar || publicUrl('avatars', me?.profile.avatar_path) || DEFAULT_AVATAR;
   let zoom = 100;
+  const swatches: HTMLButtonElement[] = [];   // accent colour buttons, painted with their real CV colour
   let dirty = false;
 
   // Fill the editor. A CV saved by this builder restores its exact editor state. Otherwise (a new CV, or one
@@ -94,8 +98,7 @@ export async function setupCvBuilder() {
   const textSpan = (re: RegExp) => [...main.querySelectorAll<HTMLElement>('span')].find(sp => re.test(sp.textContent?.trim() || ''));
   textSpan(/^sync\s*Đã đồng bộ tự động/)?.remove();   // the toolbar status shows the real save state
   const meterValue = textSpan(/^Độ hoàn thiện CV:$/)?.nextElementSibling as HTMLElement | null | undefined;
-  const meterBar = main.querySelector<HTMLElement>('div[class*="w-[85%]"]');
-  meterBar?.classList.remove('w-[85%]');
+  const meterBar = main.querySelector<HTMLElement>('.ui-meter__fill');
   const hintRow = textSpan(/Thông tin chuẩn xác/)?.parentElement;
   const [infoHint, projectHint, nextHint] = [...(hintRow?.children ?? [])] as HTMLElement[];
   const doneBadge = textSpan(/^check\s*Hoàn thành$/);
@@ -123,7 +126,7 @@ export async function setupCvBuilder() {
     ];
     const percent = Math.round(100 * checks.filter(c => c[0]).length / checks.length);
     if (meterValue) meterValue.textContent = `${percent}%`;
-    if (meterBar) meterBar.style.width = `${percent}%`;
+    if (meterBar) { meterBar.style.width = `${percent}%`; meterBar.parentElement?.setAttribute('aria-valuenow', String(percent)); }
     setHint(infoHint, personal ? 'Thông tin liên hệ đầy đủ' : 'Thiếu thông tin liên hệ');
     setHint(projectHint, `${projects} dự án`);
     const next = checks.find(c => !c[0]);
@@ -138,6 +141,7 @@ export async function setupCvBuilder() {
     const projectHidden = removed.includes('project');
     if (project) project.hidden = projectHidden;
     sheet.style.setProperty('--cv-accent', color); sheet.dataset.template = theme;
+    swatches.forEach(s => s.setAttribute('aria-pressed', String(colors[s.title] === color)));
     sheet.innerHTML = `<div class="demo-cv-header"><div><h3 id="preview-name">${esc(input('fullname').toUpperCase())}</h3><p id="preview-target">${esc(input('title'))}</p><p><span id="preview-email">${esc(input('email'))}</span> · <span id="preview-phone">${esc(input('phone'))}</span></p><p id="preview-location">${esc(input('location'))}</p><p id="preview-links">${esc([input('github'), input('linkedin')].filter(Boolean).join(' · '))}</p></div><img src="${esc(avatar)}" alt="Ảnh CV" width="64" height="64"></div>
     <section><h4>Mục tiêu nghề nghiệp</h4><p id="preview-summary">${esc(input('summary'))}</p></section>
     <section><h4>Học vấn</h4><strong>${esc(input('school'))}</strong><p>${esc(schoolSection.querySelectorAll('input')[2]?.value || '')}</p><p>${esc(input('major'))}${input('gpa') ? ` · GPA: ${esc(input('gpa'))}` : ''}</p><p>${esc(input('courses'))}</p>${extrasHTML('school')}</section>
@@ -182,12 +186,149 @@ export async function setupCvBuilder() {
   }
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+  async function cvFillChoices(context: Parameters<typeof generateCvFields>[0], prompt: string) {
+    const projectInputs = projectFields();
+    const [projectTitle, projectStack, projectLink, projectDescription] = projectInputs;
+    const targets = {
+      fullname: ['Họ và tên', inputEl('fullname')],
+      title: ['Vị trí ứng tuyển', inputEl('title')],
+      email: ['Email', inputEl('email')],
+      phone: ['Số điện thoại', inputEl('phone')],
+      location: ['Địa điểm', inputEl('location')],
+      github: ['GitHub', inputEl('github')],
+      linkedin: ['LinkedIn', inputEl('linkedin')],
+      summary: ['Mục tiêu nghề nghiệp', summaryInput],
+      school: ['Tên trường', inputEl('school')],
+      major: ['Chuyên ngành', inputEl('major')],
+      period: ['Thời gian học', schoolSection.querySelectorAll('input')[2]],
+      gpa: ['GPA', inputEl('gpa')],
+      courses: ['Môn học liên quan', inputEl('courses')],
+      projectTitle: ['Tên dự án', projectTitle],
+      projectStack: ['Công nghệ dùng trong dự án', projectStack],
+      projectLink: ['Liên kết dự án', projectLink],
+      projectDescription: ['Đóng góp trong dự án', projectDescription],
+    } as const;
+    const hasRemovedProjectData = () => removed.includes('project') && projectInputs.some(field => field.value.trim());
+    const available = Object.entries(targets).filter(([key, [, target]]) =>
+      target && !target.value.trim() && (!key.startsWith('project') || (project && !hasRemovedProjectData())));
+    const hasSkills = () => skillTags().length > 0 || extras.some(extra => extra.kind === 'skill');
+    const addSkills = !hasSkills();
+    const fields = available.map(([key]): string => key);
+    if (addSkills) fields.push('skills');
+    if (!fields.length) throw new Error('Các ô có thể điền bằng AI đã có nội dung.');
+
+    const suggestions = await generateCvFields(context, prompt, fields);
+    const hasProjectTitle = !!projectTitle?.value.trim() ||
+      (fields.includes('projectTitle') && typeof suggestions.projectTitle === 'string' && !!suggestions.projectTitle.trim());
+    const choices: { key: string; title: string; text: string; apply: () => boolean }[] = [];
+    for (const [key, [title, target]] of available) {
+      const suggestion = suggestions[key];
+      if (!target || typeof suggestion !== 'string' || !suggestion.trim() ||
+          (target.maxLength > 0 && suggestion.length > target.maxLength) ||
+          (key.startsWith('project') && !hasProjectTitle)) continue;
+      choices.push({ key, title, text: suggestion, apply() {
+        if (target.value.trim()) return false;
+        if (key.startsWith('project') && (hasRemovedProjectData() || (key !== 'projectTitle' && !projectTitle?.value.trim()))) return false;
+        target.value = suggestion;
+        if (key === 'projectTitle') removed = removed.filter(section => section !== 'project');
+        return true;
+      } });
+    }
+    if (addSkills && Array.isArray(suggestions.skills)) {
+      const names = suggestions.skills.filter((skill): skill is string => typeof skill === 'string' && !!skill.trim());
+      if (names.length) choices.push({ key: 'skills', title: 'Kỹ năng', text: names.join(', '), apply() {
+        if (hasSkills()) return false;
+        extras.push(...names.map(title => ({ id: crypto.randomUUID(), kind: 'skill', title, detail: '' })));
+        return true;
+      } });
+    }
+    return choices;
+  }
+
+  function openCvSuggestion() {
+    if (!summaryInput) return;
+    const target = summaryInput;
+    const cv = collect();
+    const context = {
+      title: input('title').trim().slice(0, 500),
+      major: input('major').trim().slice(0, 500),
+      school: input('school').trim().slice(0, 500),
+      skills: cv.skills.join(', ').trim().slice(0, 500),
+      projects: cv.projects.map(project => project.title.trim()).filter(Boolean).join(', ').slice(0, 500),
+    };
+    let applySuggestion: (() => void) | undefined;
+    dialog('Gợi ý viết bằng AI', `
+      <label for="cvb-ai-prompt">Yêu cầu cho AI</label>
+      <textarea id="cvb-ai-prompt" name="prompt" maxlength="3000"
+        placeholder="Mình ứng tuyển Frontend Intern, học Công nghệ thông tin và đã làm ứng dụng quản lý chi tiêu bằng React."></textarea>
+      <p>Nhập thông tin của bạn để điền các mục còn trống. Để trống yêu cầu nếu chỉ muốn gợi ý phần tóm tắt.</p>
+      <p class="app-muted">Yêu cầu bạn nhập cùng vị trí ứng tuyển, ngành học, trường, kỹ năng và tên dự án sẽ được gửi tới Google Gemini.</p>
+    `, 'Tạo gợi ý', async form => {
+        if (applySuggestion) {
+          applySuggestion();
+          changed();
+          toast('Đã áp dụng gợi ý. Bạn có thể chỉnh sửa trước khi lưu CV.');
+          return;
+        }
+        const promptField = form.querySelector<HTMLTextAreaElement>('[name=prompt]')!;
+        const prompt = promptField.value.trim();
+        if (!prompt && !Object.values(context).some(Boolean)) {
+          throw new Error('Nhập yêu cầu hoặc bổ sung vị trí, học vấn, kỹ năng hay dự án để tạo gợi ý.');
+        }
+        const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+        const content = form.querySelector<HTMLElement>('.app-dialog-content')!;
+        promptField.disabled = true;
+        submit.textContent = 'Đang tạo gợi ý…';
+        try {
+          if (prompt) {
+            const choices = await cvFillChoices(context, prompt);
+            if (!form.closest('dialog')?.open) return false;
+            if (!choices.length) throw new Error('Chưa có gợi ý cho các mục trống. Hãy bổ sung thông tin cụ thể trong yêu cầu.');
+            const rows = choices.map(choice => {
+              const checkbox = el('input', { type: 'checkbox', checked: true });
+              const row = el('label', { className: 'app-setting-row' },
+                el('span', {}, el('strong', {}, choice.title), el('small', { className: 'demo-prewrap' }, choice.text)),
+                checkbox);
+              return { ...choice, checkbox, row };
+            });
+            content.replaceChildren(el('p', {}, 'Chọn các mục bạn muốn điền vào CV.'), ...rows.map(row => row.row));
+            rows[0].checkbox.focus();
+            applySuggestion = () => {
+              const selected = rows.filter(row => row.checkbox.checked);
+              const addsProjectDetails = selected.some(row => row.key.startsWith('project') && row.key !== 'projectTitle');
+              if (addsProjectDetails && rows.some(row => row.key === 'projectTitle' && !row.checkbox.checked)) {
+                throw new Error('Chọn tên dự án để điền các thông tin còn lại của dự án.');
+              }
+              let applied = false;
+              for (const row of selected) {
+                if (row.apply()) applied = true;
+              }
+              if (!applied) throw new Error('Chọn ít nhất một gợi ý cho mục còn trống.');
+              renderExtras();
+            };
+          } else {
+            const suggestion = await generateCvSummary(context);
+            if (!form.closest('dialog')?.open) return false;
+            content.replaceChildren(
+              el('p', {}, suggestion),
+              el('p', {}, 'Kiểm tra nội dung trước khi dùng đoạn này để thay phần tóm tắt hiện tại.'),
+            );
+            applySuggestion = () => { target.value = suggestion; };
+          }
+          return false;
+        } finally {
+          promptField.disabled = false;
+          submit.textContent = applySuggestion ? 'Áp dụng gợi ý' : 'Tạo gợi ý';
+        }
+      }, { keepOpen: true });
+  }
+
   // --- Existing editor controls ------------------------------------------------------------------
   function renderExtras() {
     document.querySelectorAll('.demo-cv-extra-editor').forEach(e => e.remove());
     const places: Record<string, HTMLElement | undefined> = { school: schoolSection, project: projectSection, skill: skillsSection, award: awardSection };
     extras.forEach(x => {
-      const row = el('div', { className: 'demo-card demo-cv-extra-editor' }, el('strong', {}, x.title), x.detail ? el('p', {}, x.detail) : null);
+      const row = el('div', { className: `demo-card demo-cv-extra-editor cvb-extra cvb-extra--${x.kind}` }, el('strong', {}, x.title), x.detail ? el('p', {}, x.detail) : null);
       row.append(button('Sửa', () => edit(x.kind, x)), button('Xóa', () => { extras = extras.filter(e => e.id !== x.id); renderExtras(); changed(); }));
       places[x.kind]?.append(row);
     });
@@ -219,7 +360,12 @@ export async function setupCvBuilder() {
       if (value === theme) pick(b);
       bind(b, () => { theme = value; pick(b); changed(); });
     }
-    else if (colors[b.title]) bind(b, () => { color = colors[b.title]; changed(); });
+    else if (colors[b.title]) {
+      // The design's bg-primary/bg-tertiary… classes are remapped to app tokens, so paint the CV colour itself.
+      b.className = 'cv-swatch'; b.style.backgroundColor = colors[b.title]; b.setAttribute('aria-label', `Màu ${b.title}`);
+      swatches.push(b);
+      bind(b, () => { color = colors[b.title]; changed(); });
+    }
     else if (icon === 'zoom_in' || icon === 'zoom_out') bind(b, () => { zoom = Math.max(70, Math.min(130, zoom + (icon === 'zoom_in' ? 10 : -10))); sheet.style.fontSize = 14 * zoom / 100 + 'px'; const t = b.parentElement?.querySelector('span:not(.material-symbols-outlined)'); if (t) t.textContent = zoom + '%'; });
     else if (icon === 'close') {
       const key = 'tag-' + index;
@@ -239,7 +385,7 @@ export async function setupCvBuilder() {
       try { avatar = publicUrl('avatars', await uploadAvatar(file)); (document.getElementById('cv-avatar-preview') as HTMLImageElement).src = avatar; changed(); toast('Đã cập nhật ảnh (dùng cho hồ sơ và CV).'); }
       catch (error) { showError(error); }
     }));
-    else if (b.id === 'ai-summary-btn') bind(b, () => { (inputEl('summary') as HTMLTextAreaElement).value = `Tôi là ${input('fullname')}, theo học ${input('major')} tại ${input('school')}. Mong muốn ứng tuyển ${input('title')}, vận dụng kiến thức qua dự án thực tế, học hỏi từ mentor và đóng góp vào sản phẩm của đội ngũ.`; changed(); toast('Đã áp dụng gợi ý mẫu để bạn chỉnh sửa.'); });
+    else if (b.id === 'ai-summary-btn') bind(b, openCvSuggestion);
     else if (/Lưu &/.test(text)) bind(b, () => void save());
     else if (/Tải PDF/.test(text)) bind(b, () => window.print());
     else if (/Xuất liên kết/.test(text)) bind(b, () => void shareLink());
@@ -251,19 +397,20 @@ export async function setupCvBuilder() {
   picker.append(...cvs.map(c => new Option(`${c.title}${c.is_default ? ' (mặc định)' : ''}`, c.id)), new Option('+ Tạo CV mới', 'new'));
   picker.value = current?.id ?? 'new';
   const titleInput = el('input', { 'aria-label': 'Tên CV', value: current?.title ?? (cvs.length ? `CV ${cvs.length + 1}` : 'CV của tôi'), maxLength: 120, 'data-cv-toolbar': 'true' } as never) as HTMLInputElement;
-  const status = el('span', { className: 'ei-muted', role: 'status' });
-  const defaultBtn = el('button', { type: 'button', className: 'ei-button' }, 'Đặt làm mặc định');
+  const status = el('span', { className: 'ei-muted cvb-status', role: 'status' });
+  const defaultBtn = el('button', { type: 'button', className: 'ui-btn ui-btn--neutral ui-btn--sm' }, 'Đặt làm mặc định');
   const publicBox = el('input', { type: 'checkbox', 'data-cv-toolbar': 'true' } as never) as HTMLInputElement;
-  const publicLabel = el('label', { className: 'ei-button' }, publicBox, ' Công khai');
-  const copyBtn = el('button', { type: 'button', className: 'ei-button' }, 'Sao chép liên kết');
+  const publicLabel = el('label', { className: 'ui-btn ui-btn--neutral ui-btn--sm' }, publicBox, ' Công khai');
+  const copyBtn = el('button', { type: 'button', className: 'ui-btn ui-btn--neutral ui-btn--sm' }, 'Sao chép liên kết');
   const fileInput = el('input', { type: 'file', accept: 'application/pdf', hidden: true, 'data-cv-toolbar': 'true' } as never) as HTMLInputElement;
-  const fileLabel = el('label', { className: 'ei-button' }, fileInput, 'Tải PDF lên');
-  const fileLink = el('button', { type: 'button', className: 'ei-button' }, 'Mở PDF đã tải');
-  const deleteBtn = el('button', { type: 'button', className: 'ei-button ei-button-danger' }, 'Xóa CV');
-  const toolbar = el('div', { className: 'ei-card cv-toolbar', 'data-cv-toolbar-box': 'true', 'aria-label': 'Quản lý CV' } as never,
-    el('div', { className: 'ei-actions' }, picker, titleInput, status),
-    el('div', { className: 'ei-actions' }, defaultBtn, publicLabel, copyBtn, fileLabel, fileLink, deleteBtn));
-  main.prepend(toolbar);
+  const fileLabel = el('label', { className: 'ui-btn ui-btn--neutral ui-btn--sm' }, fileInput, 'Tải PDF lên');
+  const fileLink = el('button', { type: 'button', className: 'ui-btn ui-btn--neutral ui-btn--sm' }, 'Mở PDF đã tải');
+  const deleteBtn = el('button', { type: 'button', className: 'ui-btn ui-btn--danger ui-btn--sm' }, 'Xóa CV');
+  const toolbar = el('div', { className: 'ui-card cv-toolbar', 'data-cv-toolbar-box': 'true', 'aria-label': 'Quản lý CV' } as never,
+    el('div', { className: 'cvb-row' }, picker, titleInput, defaultBtn, publicLabel, copyBtn, fileLabel, fileLink, deleteBtn, status));
+  // Inside the page container, right under the title row (not above the workflow trail)
+  const headerBand = main.querySelector('section.sticky');
+  if (headerBand) headerBand.after(toolbar); else main.prepend(toolbar);
 
   function renderToolbar() {
     const exists = !!current;

@@ -1,3 +1,5 @@
+import { pagedList, renderPager, pagerAfter } from '../../core/ui/pager';
+import { TABLE_SIZE } from '../../core/pagination';
 // Candidate board (Phase 7): real ATS pipeline, Kanban columns from pipeline_stages,
 // applicant drawer with CV preview, screening answers, status history, interview scheduling,
 // scorecards, offers, talent search, and CSV export.
@@ -9,19 +11,32 @@ import { showError } from '../../core/errors';
 import {
   applicationStatusLabel, formatDate, formatDateTime, formatVnd, localDateTimeInput, relativeTime, rsvpStatusLabel
 } from '../../core/format';
-import { el, stateBlock } from '../../core/render';
+import { el, setText, stateBlock } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { publicUrl } from '../../core/supabase';
+import { read, write } from '../../core/storage';
+import { createCandidateTable, isClosed } from './candidateTable';
 import type { CvContent } from '../../core/models';
+import type { Json } from '../../core/database.types';
 import {
-  companyJobs, createPipelineStage, cvSignedUrl, getApplicationDetail, getJobApplications,
-  getPipelineStages, markApplicationViewed, moveApplicationStage, myCompany,
+  companyJobs, dashboardJobById, createPipelineStage, cvSignedUrl, getApplicationDetail, getJobApplications,
+  getPipelineStages, markApplicationViewed, moveApplicationStage, myCompany, myEvaluation,
   rateIntern, saveEvaluation, scheduleInterview, searchCandidates, sendOffer,
   startConversation, updateApplicationStatus, updateInterview, updatePipelineStage,
   uploadOfferLetter, withdrawOffer, type ApplicationDetail, type DashboardJob,
   type JobApplication, type MyCompany, type PipelineStage, sendTextMessage } from './api';
 
 const DEFAULT_STAGES = ['Hồ sơ mới nộp', 'Sàng lọc & Test', 'Phỏng vấn', 'Đã gửi thư mời', 'Đã nhận việc'];
+const RUBRIC_CRITERIA = [
+  ['technical', 'tech', 'Kỹ thuật', 'Kỹ năng Kỹ thuật & Code'],
+  ['culture', 'culture', 'Văn hóa', 'Thái độ & Văn hóa Đội ngũ'],
+  ['communication', 'comm', 'Giao tiếp', 'Tiếng Anh & Giao tiếp'],
+] as const;
+
+function rubricScore(criteria: Json | undefined, key: string) {
+  const score = criteria && typeof criteria === 'object' && !Array.isArray(criteria) ? criteria[key] : null;
+  return typeof score === 'number' && score >= 0 && score <= 10 ? score : null;
+}
 
 export async function setupCandidates() {
   // The design's sample KPIs (86 / 32 / 8 / 3) and "Cập nhật 15 phút trước bởi Mai Phương" must never show
@@ -35,8 +50,15 @@ export async function setupCandidates() {
     return;
   }
   const activeCompany = company;
+  // The design's sample company line ("TechNova Solutions HR Hub") → this company's name
+  const companyLine = [...document.querySelectorAll<HTMLElement>('main span')].find(sp => /HR Hub$/.test(sp.textContent?.trim() || ''));
+  if (companyLine) companyLine.textContent = company.name;
 
-  const jobs = await companyJobs(company.id).catch(err => { showError(err); return []; });
+  const params = new URLSearchParams(location.search);
+  const requestedJobId = params.get('job');
+  const initial = requestedJobId ? await dashboardJobById(company.id, requestedJobId) : undefined;
+  const firstJob = initial ?? (await companyJobs(company.id, 1, ['active'], '', '', 1)).rows[0];
+  const jobs = firstJob ? [firstJob] : await companyJobs(company.id, 1, [], '', '', 1).then(r => r.rows).catch(err => { showError(err); return []; });
   if (!jobs.length) {
     const main = document.querySelector('main');
     if (main) {
@@ -52,13 +74,13 @@ export async function setupCandidates() {
   }
 
   // Determine active job from query param or first job
-  const params = new URLSearchParams(location.search);
-  const requestedJobId = params.get('job');
-  let currentJob: DashboardJob = jobs.find(j => j.id === requestedJobId) || jobs.find(j => j.status === 'active') || jobs[0];
+  let currentJob: DashboardJob = jobs[0];
 
   const jobBtn = document.getElementById('jobSelectorBtn') as HTMLButtonElement | null;
   const boardEl = document.querySelector('.candidate-board') as HTMLElement | null;
   const drawerEl = document.getElementById('candidateDrawer') as HTMLElement | null;
+  const drawerContent = document.getElementById('candidateDrawerContent');
+  const drawerStatus = document.getElementById('candidateDrawerStatus');
   const filterSelects = [...document.querySelectorAll<HTMLSelectElement>('.candidate-filters select')];
   // The design export pre-selects sample filters (match > 90%, ĐH Bách Khoa, Năm 4…); start from "all" so no applicant is hidden
   filterSelects.forEach(sel => { sel.querySelectorAll('option').forEach(o => o.removeAttribute('selected')); sel.selectedIndex = 0; });
@@ -74,6 +96,194 @@ export async function setupCandidates() {
   let stages: PipelineStage[] = [];
   let applications: JobApplication[] = [];
   let selectedAppId: string | null = null;
+  let drawerRequest = 0;
+
+  // ── Views: table (candidateTable.ts) or kanban. An explicit choice (?view= or the toggle, remembered) wins;
+  // otherwise a job with more than 15 applicants opens as a table, a small pipeline as the kanban.
+  type CandidateView = 'table' | 'board';
+  const VIEW_KEY = 'recruiting:candidates-view';
+  const viewParam = params.get('view');
+  let chosenView: CandidateView | null = viewParam === 'table' || viewParam === 'board' ? viewParam : read<CandidateView | null>(VIEW_KEY, null);
+  const currentView = (): CandidateView => chosenView ?? (applications.length > 15 ? 'table' : 'board');
+  let searchTerm = '';
+
+  const tableHost = el('div', { className: 'cand-table-view' });
+  boardEl?.before(tableHost);
+  const table = createCandidateTable(tableHost, {
+    open: id => void openDrawer(id),
+    move: app => promptMoveStage(app),
+    bulkMove: apps => promptBulkMove(apps),
+    bulkMessage: apps => promptBulkMessage(apps),
+    bulkExport: apps => exportCsv(apps, 'da-chon'),
+    bulkReject: apps => promptBulkReject(apps),
+  });
+  const search = el('input', { type: 'search', placeholder: 'Tìm theo tên, email, trường, kỹ năng', 'aria-label': 'Tìm ứng viên' });
+  let searchTimer = 0;
+  search.addEventListener('input', () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => { searchTerm = search.value.trim().toLocaleLowerCase('vi'); render(); }, 150);
+  });
+  const viewButton = (view: CandidateView, icon: string, text: string) => {
+    const button = el('button', { type: 'button', className: 'ui-pill cand-view-btn', 'data-cand-view': view },
+      el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, icon), text);
+    button.addEventListener('click', () => { chosenView = view; write(VIEW_KEY, view); render(); });
+    return button;
+  };
+  const viewToggle = el('div', { className: 'cand-view-toggle', role: 'group', 'aria-label': 'Kiểu hiển thị' },
+    viewButton('table', 'table_rows', 'Bảng'), viewButton('board', 'view_kanban', 'Kanban'));
+  boardEl?.parentElement?.before(el('div', { className: 'cand-viewbar' },
+    el('label', { className: 'cand-search' }, el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, 'search'), search),
+    viewToggle));
+
+  /** Draws the active view (and the KPI strip) from the loaded applications, filters and search. */
+  function render() {
+    const view = currentView();
+    document.body.dataset.candView = view;
+    viewToggle.querySelectorAll<HTMLElement>('[data-cand-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.candView === view)));
+    if (view === 'table') { renderKpiMetrics(); table.update(stages, getFilteredApplications()); }
+    else { tableHost.replaceChildren(); renderBoard(); }
+  }
+
+  function promptBulkMove(apps: JobApplication[]) {
+    if (!apps.length) return;
+    dialog(`Chuyển vòng — ${apps.length} ứng viên`, `
+      <label>Vòng tuyển dụng mục tiêu
+        <select name="stage_id">
+          ${stages.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}
+        </select>
+      </label>
+    `, 'Chuyển vòng', async form => {
+      const target = value(form, 'stage_id');
+      if (!target) return;
+      let failed = 0;
+      for (const app of apps) {
+        if (app.stage_id === target) continue;
+        try { await moveApplicationStage(app.id, target); } catch { failed += 1; }
+      }
+      table.clearSelection();
+      await load();
+      if (failed) throw new Error(`Đã chuyển ${apps.length - failed}/${apps.length} ứng viên. ${failed} hồ sơ không chuyển được (có thể đã rút đơn hoặc bị từ chối).`);
+      toast(`Đã chuyển ${apps.length} ứng viên.`);
+    }, { keepOpen: true });
+  }
+
+  /** Common rejection reasons (the reason is saved on the application and shown to the student). */
+  const REJECT_TEMPLATES = [
+    'Hồ sơ chưa phù hợp với yêu cầu của vị trí ở thời điểm này.',
+    'Vị trí đã tuyển đủ người. Cảm ơn bạn đã quan tâm và ứng tuyển.',
+    'Kết quả phỏng vấn chưa đạt yêu cầu của vòng này.',
+    'Lịch thực tập của bạn chưa khớp với thời gian doanh nghiệp cần.',
+  ];
+
+  function promptBulkReject(apps: JobApplication[]) {
+    const open = apps.filter(app => !isClosed(app));
+    if (!open.length) { toast('Các hồ sơ đã chọn đều đã bị loại hoặc rút đơn.'); return; }
+    const dlg = dialog(`Từ chối ${open.length} hồ sơ`, `
+      <p>Ứng viên sẽ nhận thông báo kèm lý do bên dưới. Lịch phỏng vấn đang chờ và offer chưa phản hồi của các hồ sơ này sẽ bị hủy.</p>
+      <label>Lý do mẫu
+        <select name="template">
+          ${REJECT_TEMPLATES.map(t => `<option>${esc(t)}</option>`).join('')}
+        </select>
+      </label>
+      <label>Lý do gửi ứng viên
+        <textarea name="reason" required rows="3">${esc(REJECT_TEMPLATES[0])}</textarea>
+      </label>
+      ${open.length < apps.length ? `<p class="app-muted">${apps.length - open.length} hồ sơ đã bị loại hoặc rút đơn trước đó sẽ được bỏ qua.</p>` : ''}
+    `, 'Từ chối hồ sơ', async form => {
+      const reason = value(form, 'reason').trim();
+      if (!reason) throw new Error('Vui lòng nhập lý do từ chối.');
+      let failed = 0;
+      for (const app of open) {
+        try { await updateApplicationStatus(app.id, 'rejected', reason); } catch { failed += 1; }
+      }
+      table.clearSelection();
+      await load();
+      if (failed) throw new Error(`Đã từ chối ${open.length - failed}/${open.length} hồ sơ. ${failed} hồ sơ không cập nhật được.`);
+      toast(`Đã từ chối ${open.length} hồ sơ.`);
+    }, { keepOpen: true });
+    dlg.querySelector('[type=submit]')?.classList.add('app-danger');
+    // The template picker fills the textarea, which stays editable
+    const picker = dlg.querySelector<HTMLSelectElement>('select[name=template]');
+    const text = dlg.querySelector<HTMLTextAreaElement>('textarea[name=reason]');
+    picker?.addEventListener('change', () => { if (text) text.value = picker.value; });
+  }
+
+  /** One in-app message per candidate (their conversation with this company); {ten} becomes the candidate's name. */
+  function promptBulkMessage(apps: JobApplication[]) {
+    const students = [...new Map(apps.filter(a => a.student_id).map(a => [a.student_id, a])).values()];
+    if (!students.length) { toast('Chưa chọn ứng viên nào.'); return; }
+    dialog(`Nhắn tin tới ${students.length} ứng viên`, `
+      <p>Mỗi ứng viên nhận một tin nhắn riêng trong mục Tin nhắn của Internships.io (không ai thấy danh sách người nhận khác).</p>
+      <label>Nội dung
+        <textarea name="body" required rows="5" placeholder="Chào {ten}, cảm ơn bạn đã ứng tuyển vị trí ${esc(currentJob.title)}..."></textarea>
+      </label>
+      <p class="app-muted">Viết <strong>{ten}</strong> để chèn tên từng ứng viên.</p>
+    `, 'Gửi tin nhắn', async form => {
+      const body = value(form, 'body').trim();
+      if (!body) throw new Error('Vui lòng nhập nội dung tin nhắn.');
+      let failed = 0;
+      for (const app of students) {
+        try {
+          const conversation = await startConversation(app.student_id, activeCompany.id);
+          await sendTextMessage(conversation, body.replaceAll('{ten}', app.student?.full_name || 'bạn'));
+        } catch { failed += 1; }
+      }
+      table.clearSelection();
+      if (failed) throw new Error(`Đã gửi ${students.length - failed}/${students.length} tin nhắn. ${failed} tin không gửi được.`);
+      toast(`Đã gửi tin nhắn tới ${students.length} ứng viên.`);
+    }, { keepOpen: true });
+  }
+
+  function exportCsv(list: JobApplication[], suffix = '') {
+    csv(`ung-vien-${currentJob.title.replace(/\s+/g, '-').toLowerCase()}${suffix ? `-${suffix}` : ''}-${new Date().toISOString().slice(0, 10)}.csv`, [
+      ['Họ và tên', 'Email', 'Vị trí', 'Trường Đại học', 'GPA', 'Vòng tuyển dụng', 'Trạng thái', 'Điểm đánh giá', 'Ngày nộp'],
+      ...list.map(a => [
+        a.student?.full_name || '',
+        a.student?.email || '',
+        currentJob.title,
+        a.student?.student_profile?.university?.name || '',
+        a.student?.student_profile?.gpa != null ? String(a.student.student_profile.gpa) : '',
+        stages.find(s => s.id === a.stage_id)?.name || stages[0]?.name || '',
+        applicationStatusLabel[a.status] || a.status,
+        a.score != null ? String(a.score) : '',
+        formatDate(a.applied_at),
+      ]),
+    ]);
+  }
+
+  // ── Drawer: Trước / Sau through the list the recruiter is looking at (table order or kanban columns), J / K keys
+  const navButton = (icon: string, text: string) => el('button', { type: 'button', className: 'cand-nav-btn', 'aria-label': text, title: text },
+    el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, icon));
+  const navPrev = navButton('chevron_left', 'Ứng viên trước (K)');
+  const navNext = navButton('chevron_right', 'Ứng viên tiếp theo (J)');
+  const navPos = el('span', { className: 'cand-nav-pos' });
+  document.getElementById('closeDrawerBtn')?.before(el('div', { className: 'cand-drawer-nav' }, navPrev, navPos, navNext));
+  const navOrder = () => currentView() === 'table'
+    ? table.order()
+    : (() => { const list = getFilteredApplications(); return stages.flatMap((st, i) => list.filter(a => a.stage_id === st.id || (!a.stage_id && i === 0)).map(a => a.id)); })();
+  function updateNav() {
+    const order = navOrder();
+    const index = selectedAppId ? order.indexOf(selectedAppId) : -1;
+    navPos.textContent = index >= 0 ? `${index + 1}/${order.length}` : '';
+    navPrev.disabled = index <= 0;
+    navNext.disabled = index < 0 || index >= order.length - 1;
+    if (currentView() === 'table' && selectedAppId) table.reveal(selectedAppId);
+  }
+  function stepDrawer(delta: number) {
+    const order = navOrder();
+    const nextId = order[order.indexOf(selectedAppId ?? '') + delta];
+    if (nextId) void openDrawer(nextId);
+  }
+  bind(navPrev, () => stepDrawer(-1));
+  bind(navNext, () => stepDrawer(1));
+  document.addEventListener('keydown', event => {
+    if (!drawerEl || drawerEl.classList.contains('hidden') || document.querySelector('dialog[open]')) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('input:not([type=checkbox]), textarea, select, [contenteditable="true"]') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'j' || event.key === 'J') { event.preventDefault(); stepDrawer(1); }
+    else if (event.key === 'k' || event.key === 'K') { event.preventDefault(); stepDrawer(-1); }
+    else if (event.key === 'Escape') { drawerEl.classList.add('hidden'); selectedAppId = null; }
+  });
 
   function renderJobSelector() {
     if (!jobBtn) return;
@@ -85,16 +295,17 @@ export async function setupCandidates() {
       jobBtn.textContent = currentJob.title;
     }
     bind(jobBtn, () => {
-      dialog('Chọn vị trí tuyển dụng', `
+      let choices = [currentJob];
+      const modal = dialog('Chọn vị trí tuyển dụng', `
         <label>Vị trí tuyển dụng
           <select name="job_id">
-            ${jobs.map(j => `<option value="${j.id}" ${j.id === currentJob.id ? 'selected' : ''}>${esc(j.title)} (${j.application_count} hồ sơ)</option>`).join('')}
+            ${choices.map(j => `<option value="${j.id}" ${j.id === currentJob.id ? 'selected' : ''}>${esc(j.title)} (${j.application_count} hồ sơ)</option>`).join('')}
           </select>
         </label>
       `, 'Xem ứng viên', form => {
         const picked = value(form, 'job_id');
         if (picked && picked !== currentJob.id) {
-          const target = jobs.find(j => j.id === picked);
+          const target = choices.find(j => j.id === picked);
           if (target) {
             currentJob = target;
             const u = new URL(location.href);
@@ -105,6 +316,11 @@ export async function setupCandidates() {
           }
         }
       });
+      const select = modal.querySelector('select')!;
+      void pagedList(select.parentElement!, 'vị trí', page => companyJobs(activeCompany.id, page), ({ rows }) => {
+        choices = rows;
+        select.replaceChildren(...rows.map(j => new Option(`${j.title} (${j.application_count} hồ sơ)`, j.id, false, j.id === currentJob.id)));
+      }, error => showError(error))();
     });
   }
 
@@ -124,8 +340,15 @@ export async function setupCandidates() {
     if (!cards.length) return;
     const total = applications.length;
     const potential = applications.filter(a => (a.match_score ?? 0) >= 80).length;
-    const interviewing = applications.filter(a => a.status === 'interviewing').length;
-    const offered = applications.filter(a => a.status === 'offered').length;
+    // Count by kanban column name ("Phỏng vấn", "Offer"/"Đã gửi thư mời"); fallback to status if no matching column
+    const interviewStage = stages.find(s => /Phỏng vấn/.test(s.name));
+    const offerStage = stages.find(s => /Offer|Đã gửi thư mời/.test(s.name));
+    const interviewing = interviewStage
+      ? applications.filter(a => a.stage_id === interviewStage.id).length
+      : applications.filter(a => a.status === 'interviewing').length;
+    const offered = offerStage
+      ? applications.filter(a => a.stage_id === offerStage.id).length
+      : applications.filter(a => a.status === 'offered').length;
 
     const values = [
       { num: String(total), label: `${total} hồ sơ` },
@@ -146,6 +369,13 @@ export async function setupCandidates() {
 
   function getFilteredApplications() {
     return applications.filter(app => {
+      if (searchTerm) {
+        const profile = app.student?.student_profile;
+        const skills = ((app.cv_snapshot as unknown as Partial<CvContent> | null)?.skills ?? []).join(' ');
+        const haystack = [app.student?.full_name, app.student?.email, profile?.university?.name, profile?.university?.short_name, profile?.major, skills]
+          .filter(Boolean).join(' ').toLocaleLowerCase('vi');
+        if (!haystack.includes(searchTerm)) return false;
+      }
       // 0: AI Match Score
       const matchIdx = filterSelects[0]?.selectedIndex ?? 0;
       const score = app.match_score ?? 0;
@@ -219,7 +449,10 @@ export async function setupCandidates() {
     // Match score chip
     const matchEl = c.querySelector('.font-label-sm.font-bold, .font-label-sm.font-medium, [class*="Match"]') as HTMLElement | null;
     if (matchEl) {
-      matchEl.textContent = app.match_score != null ? `${app.match_score}% Match` : 'Chưa có % phù hợp';
+      matchEl.textContent = app.match_score != null ? `${app.match_score}% phù hợp` : 'Chưa có % phù hợp';
+      matchEl.classList.toggle('cand-nomatch', app.match_score == null);
+      matchEl.classList.toggle('cand-match', app.match_score != null);
+      matchEl.classList.toggle('is-high', (app.match_score ?? 0) >= 85);
     }
 
     // Skills (from the CV submitted with the application) instead of the design's sample chips
@@ -306,8 +539,20 @@ export async function setupCandidates() {
       c.append(scoreBtn);
     }
 
+    // One compact action row: small tertiary buttons, "Chuyển vòng" is the only outlined one
+    const actionButtons = [...c.querySelectorAll<HTMLButtonElement>('button')].filter(b => /Xem CV|Chuyển vòng|Đánh giá|Chat 1-1/.test(label(b)));
+    if (actionButtons.length) {
+      const row = el('div', { className: 'cand-actions' });
+      actionButtons.forEach(b => { b.classList.toggle('cand-secondary', /Chuyển vòng/.test(label(b))); row.append(b); });
+      c.append(row);
+    }
+
     return c;
   }
+
+  /** Kanban columns show this many cards until "Xem thêm"; long lists belong in the table view. */
+  const KANBAN_LIMIT = 10;
+  const expandedStages = new Set<string>();
 
   function renderBoard() {
     if (!boardEl || !colTemplate) return;
@@ -329,7 +574,13 @@ export async function setupCandidates() {
       children.slice(1).forEach(child => child.remove());
 
       if (stageApps.length) {
-        col.append(...stageApps.map(cardElement));
+        const limit = expandedStages.has(stage.id) ? stageApps.length : KANBAN_LIMIT;
+        col.append(...stageApps.slice(0, limit).map(cardElement));
+        if (stageApps.length > limit) {
+          const more = el('button', { type: 'button', className: 'cand-more-btn' }, `Xem thêm ${stageApps.length - limit} ứng viên`);
+          more.addEventListener('click', () => { expandedStages.add(stage.id); renderBoard(); });
+          col.append(more);
+        }
       } else {
         col.append(el('div', {
           className: 'p-md rounded-xl bg-surface-container-lowest/40 border-dashed border border-outline-variant/40 flex flex-col items-center justify-center text-center gap-xs py-lg'
@@ -369,50 +620,51 @@ export async function setupCandidates() {
     });
   }
 
-  function promptEvaluation(app: JobApplication) {
+  async function promptEvaluation(app: JobApplication) {
     const studentName = app.student?.full_name || 'Ứng viên';
+    let evaluation;
+    try {
+      evaluation = await myEvaluation(app.id);
+    } catch (err) {
+      showError(err);
+      return;
+    }
     dialog(`Đánh giá ứng viên — ${studentName}`, `
-      ${field('score', 'Điểm tổng kết (0–100)', String(app.score ?? 85), 'number')}
+      <label>Điểm tổng kết (0–100)
+        <input type="number" name="score" min="0" max="100" value="${evaluation?.score ?? ''}" required>
+      </label>
       <div class="grid grid-cols-3 gap-sm" style="margin-top:8px">
-        <label class="font-label-sm">Kỹ thuật (0-10)
-          <input type="number" name="tech" min="0" max="10" step="0.5" value="8.5" class="w-full bg-surface-container-low p-xs rounded">
-        </label>
-        <label class="font-label-sm">Văn hóa (0-10)
-          <input type="number" name="culture" min="0" max="10" step="0.5" value="9" class="w-full bg-surface-container-low p-xs rounded">
-        </label>
-        <label class="font-label-sm">Giao tiếp (0-10)
-          <input type="number" name="comm" min="0" max="10" step="0.5" value="8" class="w-full bg-surface-container-low p-xs rounded">
-        </label>
+        ${RUBRIC_CRITERIA.map(([key, name, title]) => `<label class="font-label-sm">${title} (0-10)
+          <input type="number" name="${name}" min="0" max="10" step="0.5" value="${rubricScore(evaluation?.criteria, key) ?? ''}" class="w-full bg-surface-container-low p-xs rounded">
+        </label>`).join('')}
       </div>
       <label style="margin-top:8px">Nhận xét chi tiết
-        <textarea name="comment" required placeholder="Ghi chú đánh giá chuyên môn và văn hóa..."></textarea>
+        <textarea name="comment" required placeholder="Ghi chú đánh giá chuyên môn và văn hóa...">${esc(evaluation?.comment ?? '')}</textarea>
       </label>
     `, 'Lưu đánh giá', async form => {
-      const totalScore = Number(value(form, 'score'));
-      if (isNaN(totalScore) || totalScore < 0 || totalScore > 100) {
-        toast('Điểm phải từ 0 đến 100.');
-        return;
-      }
-      const criteria = {
-        technical: Number(value(form, 'tech')) || 0,
-        culture: Number(value(form, 'culture')) || 0,
-        communication: Number(value(form, 'comm')) || 0,
-      };
+      const score = Number(value(form, 'score'));
+      const criteria = Object.fromEntries(RUBRIC_CRITERIA.flatMap(([key, name]) => {
+        const input = value(form, name);
+        return input ? [[key, Number(input)]] : [];
+      }));
       const comment = value(form, 'comment');
-      try {
-        await saveEvaluation(app.id, totalScore, criteria, comment);
-        toast('Đã lưu phiếu đánh giá.');
-        await load();
-      } catch (err) {
-        showError(err);
-      }
-    });
+      await saveEvaluation(app.id, score, criteria, comment);
+      toast('Đã lưu phiếu đánh giá.');
+      await load();
+    }, { keepOpen: true });
   }
 
   async function openDrawer(appId: string) {
-    if (!drawerEl) return;
+    if (!drawerEl || !drawerContent || !drawerStatus) return;
+    const request = ++drawerRequest;
     selectedAppId = appId;
+    drawerContent.classList.add('hidden');
+    drawerStatus.hidden = false;
+    drawerStatus.textContent = 'Đang tải hồ sơ ứng viên...';
     drawerEl.classList.remove('hidden');
+    const opened = applications.find(a => a.id === appId);
+    if (opened && !opened.viewed_at) { opened.viewed_at = new Date().toISOString(); render(); }
+    updateNav();
 
     // BR-25: First view calls mark_application_viewed
     try {
@@ -423,8 +675,13 @@ export async function setupCandidates() {
 
     try {
       const detail = await getApplicationDetail(appId);
+      if (request !== drawerRequest || selectedAppId !== appId) return;
       renderDrawerContent(detail);
+      drawerStatus.hidden = true;
+      drawerContent.classList.remove('hidden');
     } catch (err) {
+      if (request !== drawerRequest || selectedAppId !== appId) return;
+      drawerStatus.textContent = 'Không tải được hồ sơ ứng viên. Vui lòng thử lại.';
       showError(err);
     }
   }
@@ -440,11 +697,11 @@ export async function setupCandidates() {
     // Header info
     const nameEl = drawerEl.querySelector('h3') as HTMLElement | null;
     if (nameEl) nameEl.textContent = name;
-    const avatarImg = drawerEl.querySelector('img') as HTMLImageElement | null;
-    if (avatarImg) {
-      avatarImg.src = publicUrl('avatars', student?.avatar_path) || initialsAvatar(name);
-      avatarImg.alt = name;
-    }
+    drawerEl.querySelector('#candidateDrawerAvatar')?.replaceChildren(el('img', {
+      className: 'w-16 h-16 rounded-xl object-cover shadow-sm',
+      src: publicUrl('avatars', student?.avatar_path) || initialsAvatar(name),
+      alt: name,
+    }));
     const schoolEl = nameEl?.parentElement?.nextElementSibling as HTMLElement | null;
     if (schoolEl) schoolEl.textContent = `${profile?.major || 'Chuyên ngành'} • ${uniName}`;
 
@@ -461,21 +718,23 @@ export async function setupCandidates() {
         linksRow.append(el('a', { href: links.linkedin, target: '_blank', rel: 'noopener', className: 'font-label-sm text-primary hover:underline' }, 'LinkedIn'));
         linksRow.append(document.createTextNode(' • '));
       }
-      linksRow.append(el('span', { className: 'font-label-sm text-tertiary font-semibold' }, profile?.gpa ? `GPA: ${profile.gpa.toFixed(2)}/4.0` : 'Chưa có GPA'));
+      linksRow.append(el('span', { className: 'font-label-sm text-tertiary font-semibold' }, profile?.gpa != null ? `GPA: ${profile.gpa.toFixed(2)}/4.0` : 'Chưa có GPA'));
     }
 
     // Mini CV Preview
-    const cvBox = drawerEl.querySelector('#candidateDrawer > div:nth-child(3)') as HTMLElement | null;
+    const cvBox = drawerEl.querySelector('#candidateDrawerCv');
     if (cvBox) {
       const cvSnapshot = app.cv_snapshot as unknown as CvContent | null;
       const cvFile = app.cv_file_path;
-      const fullScreenBtn = cvBox.querySelector('.cursor-pointer') as HTMLElement | null;
-      if (fullScreenBtn) {
+      const fullScreenBtn = cvBox.querySelector('button');
+      cvBox.classList.toggle('hidden', !cvFile && !cvSnapshot);
+      setText(cvBox, '[data-cv-name]', cvFile ? cvFile.split('/').pop() || 'CV đính kèm.pdf' : 'CV trực tuyến');
+      if (fullScreenBtn && (cvFile || cvSnapshot)) {
         bind(fullScreenBtn, async () => {
           if (cvFile) {
             try {
               const url = await cvSignedUrl(cvFile);
-              if (url) window.open(url, '_blank');
+              if (url) window.open(url, '_blank', 'noopener');
             } catch (err) { showError(err); }
           } else if (cvSnapshot) {
             dialog(`CV — ${name}`, `
@@ -485,25 +744,35 @@ export async function setupCandidates() {
               <h5>Dự án:</h5>
               <ul>${(cvSnapshot.projects || []).map(p => `<li><strong>${esc(p.title)}:</strong> ${esc(p.description)}</li>`).join('')}</ul>
             `, 'Đóng');
-          } else {
-            toast('Không có bản xem trước CV.');
           }
         });
       }
     }
 
     // Rubric / Scorecard section
-    const rubricBox = drawerEl.querySelector('.bg-surface-container-low.p-md.rounded-xl') as HTMLElement | null;
+    const rubricBox = drawerEl.querySelector('#candidateDrawerRubric');
     if (rubricBox) {
       const latestEval = detail.evaluations[0];
-      const rubricSummary = rubricBox.querySelector('.font-label-sm.text-tertiary') as HTMLElement | null;
-      if (rubricSummary) {
-        rubricSummary.textContent = latestEval ? `Tổng kết: ${(latestEval.score / 10).toFixed(1)}/10 (${latestEval.score}đ)` : (app.score ? `${app.score}đ` : 'Chưa đánh giá');
-      }
-      const noteEl = rubricBox.querySelector('.italic') as HTMLElement | null;
-      if (noteEl) {
-        noteEl.textContent = latestEval?.comment ? `"${latestEval.comment}"` : 'Chưa có ghi chú đánh giá từ hội đồng phỏng vấn.';
-      }
+      const score = latestEval?.score ?? app.score;
+      setText(rubricBox, '[data-rubric-summary]', score == null ? 'Chưa đánh giá' : `Tổng kết: ${(score / 10).toFixed(1)}/10 (${score}đ)`);
+      const criteriaRows = RUBRIC_CRITERIA.flatMap(([key, , , title]) => {
+        const value = rubricScore(latestEval?.criteria, key);
+        return value != null
+          ? [el('div', { className: 'flex items-center justify-between text-body-sm font-body-sm' },
+              el('span', {}, title), el('strong', {}, `${value.toFixed(1)} / 10`))]
+          : [];
+      });
+      const criteriaBox = rubricBox.querySelector('[data-rubric-criteria]');
+      criteriaBox?.replaceChildren(...criteriaRows);
+      criteriaBox?.classList.toggle('hidden', !criteriaRows.length);
+      const noteBox = rubricBox.querySelector('[data-rubric-note]');
+      const comment = latestEval?.comment?.trim();
+      noteBox?.replaceChildren(...(comment ? [
+        el('p', { className: 'font-label-sm text-on-surface-variant' },
+          latestEval.evaluator?.full_name ? `Ghi chú của ${latestEval.evaluator.full_name}` : 'Ghi chú đánh giá'),
+        el('p', { className: 'mt-1 p-xs bg-surface-container-lowest rounded-lg font-body-sm' }, comment),
+      ] : []));
+      noteBox?.classList.toggle('hidden', !comment);
     }
 
     // Screening Answers section
@@ -546,9 +815,8 @@ export async function setupCandidates() {
 
     // Footer actions
     const makeOfferBtn = drawerEl.querySelector('#makeOfferBtn') as HTMLButtonElement | null;
-    const actionButtons = drawerEl.querySelectorAll<HTMLButtonElement>('.flex.items-center.gap-xs button');
-    const scheduleInterviewBtn = actionButtons[0] as HTMLButtonElement | undefined;
-    const rejectBtn = actionButtons[1] as HTMLButtonElement | undefined;
+    const scheduleInterviewBtn = drawerEl.querySelector<HTMLButtonElement>('#candidateInterviewBtn');
+    const rejectBtn = drawerEl.querySelector<HTMLButtonElement>('#candidateRejectBtn');
 
     // Interview action
     if (scheduleInterviewBtn) {
@@ -576,24 +844,27 @@ export async function setupCandidates() {
             const newTime = value(form, 'scheduled_at');
             const act = value(form, 'action');
             const newUrl = value(form, 'meeting_url');
-            try {
-              if (act === 'completed' || act === 'cancelled') {
-                await updateInterview(activeInterview.id, { status: act });
-              } else if (newTime) {
-                await updateInterview(activeInterview.id, { scheduled_at: new Date(newTime).toISOString(), meeting_url: newUrl });
-              }
-              toast('Đã cập nhật lịch phỏng vấn.');
-              await load();
-              await openDrawer(app.id);
-            } catch (err) { showError(err); }
-          });
+            if (act === 'completed' || act === 'cancelled') {
+              await updateInterview(activeInterview.id, { status: act });
+            } else {
+              const linkChanged = newUrl !== (activeInterview.meeting_url ?? '');
+              if (!newTime && !linkChanged) return;
+              await updateInterview(activeInterview.id, {
+                scheduled_at: newTime ? new Date(newTime).toISOString() : undefined,
+                meeting_url: linkChanged ? newUrl : undefined,
+              });
+            }
+            toast('Đã cập nhật lịch phỏng vấn.');
+            await load();
+            if (selectedAppId !== app.id) await openDrawer(app.id);
+          }, { keepOpen: true });
         });
       } else {
         scheduleInterviewBtn.textContent = 'Xếp lịch phỏng vấn';
         bind(scheduleInterviewBtn, () => {
           const defaultTime = new Date(Date.now() + 86400000 * 2);
           defaultTime.setHours(9, 30, 0, 0);
-          dialog(`Lên lịch phỏng vấn — ${name}`, `
+          const modal = dialog(`Lên lịch phỏng vấn — ${name}`, `
             <label>Hình thức phỏng vấn
               <select name="mode">
                 <option value="online">Trực tuyến (Google Meet / Zoom)</option>
@@ -605,10 +876,10 @@ export async function setupCandidates() {
               <input type="datetime-local" name="scheduled_at" required value="${localDateTimeInput(defaultTime)}">
             </label>
             <label>Link phòng họp (nếu trực tuyến)
-              <input type="url" name="meeting_url" placeholder="https://meet.google.com/..." value="https://meet.google.com/sample-meet">
+              <input type="url" name="meeting_url" placeholder="https://meet.google.com/...">
             </label>
             <label>Địa điểm (nếu tại văn phòng)
-              <input type="text" name="location" placeholder="Tầng 12, Tòa nhà TechNova...">
+              <input type="text" name="location">
             </label>
             <label>Ghi chú cho ứng viên
               <textarea name="notes" placeholder="Nội dung phỏng vấn, hồ sơ cần chuẩn bị..."></textarea>
@@ -637,6 +908,15 @@ export async function setupCandidates() {
               await openDrawer(app.id);
             } catch (err) { showError(err); }
           });
+          const modeSelect = modal.querySelector<HTMLSelectElement>('[name="mode"]')!;
+          const meetingInput = modal.querySelector<HTMLInputElement>('[name="meeting_url"]')!;
+          const locationInput = modal.querySelector<HTMLInputElement>('[name="location"]')!;
+          const syncRequiredFields = () => {
+            meetingInput.required = modeSelect.value === 'online';
+            locationInput.required = modeSelect.value === 'onsite';
+          };
+          modeSelect.addEventListener('change', syncRequiredFields);
+          syncRequiredFields();
         });
       }
     }
@@ -671,7 +951,7 @@ export async function setupCandidates() {
     if (makeOfferBtn) {
       const activeOffer = detail.offers.find(o => o.status === 'sent');
       if (activeOffer) {
-        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">cancel</span><span>Rút lại offer đã gửi</span>';
+        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">cancel</span><span>Rút lại offer đã gửi</span>';
         bind(makeOfferBtn, () => {
           dialog(`Rút lại thư mời — ${name}`, `
             <p>Rút lại thư mời làm việc gửi tới <strong>${esc(name)}</strong>?</p>
@@ -690,7 +970,7 @@ export async function setupCandidates() {
           });
         });
       } else if (app.status === 'hired') {
-        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">star</span><span>Đánh giá thực tập sinh</span>';
+        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">star</span><span>Đánh giá thực tập sinh</span>';
         bind(makeOfferBtn, () => {
           dialog(`Đánh giá thực tập sinh — ${name}`, `
             <label>Số sao đánh giá (1–5)
@@ -718,7 +998,7 @@ export async function setupCandidates() {
         makeOfferBtn.hidden = true;
       } else {
         makeOfferBtn.hidden = false;
-        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">verified</span><span>Phê duyệt & Gửi Offer chính thức</span>';
+        makeOfferBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span><span>Phê duyệt & Gửi Offer chính thức</span>';
         bind(makeOfferBtn, () => {
           const startDate = new Date(Date.now() + 86400000 * 7).toISOString().slice(0, 10);
           const expireDate = new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10);
@@ -767,6 +1047,8 @@ export async function setupCandidates() {
 
   // Talent Search Modal (D7)
   function openTalentSearch() {
+    let version = 0;
+    let nav: HTMLElement | undefined;
     dialog('Tìm kiếm hồ sơ sinh viên tiềm năng', `
       <div class="flex flex-col gap-sm">
         <label>Từ khóa (Tên, chuyên ngành, kỹ năng...)
@@ -792,13 +1074,19 @@ export async function setupCandidates() {
       const cty = value(form, 'city');
       const yr = Number(value(form, 'grad_year')) || undefined;
 
+      const results = resultsEl;
+      nav ??= pagerAfter(results);
+      async function searchPage(page: number) {
+        const request = ++version;
       try {
-        const hits = await searchCandidates({ query: q, city: cty, graduationYear: yr, limit: 15 });
+        const hits = await searchCandidates({ query: q, city: cty, graduationYear: yr, limit: TABLE_SIZE, offset: (page - 1) * TABLE_SIZE });
+        if (request !== version) return;
+        renderPager(nav!, page, hits[0]?.total_count ?? 0, 'ứng viên', searchPage);
         if (!hits.length) {
-          resultsEl.innerHTML = '<p class="ei-muted">Không tìm thấy sinh viên nào phù hợp hoặc đã bật tìm việc.</p>';
+          results.innerHTML = '<p class="ei-muted">Không tìm thấy sinh viên nào phù hợp hoặc đã bật tìm việc.</p>';
           return;
         }
-        resultsEl.replaceChildren(
+        results.replaceChildren(
           ...hits.map(student => {
             const card = el('div', { className: 'p-sm bg-surface-container-low rounded-xl mb-2 flex items-center justify-between' },
               el('div', { className: 'flex items-center gap-sm' },
@@ -810,7 +1098,7 @@ export async function setupCandidates() {
                 el('div', {},
                   el('strong', { className: 'font-label-md text-on-surface' }, student.full_name || 'Sinh viên'),
                   el('p', { className: 'font-body-sm text-on-surface-variant' }, `${student.major || 'Chuyên ngành'} • ${student.university_name || ''}`),
-                  el('div', { className: 'flex gap-1 mt-0.5' }, ...(student.skills || []).slice(0, 3).map(sk => el('span', { className: 'ei-chip ei-chip-draft', style: 'font-size:10px' } as never, sk)))
+                  el('div', { className: 'flex gap-1 mt-0.5' }, ...(student.skills || []).slice(0, 3).map(sk => el('span', { className: 'ui-chip ui-chip--neutral', style: 'font-size:10px' } as never, sk)))
                 )
               ),
               el('button', {
@@ -830,50 +1118,25 @@ export async function setupCandidates() {
             return card;
           })
         );
-      } catch (err) { showError(err, resultsEl); }
-    });
+      } catch (err) { showError(err, results); }
+      }
+      await searchPage(1);
+      return false;
+    }, { keepOpen: true });
   }
 
   // Header quick buttons
   document.querySelectorAll<HTMLButtonElement>('main .candidate-workspace > div:first-child button').forEach(b => {
     const text = label(b);
     if (/Xuất Excel/.test(text)) {
-      bind(b, () => {
-        const filtered = getFilteredApplications();
-        csv(`ung-vien-${currentJob.title.replace(/\s+/g, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`, [
-          ['Họ và tên', 'Email', 'Vị trí', 'Trường Đại học', 'GPA', 'Vòng tuyển dụng', 'Trạng thái', 'Điểm đánh giá', 'Ngày nộp'],
-          ...filtered.map(a => {
-            const sName = a.student?.full_name || '';
-            const sEmail = a.student?.email || '';
-            const uName = a.student?.student_profile?.university?.name || '';
-            const gpa = a.student?.student_profile?.gpa != null ? String(a.student.student_profile.gpa) : '';
-            const stName = stages.find(s => s.id === a.stage_id)?.name || 'Hồ sơ mới nộp';
-            const stLabel = applicationStatusLabel[a.status] || a.status;
-            const sc = a.score != null ? String(a.score) : '';
-            const dt = formatDate(a.applied_at);
-            return [sName, sEmail, currentJob.title, uName, gpa, stName, stLabel, sc, dt];
-          })
-        ]);
-      });
-    } else if (/Gửi mail/.test(text)) {
-      bind(b, () => {
-        const filtered = getFilteredApplications();
-        const emails = filtered.map(a => a.student?.email).filter(Boolean);
-        dialog('Gửi email tự động loạt', `
-          <p>Gửi tới <strong>${filtered.length} ứng viên</strong> trong danh sách lọc hiện tại:</p>
-          <div class="p-xs bg-surface-container-low rounded-lg text-label-sm max-h-24 overflow-y-auto mb-2">
-            ${esc(emails.join(', ')) || 'Chưa có email nào'}
-          </div>
-          <label>Tiêu đề email
-            <input type="text" name="subject" required value="Thông báo tiến trình tuyển dụng — ${esc(currentJob.title)}">
-          </label>
-          <label>Nội dung thông điệp
-            <textarea name="content" required rows="4" placeholder="Nhập thông báo gửi tới các bạn ứng viên..."></textarea>
-          </label>
-        `, 'Gửi email', () => {
-          toast(`Đã xếp hàng gửi email tới ${filtered.length} ứng viên.`);
-        });
-      });
+      bind(b, () => exportCsv(getFilteredApplications()));
+    } else if (/Gửi mail|Nhắn tin loạt/.test(text)) {
+      // The design's "Gửi mail loạt" never sent anything; it now messages every candidate in the current filter
+      const labelSpan = [...b.querySelectorAll('span')].find(sp => /Gửi mail/.test(sp.textContent || ''));
+      if (labelSpan) labelSpan.textContent = 'Nhắn tin loạt';
+      const icon = b.querySelector('.material-symbols-outlined');
+      if (icon) icon.textContent = 'forum';
+      bind(b, () => promptBulkMessage(getFilteredApplications().filter(a => !isClosed(a))));
     } else if (/Quy trình/.test(text)) {
       bind(b, () => {
         dialog('Cấu hình quy trình tuyển chọn (Pipeline)', `
@@ -914,23 +1177,24 @@ export async function setupCandidates() {
   }
 
   // Filter change listeners
-  filterSelects.forEach(s => s.addEventListener('change', renderBoard));
+  filterSelects.forEach(s => s.addEventListener('change', render));
   if (resetFiltersBtn) {
     resetFiltersBtn.addEventListener('click', () => {
       filterSelects.forEach(s => { s.selectedIndex = 0; });
-      renderBoard();
+      render();
     });
   }
 
   // Load data for active job
   async function load() {
     if (boardEl) boardEl.replaceChildren(stateBlock('loading'));
+    if (document.body.dataset.candView === 'table') tableHost.replaceChildren(stateBlock('loading'));
     try {
       [stages, applications] = await Promise.all([
         ensureDefaultStages(currentJob.id),
         getJobApplications(currentJob.id),
       ]);
-      renderBoard();
+      render();
       if (updatedLine) updatedLine.textContent = `Cập nhật lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
       // If URL had application param or drawer was previously open
       const urlApp = params.get('application');

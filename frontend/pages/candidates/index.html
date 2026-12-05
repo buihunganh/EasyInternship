@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}</style><title>Quản lý ứng viên ATS | Internships.io</title><meta name="description" content="Quản lý ứng viên ATS — Nền tảng kết nối sinh viên và doanh nghiệp."><link rel="stylesheet" href="/src/styles/generated/candidates.css"><link rel="stylesheet" href="/src/styles/app.css"><link rel="stylesheet" href="/src/modules/recruiting/candidates.css"><link rel="stylesheet" href="/src/styles/tokens.css"><link rel="stylesheet" href="/src/styles/design-system.css"></head><body data-page="candidates" class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest z-50 flex flex-col justify-between py-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-md"><div class="px-md flex items-center gap-sm"><img alt="Internships.io logo, minimalist, professional, student job platform, blue color scheme. Design context: - Primary color: #2563eb
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+<style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}</style><title>Quản lý ứng viên ATS | Internships.io</title><meta property="og:site_name" content="Internships.io"><meta property="og:type" content="website"><meta property="og:locale" content="vi_VN"><meta property="og:title" content="Quản lý ứng viên ATS | Internships.io"><meta property="og:description" content="Quản lý ứng viên ATS — Nền tảng kết nối sinh viên và doanh nghiệp."><meta name="twitter:card" content="summary"><meta name="description" content="Quản lý ứng viên ATS — Nền tảng kết nối sinh viên và doanh nghiệp."><link rel="stylesheet" href="/src/styles/generated/candidates.css"><link rel="stylesheet" href="/src/styles/app.css"><link rel="stylesheet" href="/src/modules/recruiting/candidates.css"><link rel="stylesheet" href="/src/styles/tokens.css"><link rel="stylesheet" href="/src/styles/design-system.css"><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body data-page="candidates" class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest z-50 flex flex-col justify-between py-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-md"><div class="px-md flex items-center gap-sm"><img alt="Internships.io logo, minimalist, professional, student job platform, blue color scheme. Design context: - Primary color: #2563eb
 - Font: inter
 - Mode: light
 - Roundness: rounded-md
@@ -71,7 +71,7 @@
 <!-- Stat 2 -->
 <div class="bg-surface-container-lowest p-md rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden">
 <div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Ứng viên tiềm năng (AI &gt; 85%)</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Ứng viên tiềm năng (≥ 80% phù hợp)</span>
 <span class="p-xs rounded-lg bg-tertiary-container/50 text-on-tertiary-container flex items-center justify-center">
 <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
 </span>
@@ -107,7 +107,7 @@
 <!-- Stat 4 -->
 <div class="bg-surface-container-lowest p-md rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden">
 <div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Đã gửi thư mời (Offer Sent)</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Đã gửi thư mời</span>
 <span class="p-xs rounded-lg bg-primary-fixed/40 text-on-primary-fixed-variant flex items-center justify-center">
 <span class="material-symbols-outlined text-[20px]">mark_email_read</span>
 </span>
@@ -447,7 +447,7 @@
 </div>
 <div class="flex items-center justify-between text-label-sm font-label-sm pt-xs">
 <span class="text-on-surface-variant">Lead: Đức Huy (Backend)</span>
-<span class="text-primary font-medium hover:underline">Xem lịch →</span>
+<span class="text-primary font-medium hover:underline">Xem lịch</span>
 </div>
 </div>
 </div>
@@ -517,32 +517,26 @@
 <span class="material-symbols-outlined text-[20px]">close</span>
 </button>
 </div>
+<p class="font-body-sm text-on-surface-variant" id="candidateDrawerStatus" role="status"></p>
+<div class="hidden flex flex-col gap-md" id="candidateDrawerContent">
 <!-- Candidate Main Info -->
 <div class="flex items-start gap-md">
-<img class="w-16 h-16 rounded-xl object-cover shadow-sm" data-alt="Detailed professional portrait of Vietnamese female software candidate Nguyen Minh Thu, smiling with smart glasses and creative tech workplace background." src="/assets/images/33b19eccb98d1e18.png">
+<div id="candidateDrawerAvatar"></div>
 <div class="flex flex-col gap-0.5">
 <div class="flex items-center gap-xs">
-<h3 class="font-headline-md text-headline-md text-on-surface font-bold">Nguyễn Minh Thư</h3>
-<span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary font-label-sm text-[11px] font-bold">Top 1%</span>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold"></h3>
 </div>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Năm 4 - Khoa KH&amp;KT Máy Tính, HCMUT</span>
-<div class="flex items-center gap-sm mt-1">
-<a class="inline-flex items-center gap-1 font-label-sm text-label-sm text-primary hover:underline" href="https://github.com/minhthu-dev" target="_blank">
-<span class="material-symbols-outlined text-[16px]">link</span>
-<span>github.com/minhthu-dev</span>
-</a>
-<span class="text-on-surface-variant">•</span>
-<span class="font-label-sm text-label-sm text-tertiary font-semibold">GPA 3.65 / 4.0</span>
-</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant"></span>
+<div class="flex items-center gap-sm mt-1"></div>
 </div>
 </div>
 <!-- Mini CV Preview Card -->
-<div class="flex flex-col gap-xs">
+<div class="flex flex-col gap-xs" id="candidateDrawerCv">
 <div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
 <span class="font-semibold text-on-surface">Bản xem trước CV (A4):</span>
-<span class="text-primary cursor-pointer hover:underline flex items-center gap-0.5">
-<span class="material-symbols-outlined text-[14px]">open_in_new</span> Toàn màn hình
-          </span>
+<button type="button" class="text-primary hover:underline flex items-center gap-0.5" data-app-control="candidate-cv">
+<span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span> Toàn màn hình
+</button>
 </div>
 <div class="h-32 w-full bg-surface-container-low rounded-lg p-sm flex items-center gap-md relative overflow-hidden group">
 <div class="w-20 h-full bg-surface-container-lowest shadow-sm rounded p-1 flex flex-col gap-1 pointer-events-none">
@@ -553,64 +547,33 @@
 <div class="w-1/2 h-0.5 bg-outline-variant rounded"></div>
 </div>
 <div class="flex flex-col gap-0.5">
-<span class="font-label-md text-label-md text-on-surface font-semibold">CV_NguyenMinhThu_Software.pdf</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Đã được xác thực qua ĐH Bách Khoa TP.HCM</span>
-<span class="font-label-sm text-label-sm text-secondary font-medium">Kèm 3 thư giới thiệu từ giảng viên</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold" data-cv-name></span>
 </div>
 </div>
 </div>
 <!-- Live Interview Scorecard -->
-<div class="flex flex-col gap-sm bg-surface-container-low p-md rounded-xl">
+<div class="flex flex-col gap-sm bg-surface-container-low p-md rounded-xl" id="candidateDrawerRubric">
 <div class="flex items-center justify-between">
 <span class="font-label-md text-label-md text-on-surface font-bold">Phiếu chấm điểm (Interview Rubric)</span>
-<span class="font-label-sm text-label-sm text-tertiary font-bold">Tổng kết: 9.0/10</span>
+<span class="font-label-sm text-label-sm text-tertiary font-bold" data-rubric-summary></span>
 </div>
-<div class="flex flex-col gap-xs">
-<!-- Criteria 1 -->
-<div class="flex items-center justify-between text-body-sm font-body-sm">
-<span class="text-on-surface">1. Kỹ năng Kỹ thuật &amp; Code</span>
-<span class="font-bold text-primary">9.0 / 10</span>
-</div>
-<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
-<div class="h-full bg-primary rounded-full" style="width: 90%;"></div>
-</div>
-<!-- Criteria 2 -->
-<div class="flex items-center justify-between text-body-sm font-body-sm pt-xs">
-<span class="text-on-surface">2. Thái độ &amp; Văn hóa Đội ngũ</span>
-<span class="font-bold text-tertiary">9.5 / 10</span>
-</div>
-<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
-<div class="h-full bg-tertiary rounded-full" style="width: 95%;"></div>
-</div>
-<!-- Criteria 3 -->
-<div class="flex items-center justify-between text-body-sm font-body-sm pt-xs">
-<span class="text-on-surface">3. Tiếng Anh &amp; Giao tiếp</span>
-<span class="font-bold text-secondary">8.5 / 10</span>
-</div>
-<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
-<div class="h-full bg-secondary rounded-full" style="width: 85%;"></div>
-</div>
-</div>
-<div class="pt-xs">
-<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Ghi chú của Tech Lead (Trần Quốc Bảo):</label>
-<div class="mt-1 p-xs bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface text-[13px] italic">
-            "Nắm rất vững React Fiber, State Management và tối ưu re-render. Tư duy phân tích bài toán thực tế mạch lạc, tự tin."
-          </div>
-</div>
+<div class="flex flex-col gap-xs" data-rubric-criteria></div>
+<div class="pt-xs" data-rubric-note></div>
 </div>
 <!-- Action Footer -->
 <div class="flex flex-col gap-xs pt-xs">
-<button class="w-full py-2.5 px-md rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-dim transition-colors shadow-sm flex items-center justify-center gap-xs font-semibold" id="makeOfferBtn">
-<span class="material-symbols-outlined text-[18px]">verified</span>
+<button class="w-full py-2.5 px-md rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-dim transition-colors shadow-sm flex items-center justify-center gap-xs font-semibold" id="makeOfferBtn" data-app-control="candidate-offer">
+<span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span>
 <span>Phê duyệt &amp; Gửi Offer chính thức</span>
 </button>
 <div class="flex items-center gap-xs">
-<button class="flex-1 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors text-center">
+<button class="flex-1 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors text-center" id="candidateInterviewBtn" data-app-control="candidate-interview">
             Đặt thêm vòng PV
           </button>
-<button class="flex-1 py-2 rounded-lg bg-error-container/30 hover:bg-error-container/50 text-error-dim font-label-sm text-label-sm transition-colors text-center font-medium">
+<button class="flex-1 py-2 rounded-lg bg-error-container/30 hover:bg-error-container/50 text-error-dim font-label-sm text-label-sm transition-colors text-center font-medium" id="candidateRejectBtn" data-app-control="candidate-reject">
             Từ chối hồ sơ
           </button>
+</div>
 </div>
 </div>
 </aside>

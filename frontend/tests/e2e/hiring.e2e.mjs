@@ -4,7 +4,7 @@
 // notifications page → student accepts the offer on My Applications.
 // Needs `npm run dev` and SUPABASE_SERVICE_ROLE_KEY. Run: node frontend/tests/e2e/hiring.e2e.mjs
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { APP, DEMO_PASSWORD, cleanup, clientFor, createUser, demo, login, logout, ready, service, trackErrors } from './helpers.mjs';
 
 const inDays = d => new Date(Date.now() + d * 86400000).toISOString();
@@ -18,9 +18,10 @@ const settle = (fn, timeout = 10000) => (async () => {   // poll the database un
   for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) return v; await new Promise(r => setTimeout(r, 300)); }
 })();
 const board = () => page.locator('.candidate-board');
+const drawer = page.locator('#candidateDrawer');
 const openCandidate = async () => {
   await board().getByText('Ứng Viên Hiring').first().click();
-  await page.waitForSelector('#candidateDrawer:not(.hidden)');
+  await expect(drawer.getByRole('heading', { name: 'Ứng Viên Hiring' })).toBeVisible();
 };
 
 try {
@@ -49,6 +50,13 @@ try {
   step('candidate board lists the applicant (design sample filters are cleared)');
 
   await openCandidate();
+  await expect(drawer.locator('[data-cv-name]')).toHaveText('CV trực tuyến');
+  await expect(drawer.locator('[data-rubric-summary]')).toHaveText('Chưa đánh giá');
+  await expect(drawer.locator('[data-rubric-criteria]')).toBeHidden();
+  await expect(drawer.locator('[data-rubric-note]')).toBeHidden();
+  await drawer.getByRole('button', { name: 'Toàn màn hình' }).click();
+  await expect(page.getByRole('dialog', { name: 'CV — Ứng Viên Hiring' })).toBeVisible();
+  await page.keyboard.press('Escape');
   assert.ok((await settle(async () => (await app()).viewed_at)), 'viewed_at not set');
   assert.equal((await app()).status, 'cv_viewed');
   step('opening the applicant marks the CV viewed (BR-25)');
@@ -65,8 +73,10 @@ try {
   await page.locator('#candidateDrawer button', { hasText: /Xếp lịch phỏng vấn/ }).first().click();
   const shown = new Date(await page.inputValue('dialog[open] input[name=scheduled_at]'));   // datetime-local = local time
   assert.equal(`${shown.getHours()}:${shown.getMinutes()}`, '9:30', 'default interview time is not 09:30 local');
+  await expect(page.locator('dialog[open] input[name=meeting_url]')).toHaveValue('');
+  await page.fill('dialog[open] input[name=meeting_url]', 'https://example.com/hiring-interview');
   await page.click('dialog[open] .app-primary');
-  const interview = await settle(async () => (await service.from('interviews').select('id, rsvp').eq('application_id', appId).maybeSingle()).data);
+  const interview = await settle(async () => (await service.from('interviews').select('id, rsvp, scheduled_at').eq('application_id', appId).maybeSingle()).data);
   assert.ok(interview, 'interview not saved');
   assert.equal((await app()).status, 'interviewing');
   const { data: conv } = await service.from('conversations').select('id').eq('company_id', companyId).single();
@@ -74,17 +84,47 @@ try {
   assert.equal(invite.length, 1, 'no interview invite card in the chat');
   step('interview scheduled at the local default time, invite card posted in the chat (BR-33)');
 
+  const newMeetingUrl = 'https://example.com/hiring-interview-updated';
+  await page.keyboard.press('Escape');
+  await openCandidate();
+  await drawer.getByRole('button', { name: 'Cập nhật lịch PV' }).click();
+  await expect(page.locator('dialog[open] input[name=scheduled_at]')).toHaveValue('');
+  await page.locator('dialog[open] input[name=meeting_url]').fill(newMeetingUrl);
+  const [request] = await Promise.all([
+    page.waitForRequest(req => req.url().endsWith('/rpc/update_interview') && req.method() === 'POST'),
+    page.click('dialog[open] .app-primary'),
+  ]);
+  assert.equal(request.postDataJSON().p_scheduled_at, null);
+  assert.equal(request.postDataJSON().p_meeting_url, newMeetingUrl);
+  const updated = await settle(async () => {
+    const { data } = await service.from('interviews').select('meeting_url, scheduled_at, rsvp').eq('id', interview.id).single();
+    return data?.meeting_url === newMeetingUrl && data;
+  });
+  assert.ok(updated, 'interview link was not saved');
+  assert.equal(updated.scheduled_at, interview.scheduled_at);
+  assert.equal(updated.rsvp, interview.rsvp);
+  step('interview link changes independently of the scheduled time and RSVP');
+
   await page.keyboard.press('Escape');
   await board().getByRole('button', { name: 'Đánh giá', exact: true }).first().click();
-  await page.fill('dialog[open] input[name=score]', '82');
+  const scoreInput = page.locator('dialog[open] input[name=score]');
+  await expect(scoreInput).toHaveValue('');
+  await scoreInput.fill('82');
+  await page.fill('dialog[open] input[name=tech]', '7.5');
+  await page.fill('dialog[open] input[name=culture]', '0');
   await page.fill('dialog[open] textarea[name=comment]', 'Ứng viên nắm vững kiến thức nền tảng.');
   await page.click('dialog[open] .app-primary');
   assert.equal(await settle(async () => (await app()).score === 82), true, 'score not updated');
   const { data: evals } = await service.from('evaluations').select('evaluator_id, criteria').eq('application_id', appId);
   assert.equal(evals.length, 1); assert.equal(evals[0].evaluator_id, owner.id);
+  assert.deepEqual(evals[0].criteria, { technical: 7.5, culture: 0 });
   step('scorecard saved (evaluator from auth.uid()) and the score updated');
 
   await openCandidate();
+  await expect(drawer.locator('[data-rubric-summary]')).toHaveText('Tổng kết: 8.2/10 (82đ)');
+  await expect(drawer.locator('[data-rubric-criteria]')).toContainText('7.5 / 10');
+  await expect(drawer.locator('[data-rubric-criteria]')).toContainText('0.0 / 10');
+  await expect(drawer.locator('[data-rubric-note]')).toContainText('Ghi chú của NTD Hiring');
   await page.locator('#makeOfferBtn').click();
   await page.waitForSelector('dialog[open] input[name=start_date]');
   await page.click('dialog[open] .app-primary');
@@ -120,6 +160,7 @@ try {
   await logout(page);
   await login(page, student.email, DEMO_PASSWORD);
   await page.goto(`${APP}/pages/messages/?conversation=${conv.id}`); await ready(page);
+  await expect(page.getByRole('link', { name: 'Mở phòng họp' })).toHaveAttribute('href', newMeetingUrl);
   await page.locator('main p', { hasText: 'Chào bạn, mời bạn xác nhận lịch phỏng vấn.' }).first().waitFor();
   assert.doesNotMatch(await page.locator('#conversation-status').textContent(), /Đã tắt thông báo/, 'mute leaked to the other participant');
   step('student sees the thread; the employer\'s mute does not apply to them');

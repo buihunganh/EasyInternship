@@ -20,7 +20,7 @@ export async function sessionFor(email, password = DEMO_PASSWORD) {
   return JSON.stringify(data.session);
 }
 
-/** Seeded demo account: 'student' | 'employer' | 'admin' (read-only use only). */
+/** Seeded demo account: 'student' | 'employer' | 'officer' | 'admin' (read-only use only). */
 export const demoSession = role => sessionFor(`${role}@demo.internships.io`);
 
 /** A throwaway student (deleted by cleanup()). */
@@ -46,6 +46,7 @@ export function roleFor(slug) {
   if (guestPages.includes(slug)) return null;
   if (['employer', 'candidates', 'post-job', 'company-settings'].includes(slug)) return 'employer';
   if (slug === 'admin') return 'admin';
+  if (slug === 'university-portal') return 'officer';   // officer@demo.internships.io (seeded, active)
   return 'student';
 }
 

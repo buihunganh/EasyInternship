@@ -98,7 +98,11 @@ try {
   assert.match(await card.textContent(), /NTD đã xem CV/);
   assert.match(await card.textContent(), /Cần xác nhận lịch phỏng vấn/);
   await card.locator('.apps-timeline li').nth(2).waitFor();
-  await card.locator('button:has-text("Xác nhận tham gia")').click();
+  const [rsvp] = await Promise.all([
+    page.waitForResponse(res => new URL(res.url()).pathname.endsWith('/rpc/respond_interview'), { timeout: 20000 }),
+    card.locator('button:has-text("Xác nhận tham gia")').click(),
+  ]);
+  assert.ok(rsvp.ok(), `Interview RSVP failed (${rsvp.status()}): ${await rsvp.text()}`);
   await toast(/Đã xác nhận lịch phỏng vấn/);
   const { data: interview } = await service.from('interviews').select('rsvp').eq('application_id', app.id).single();
   assert.equal(interview.rsvp, 'accepted');

@@ -4,6 +4,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { STORAGE_KEY, cleanup, demoSession, ready, roleFor, setSession, throwawayStudent } from './session.mjs';
+import { createUser, service } from './e2e/helpers.mjs';
 
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -12,7 +13,7 @@ const base = 'http://127.0.0.1:5173';
 const manifest = JSON.parse(await fs.readFile(new URL('../src/design-manifest.json', import.meta.url), 'utf8'));
 const menu = () => page.getByRole('button', { name: 'Mở menu tài khoản', exact: true });
 try {
-  const sessions = { student: await throwawayStudent(), employer: await demoSession('employer') };
+  const sessions = { student: await throwawayStudent(), employer: await demoSession('employer'), officer: await demoSession('officer') };
   await page.goto(base + '/');
   for (const entry of manifest.filter(entry => roleFor(entry.slug))) {
     await setSession(page, sessions[roleFor(entry.slug)]);
@@ -67,6 +68,10 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // Contextual menus on pages still using demo data (the conversation menu is covered by e2e/hiring.e2e.mjs)
+  // The feed may be empty on the dev project: post as another throwaway student (removed with it by cleanup()).
+  const author = await createUser({ role: 'student', full_name: 'Tác Giả Kiểm Thử' });
+  const { error: postError } = await service.from('posts').insert({ author_id: author.id, type: 'question', title: 'Bài kiểm thử tự động', body: 'Nội dung kiểm thử.' });
+  if (postError) throw postError;
   await setSession(page, sessions.student);
   await page.goto(base + '/pages/community/'); await ready(page);
   await page.getByRole('button', { name: 'Tùy chọn bài viết' }).first().click(); await page.getByRole('menuitem', { name: 'Báo cáo bài viết' }).click(); await page.getByRole('dialog', { name: 'Báo cáo nội dung' }).waitFor();

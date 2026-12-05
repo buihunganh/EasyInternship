@@ -13,7 +13,7 @@ await fs.mkdir('test-results', { recursive: true });
 const errors = []; page.on('pageerror', error => errors.push(`${page.url()}: ${error.message}`));
 const results = [];
 try {
-  const sessions = { student: await demoSession('student'), employer: await demoSession('employer') };
+  const sessions = { student: await demoSession('student'), employer: await demoSession('employer'), officer: await demoSession('officer') };
   await page.goto(base + '/');
   for (const entry of manifest) {
     const role = roleFor(entry.slug);

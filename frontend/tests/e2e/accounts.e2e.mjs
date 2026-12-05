@@ -138,7 +138,8 @@ try {
 
   // The pending officer shows up for activation
   await page.goto(`${APP}/pages/admin/#users`);
-  await page.selectOption('#admin-filter', 'pending_verification');
+  await page.click('#admin-filters button[data-status="pending_verification"]');
+  await page.waitForSelector('#admin-filters button[data-status="pending_verification"][aria-pressed="true"]');
   await page.waitForSelector(`#admin-panel tr:has-text("${officerEmail}")`);
   step('pending officer appears in the admin accounts tab');
 
