@@ -19,6 +19,12 @@ This module does **not** use `main.ts` or the `FeatureModule` hooks. Each page l
 - Lists are paginated client-side, 15 rows per page (`PAGE_SIZE` in `admin.ts`), after the search filter; the API still caps each list at 200–300 rows. Changing tab, status pill, role filter or search goes back to page 1; an action keeps the current page.
 - The status filter is the pill group `#admin-filters` (`button[data-status]`, pressed = `aria-pressed="true"`), not a `<select>`; `admin-test.mjs` clicks it. Tab audit includes group pills (`job`, `company`, `user`, `report`).
 - Tab users has client-side role filter `<select id="admin-role">` beside search, hidden on other tabs.
+- **Gói đăng tin** manages packages through `admin_save_posting_package`. Admins can change the free limit and create drafts, edit terms, open sales, and stop or reopen sales for paid packages. Changes are logged in **Nhật ký thao tác** and existing orders keep their quoted terms.
+- **Đơn gói đăng tin** uses the admin-only RPC `admin_posting_orders` to show company, package terms, payment and expiry. It searches by company, package or order code, with status filters and server-side pagination.
+- **Doanh thu gói đăng tin** totals the saved order prices and counts confirmed payments across all matching pages. Paid orders still count after the package expires. The figures follow the current status and search filters.
+- **Đối soát thanh toán** lists inbound SePay records by review status, reason and Vietnam-local date. Staff can search by payment code, bank reference, amount or company, open the related order, and export the results to Excel.
+- A review requires an outcome and note. It records the reviewer and audit event without changing the original bank event, the order or its entitlement. The queue excludes automatic cross-source duplicates already marked `same_transfer`. Separately recorded discrepancies show their source for manual comparison.
+- **Xuất Excel** exports the current order filters in a single database read, up to 10,000 orders. Audit exports all rows matching its filters. The analytics workbook has separate sheets for daily platform KPIs and monthly moderation KPIs. All use the shared layout in `core/ui/excelReport.ts`.
 - Rejecting, revoking, suspending and taking down need a reason (enforced by the RPCs too).
 - Escape all user-submitted text with `esc()` (`core/ui/actions.ts`).
 - Make an admin: sign up, then `update public.profiles set role = 'admin' where email = '…'` (or `npm run db:seed` for `admin@demo.internships.io`).

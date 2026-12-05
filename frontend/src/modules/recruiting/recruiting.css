@@ -12,6 +12,13 @@ body[data-page=employer] .rc-shell{max-width:1320px}
 .rc-intro{margin:0;max-width:68ch;font-size:var(--ui-text-sm);color:var(--ui-muted);line-height:1.5}
 .rc-actions{display:flex;flex-wrap:wrap;gap:var(--ui-space-2)}
 .rc-banner{margin:var(--ui-space-2) 0 0}
+.rc-billing{display:grid;gap:var(--ui-space-2);overflow-wrap:anywhere}
+.rc-billing__qr{display:block;max-width:100%;height:auto;justify-self:center}
+.rc-billing__details{display:grid;grid-template-columns:1fr 1fr;gap:var(--ui-space-2);margin:0}
+.rc-billing__details dt{color:var(--ui-muted)}
+.rc-billing__details dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.rc-billing__list{display:grid;gap:var(--ui-space-2);list-style:none;padding:0;margin:0}
+.rc-billing__list li{border-top:1px solid var(--ui-border);padding-block:var(--ui-space-2)}
 
 /* Stat strip: one card, four stats divided by hairlines */
 .ui-card.rc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0}
@@ -37,6 +44,7 @@ body[data-page=employer] .rc-shell{max-width:1320px}
 .rc-job{align-items:center}
 .rc-job__main{gap:4px}
 .rc-job__main .ui-row__title{font-size:var(--ui-text-sm);overflow-wrap:anywhere}
+.rc-job__links{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space-1) var(--ui-space-3)}
 .rc-job__link{font-size:var(--ui-text-xs);font-weight:600;color:var(--ui-primary)}
 .rc-job__main .ui-meta{font-size:var(--ui-text-xs)}
 .rc-cell{position:relative;min-width:0;font-size:var(--ui-text-sm);font-variant-numeric:tabular-nums;color:var(--ui-text)}

@@ -2,7 +2,10 @@
 import { jobStatusLabel } from '../../core/format';
 
 export const roleNames: Record<string, string> = { student: 'Sinh viên', employer: 'Nhà tuyển dụng', university_officer: 'Cán bộ nhà trường', admin: 'Quản trị viên' };
-export const auditTable: Record<string, string> = { jobs: 'Tin tuyển dụng', companies: 'Doanh nghiệp', profiles: 'Tài khoản' };
+export const auditTable: Record<string, string> = {
+  jobs: 'Tin tuyển dụng', companies: 'Doanh nghiệp', profiles: 'Tài khoản',
+  sepay_transfers: 'Giao dịch SePay', posting_packages: 'Gói đăng tin',
+};
 export const auditActionLabels: Record<string, string> = {
   'job.approve': 'Duyệt tin',
   'job.reject': 'Từ chối tin',
@@ -16,6 +19,11 @@ export const auditActionLabels: Record<string, string> = {
   'company.submit_verification': 'Gửi hồ sơ thẩm định',
   'company.verified': 'Xác thực doanh nghiệp',
   'user.suspended': 'Tạm khóa tài khoản',
+  'payment.review': 'Ghi nhận kết quả đối soát',
+  'posting_package.create': 'Tạo bản nháp gói đăng tin',
+  'posting_package.update': 'Chỉnh sửa gói đăng tin',
+  'posting_package.active': 'Mở bán gói đăng tin',
+  'posting_package.stopped': 'Ngừng bán gói đăng tin',
 };
 
 export function formatAuditAction(action: string): string {

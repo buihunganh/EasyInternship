@@ -3,7 +3,7 @@ import { allPages } from '../../core/pagination';
 // University officer portal (/pages/university-portal/): UseCase_University, DFD 8.3 / 8.4.
 // Every officer action goes through an RPC or RLS policy scoped to the officer's own university.
 import { dialog, toast } from '../../core/ui/feedback';
-import { csv } from '../../core/ui/actions';
+import { downloadExcelReport, excelDate, excelFormats } from '../../core/ui/excelReport';
 import { el, esc, showState } from '../../core/render';
 import { showError, toAppError } from '../../core/errors';
 import { applicationStatusLabel, formatDate, formatDateTime, formatStipend, formatVnd, jobStatusLabel, localDateTimeInput, verifyStatusLabel } from '../../core/format';
@@ -153,14 +153,28 @@ export async function setupUniversityPortal() {
         el('td', {}, pct(r.placement_rate)), el('td', {}, r.avg_days_to_hire == null ? '—' : String(Math.round(Number(r.avg_days_to_hire)))),
         el('td', {}, r.avg_hired_stipend == null ? '—' : formatVnd(Number(r.avg_hired_stipend))))))) : el('p', { className: 'up-muted' }, 'Chưa có số liệu kho dữ liệu cho năm học nào.');
 
-    const exportBtn = btn('Xuất CSV', 'neutral', () => {
-      csv(`bao-cao-thuc-tap-${uni?.short_name || 'truong'}.csv`, [
-        ['Năm học', 'Sinh viên đăng ký', 'Đã xác thực', 'Đã ứng tuyển', 'Phỏng vấn', 'Nhận offer', 'Nhận việc', 'Tỷ lệ nhận việc', 'Số ngày TB đến khi nhận việc', 'Phụ cấp TB (VND)'],
-        ...rows.map(r => [r.academic_year, r.registered_students, r.verified_students, r.students_applied, r.students_interviewed, r.students_offered, r.students_hired,
-          r.placement_rate == null ? '' : String(r.placement_rate), r.avg_days_to_hire ?? '', r.avg_hired_stipend ?? ''].map(String)),
-        [], ['Số liệu trực tiếp', new Date().toISOString().slice(0, 10)],
-        ...steps.map(([l, n]) => [l, String(n)]),
-      ]);
+    const exportBtn = btn('Xuất Excel', 'neutral', () => {
+      void downloadExcelReport(`tong-quan-thuc-tap-${uni?.short_name || 'truong'}`, [{
+        name: 'Theo năm học',
+        title: 'Kết quả thực tập theo năm học',
+        context: uni?.name,
+        columns: [
+          ['Năm học', 16], ['Sinh viên đăng ký', 21], ['Đã xác thực', 16], ['Đã ứng tuyển', 17],
+          ['Phỏng vấn', 16], ['Nhận offer', 15], ['Nhận việc', 15], ['Tỷ lệ nhận việc', 20, excelFormats.percent],
+          ['Số ngày TB đến khi nhận việc', 24, excelFormats.decimal], ['Phụ cấp TB (VND)', 21],
+        ],
+        rows: rows.map(r => [
+          r.academic_year, r.registered_students, r.verified_students, r.students_applied,
+          r.students_interviewed, r.students_offered, r.students_hired,
+          r.placement_rate, r.avg_days_to_hire, r.avg_hired_stipend,
+        ]),
+      }, {
+        name: 'Số liệu trực tiếp',
+        title: 'Tình hình thực tập hiện tại',
+        context: uni?.name,
+        columns: [['Giai đoạn', 39], ['Số sinh viên', 34]],
+        rows: steps,
+      }]).catch(showError);
     }, 'download');
     panel.replaceChildren(
       head('Tổng quan thực tập', k ? `Năm học ${k.academic_year} · số liệu trực tiếp và báo cáo kho dữ liệu` : 'Số liệu trực tiếp của sinh viên trường bạn', exportBtn),
@@ -181,15 +195,23 @@ export async function setupUniversityPortal() {
     const search = el('input', { type: 'search', className: 'up-search', placeholder: 'Tìm tên, email, MSSV, ngành...', value: studentQuery, 'aria-label': 'Tìm sinh viên' });
     let timer = 0;
     search.addEventListener('input', () => { studentQuery = search.value; clearTimeout(timer); timer = window.setTimeout(() => load(1), 250); });
-    const exportBtn = btn('Xuất CSV', 'neutral', async () => {
+    const exportBtn = btn('Xuất Excel', 'neutral', async () => {
       try {
         const rows = await allPages((page, size) => api.listStudents(uniId, page, 'all', '', size));
-        csv(`sinh-vien-${uni?.short_name || 'truong'}.csv`, [
-          ['Họ tên', 'Email', 'MSSV', 'Ngành', 'GPA', 'Năm tốt nghiệp', 'Xác thực', 'Số đơn', 'Trạng thái gần nhất', 'Nhận việc tại'],
-          ...rows.map(s => [s.profile?.full_name ?? '', s.profile?.email ?? '', s.student_code ?? '', s.major ?? '',
-            String(s.gpa ?? ''), String(s.graduation_year ?? ''), verifyStatusLabel[s.verification_status], String(s.applications),
-            s.latest ? applicationStatusLabel[s.latest.status] : '', s.hired ? `${s.hired.job?.title ?? ''} – ${s.hired.job?.company?.name ?? ''}` : '']),
-        ]);
+        await downloadExcelReport(`sinh-vien-${uni?.short_name || 'truong'}`, [{
+          name: 'Sinh viên',
+          title: 'Danh sách sinh viên',
+          context: uni?.name,
+          columns: [
+            ['Họ tên', 29], ['Email', 35], ['MSSV', 17], ['Ngành', 28], ['GPA', 10, excelFormats.decimal],
+            ['Năm tốt nghiệp', 19, '0'], ['Xác thực', 22], ['Số đơn', 13], ['Trạng thái gần nhất', 26], ['Nhận việc tại', 39],
+          ],
+          rows: rows.map(s => [
+            s.profile?.full_name, s.profile?.email, s.student_code, s.major, s.gpa, s.graduation_year,
+            verifyStatusLabel[s.verification_status], s.applications, s.latest ? applicationStatusLabel[s.latest.status] : null,
+            s.hired ? `${s.hired.job?.title ?? ''} – ${s.hired.job?.company?.name ?? ''}` : null,
+          ]),
+        }]);
       } catch (error) { showError(error); }
     }, 'download');
     panel.replaceChildren(
@@ -313,15 +335,24 @@ export async function setupUniversityPortal() {
     });
     const c = (f: string) => counts.get(f) ?? 0;
     panel.replaceChildren(head('Báo cáo thực tập', 'Sinh viên nộp báo cáo sau khi nhận việc, doanh nghiệp đánh giá, nhà trường chứng thực',
-      btn('Xuất CSV', 'neutral', async () => {
-        const list = await allPages((p, size) => api.internshipReports(uniId, p, 'all', size));
-        const names = await api.profileNames(list.map(r => r.student_id));
-        csv(`bao-cao-thuc-tap-${uni?.short_name || 'truong'}.csv`, [
-        ['Sinh viên', 'Vị trí', 'Doanh nghiệp', 'Trạng thái', 'Đánh giá DN', 'Mã chứng nhận', 'Ngày chứng thực'],
-        ...list.filter(r => r.status !== 'draft').map(r => {
-          const app = r.application as { job: { title: string; company: { name: string } | null } | null } | null;
-          return [names.get(r.student_id) || '', app?.job?.title || '', app?.job?.company?.name || '', certLabel[r.status] || r.status, r.employer_rating == null ? '' : String(r.employer_rating), r.verification_code || '', r.certified_at ? formatDate(r.certified_at) : ''];
-        })]); }, 'download')),
+      btn('Xuất Excel', 'neutral', async () => {
+        try {
+          const list = await allPages((p, size) => api.internshipReports(uniId, p, 'all', size));
+          const names = await api.profileNames(list.map(r => r.student_id));
+          await downloadExcelReport(`bao-cao-thuc-tap-${uni?.short_name || 'truong'}`, [{
+            name: 'Báo cáo thực tập',
+            title: 'Danh sách báo cáo thực tập',
+            context: uni?.name,
+            columns: [['Sinh viên', 28], ['Vị trí', 34], ['Doanh nghiệp', 34], ['Trạng thái', 24],
+              ['Đánh giá DN', 17], ['Mã chứng nhận', 24], ['Ngày chứng thực', 22]],
+            rows: list.filter(r => r.status !== 'draft').map(r => {
+              const app = r.application as { job: { title: string; company: { name: string } | null } | null } | null;
+              return [names.get(r.student_id), app?.job?.title, app?.job?.company?.name, certLabel[r.status] || r.status,
+                r.employer_rating, r.verification_code, excelDate(r.certified_at)];
+            }),
+          }]);
+        } catch (error) { showError(error); }
+      }, 'download')),
       el('div', { className: 'up-toolbar' }, pills([['submitted', `Chờ chứng thực (${c('submitted')})`], ['certified', `Đã chứng thực (${c('certified')})`], ['rejected', `Cần chỉnh sửa (${c('rejected')})`], ['all', `Tất cả (${c('all')})`]], reportFilter, v => { reportFilter = v; pageNo = 1; void show(); })),
       el('div', { className: 'up-rows' }, ...(rows.length ? rows : [el('p', { className: 'up-empty' }, 'Không có báo cáo nào.')])));
     if (!panel.isConnected) return;
@@ -412,8 +443,21 @@ export async function setupUniversityPortal() {
       return result;
     }, ({ rows: regs, total }) => {
         if (!regs.length) { showState(box, 'empty', 'Chưa có sinh viên đăng ký.'); return; }
-        const exp = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm' }, 'Xuất CSV danh sách');
-        exp.addEventListener('click', async () => { const regs = await allPages((page, size) => api.eventRegistrations(e.id, page, size)); csv(`dang-ky-${e.id.slice(0, 8)}.csv`, [['Họ tên', 'Mã vé', 'Đăng ký lúc', 'Điểm danh lúc'], ...regs.map(r => [r.name, r.ticket_code, formatDateTime(r.created_at), r.checked_in_at ? formatDateTime(r.checked_in_at) : ''])]); });
+        const exp = btn('Xuất Excel danh sách', 'tertiary', async () => {
+          try {
+            const regs = await allPages((page, size) => api.eventRegistrations(e.id, page, size));
+            await downloadExcelReport(`dang-ky-${e.id.slice(0, 8)}`, [{
+              name: 'Đăng ký sự kiện',
+              title: 'Danh sách đăng ký sự kiện',
+              context: e.title,
+              columns: [
+                ['Họ tên', 32], ['Mã vé', 21], ['Đăng ký lúc', 24, excelFormats.dateTime],
+                ['Điểm danh lúc', 24, excelFormats.dateTime],
+              ],
+              rows: regs.map(r => [r.name, r.ticket_code, excelDate(r.created_at), excelDate(r.checked_in_at)]),
+            }]);
+          } catch (error) { showError(error); }
+        }, 'download');
         box.replaceChildren(el('p', { className: 'app-muted' }, `${total} đăng ký · ${checked} đã điểm danh`), exp,
           el('ul', { className: 'up-dialog-list' }, ...regs.map(r => el('li', {}, el('strong', {}, r.name), ` · ${r.ticket_code} · `,
             r.checked_in_at ? el('span', { className: 'ui-chip ui-chip--success' }, `Đã điểm danh ${formatDateTime(r.checked_in_at)}`) : el('span', { className: 'ui-chip ui-chip--muted' }, 'Chưa điểm danh')))));

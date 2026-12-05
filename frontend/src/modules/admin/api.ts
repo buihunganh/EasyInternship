@@ -1,7 +1,8 @@
 import { allPages, exactCount, readPage, textSearch, type Page } from '../../core/pagination';
 import { auditActionLabels, formatAuditAction, reportReason, reportTarget, roleNames } from './labels';
 import { jobStatusLabel } from '../../core/format';
-import { supabase, signedUrl, type Enums } from '../../core/supabase';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { supabase, signedUrl, type Database, type Enums } from '../../core/supabase';
 import { toAppError, unwrap } from '../../core/errors';
 
 export type Overview = {
@@ -15,6 +16,82 @@ export async function overview() {
 
 type ListOptions = { page?: number; size?: number; term?: string; oldest?: boolean };
 const exact = { count: 'exact' } as const;
+
+export type PostingOrder = {
+  id: string;
+  company_id: string;
+  company_name: string;
+  package_name: string;
+  package_code: string;
+  payment_code: string;
+  amount_vnd: number;
+  max_active_jobs: number;
+  duration_days: number;
+  status: 'active' | 'ended' | 'pending' | 'expired' | 'cancelled';
+  created_at: string;
+  expires_at: string;
+  paid_at: string | null;
+  active_until: string | null;
+};
+
+type PostingOrderPage = Page<PostingOrder> & {
+  paid_count?: number;
+  paid_total_vnd?: number;
+};
+
+export async function listPostingOrders(status: string, { page = 1, size = 15, term = '', exportAll = false }: ListOptions & { exportAll?: boolean } = {}) {
+  const result = await supabase.rpc('admin_posting_orders', {
+    p_status: status, p_term: term, p_page: page, p_size: size, ...(exportAll ? { p_export: true } : {}),
+  });
+  if (result.error?.code === 'PGRST202') throw new Error('Danh sách đơn gói đăng tin chưa được triển khai trên môi trường này.');
+  return unwrap(result) as unknown as PostingOrderPage;
+}
+
+export type ReviewOutcome = 'explained' | 'resolved' | 'unrelated';
+
+export type PostingTransfer = {
+  source: 'webhook' | 'reconciliation';
+  provider_id: string;
+  payment_code: string | null;
+  reference_code: string | null;
+  transfer_amount: number;
+  booked_at: string | null;
+  received_at: string;
+  reason: string;
+  status: 'open' | 'reviewed' | 'matched';
+  company_name: string | null;
+  package_name: string | null;
+  order_amount_vnd: number | null;
+  order_created_at: string | null;
+  order_expires_at: string | null;
+  order_paid_at: string | null;
+  order_cancelled_at: string | null;
+  review_outcome: ReviewOutcome | null;
+  review_note: string | null;
+  reviewed_at: string | null;
+  reviewer_name: string | null;
+};
+
+export type TransferFilters = { status: string; term: string; reason: string; from: string; to: string };
+
+export async function listPostingTransfers(filters: TransferFilters, { page = 1, size = 15, exportAll = false } = {}) {
+  const result = await supabase.rpc('admin_posting_transfers', {
+    p_status: filters.status, p_term: filters.term, p_reason: filters.reason,
+    ...(filters.from ? { p_from: filters.from } : {}),
+    ...(filters.to ? { p_to: filters.to } : {}),
+    p_page: page, p_size: size, p_export: exportAll,
+  });
+  if (result.error?.code === 'PGRST202') throw new Error('Mục đối soát chưa được triển khai trên cơ sở dữ liệu này.');
+  return unwrap(result) as unknown as Page<PostingTransfer>;
+}
+
+export async function reviewPostingTransfer(transfer: PostingTransfer, outcome: ReviewOutcome, note: string) {
+  const { error } = await supabase.rpc('admin_review_posting_transfer', {
+    p_source: transfer.source, p_provider_id: transfer.provider_id, p_outcome: outcome, p_note: note,
+  });
+  if (error) throw toAppError(error);
+}
+
 function labelFilters(field: string, labels: Record<string, string>, term: string) {
   return Object.entries(labels).filter(([, label]) => label.toLocaleLowerCase('vi').includes(term.toLocaleLowerCase('vi')))
     .map(([key]) => field + '.eq.' + key);
@@ -241,17 +318,60 @@ export async function moderationKpis(months = 12) {
   return (data ?? []) as unknown as ModerationMonth[];
 }
 export async function listSettings() {
-  return unwrap(await supabase.from('platform_settings').select('key, value, description, updated_at').order('key'));
+  return unwrap(await supabase.from('platform_settings').select('key, value, description, updated_at').neq('key', 'posting_packages').order('key'));
 }
 export async function updateSetting(key: string, value: unknown) {
   unwrap(await supabase.from('platform_settings').update({ value: value as never }).eq('key', key));
 }
 
-/** Audit rows as CSV (newest first), with resolved target names. */
-export function auditCsvRows(rows: Awaited<ReturnType<typeof listAudit>>['rows'], names: Map<string, string>, action: (a: string) => string) {
-  return [['Thời gian', 'Người thực hiện', 'Vai trò', 'Thao tác', 'Bảng', 'Đối tượng', 'Mã đối tượng', 'Lý do'],
-    ...rows.map(a => {
-      const actor = a.actor as { full_name?: string; email?: string } | null;
-      return [a.created_at, actor?.full_name || actor?.email || 'Hệ thống', a.actor_role ?? '', action(a.action), a.target_table, (a.target_id && names.get(a.target_id)) || '', a.target_id ?? '', a.reason ?? ''];
-    })];
+export type PostingPackageStatus = 'draft' | 'active' | 'stopped';
+export type PostingPackage = {
+  code: string;
+  name: string;
+  priceVnd: number;
+  maxActiveJobs: number;
+  durationDays: number | null;
+  status: PostingPackageStatus;
+};
+
+export async function listPostingPackages() {
+  const { value, updated_at } = unwrap(await supabase.from('platform_settings')
+    .select('value, updated_at').eq('key', 'posting_packages').single());
+  if (!Array.isArray(value)) throw new Error('Cấu hình gói đăng tin không hợp lệ.');
+  const packages = value.flatMap<PostingPackage>(item => {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) return [];
+    const { code, name, price_vnd, max_active_jobs, duration_days, status = 'active' } = item;
+    if (typeof code !== 'string' || typeof price_vnd !== 'number') return [];
+    if (status !== 'active' && status !== 'draft' && status !== 'stopped') return [];
+    return [{
+      code, name: typeof name === 'string' ? name.trim() || code : code,
+      priceVnd: price_vnd, maxActiveJobs: Number(max_active_jobs),
+      durationDays: code === 'free' ? null : Number(duration_days), status: code === 'free' ? 'active' : status,
+    }];
+  });
+  return { packages, updatedAt: updated_at };
+}
+
+// Extend the generated schema locally until the catalog migration reaches the types source.
+type CatalogDatabase = Omit<Database, 'public'> & {
+  public: Omit<Database['public'], 'Functions'> & {
+    Functions: Database['public']['Functions'] & {
+      admin_save_posting_package: {
+        Args: {
+          p_code: string; p_name: string; p_price_vnd: number; p_max_active_jobs: number;
+          p_duration_days: number | null; p_status: PostingPackageStatus; p_create: boolean; p_expected_updated_at: string;
+        };
+        Returns: undefined;
+      };
+    };
+  };
+};
+
+export async function savePostingPackage(pkg: PostingPackage, create: boolean, updatedAt: string) {
+  const { error } = await (supabase as unknown as SupabaseClient<CatalogDatabase>).rpc('admin_save_posting_package', {
+    p_code: pkg.code, p_name: pkg.name, p_price_vnd: pkg.priceVnd, p_max_active_jobs: pkg.maxActiveJobs,
+    p_duration_days: pkg.durationDays, p_status: pkg.status, p_create: create, p_expected_updated_at: updatedAt,
+  });
+  if (error?.code === 'PGRST202') throw new Error('Tính năng quản lý gói chưa được triển khai trên cơ sở dữ liệu này.');
+  if (error) throw toAppError(error);
 }

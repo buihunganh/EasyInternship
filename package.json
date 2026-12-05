@@ -14,8 +14,8 @@
     "test:admin": "node frontend/tests/admin-test.mjs",
     "test:design": "node frontend/tests/design-system-test.mjs",
     "test:buttons": "node frontend/tests/button-audit.mjs",
-    "test:e2e": "node frontend/tests/e2e/accounts.e2e.mjs && node frontend/tests/e2e/discovery.e2e.mjs && node frontend/tests/e2e/posting.e2e.mjs && node frontend/tests/e2e/apply.e2e.mjs && node frontend/tests/e2e/hiring.e2e.mjs && node frontend/tests/e2e/hiring-loop.e2e.mjs && node frontend/tests/e2e/messaging.e2e.mjs",
-    "test:db": "node --test backend/supabase/tests/",
+    "test:e2e": "node frontend/tests/e2e/accounts.e2e.mjs && node frontend/tests/e2e/discovery.e2e.mjs && node frontend/tests/e2e/posting.e2e.mjs && node frontend/tests/e2e/apply.e2e.mjs && node frontend/tests/e2e/hiring.e2e.mjs && node frontend/tests/e2e/hiring-loop.e2e.mjs && node frontend/tests/e2e/messaging.e2e.mjs && node frontend/tests/e2e/billing.e2e.mjs",
+    "test:db": "node --test \"backend/supabase/tests/*.test.mjs\"",
     "db:types": "npx supabase gen types typescript --project-id rzawsonjjqdpcoqfxbir --schema public > frontend/src/core/database.types.ts",
     "db:seed": "node backend/scripts/seed-demo.mjs",
     "db:seed:internship": "node backend/scripts/seed-internship-demo.mjs",
@@ -38,7 +38,8 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "write-excel-file": "4.1.1"
   },
   "engines": {
     "node": ">=22"

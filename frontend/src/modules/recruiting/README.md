@@ -6,15 +6,21 @@
 |---|---|
 | `index.ts` | `shortcuts`; `controls` → dashboard / posting / company settings / candidates |
 | `api.ts` | company (create, update, logo/cover, documents, verification, members), jobs (list, stats, lifecycle RPCs, save, skills, questions), today's interviews |
-| `dashboard.ts` | employer dashboard (own markup, ids `employer-*`): stat strip, 30-day applications chart (`#employer-charts`, `applicationsByDay` in `api.ts`), "Ứng viên phù hợp" card, pill filters, job table rows (`[data-job-id]`) with pause / resume / close / duplicate / delete / submit, CSV export, today's interviews |
+| `dashboard.ts` | employer dashboard (own markup, ids `employer-*`): stat strip, 30-day applications chart (`#employer-charts`, `applicationsByDay` in `api.ts`), "Ứng viên phù hợp" card, pill filters, job table rows (`[data-job-id]`) with pause / resume / close / duplicate / delete / submit, Excel export, today's interviews |
 | `posting.ts` | post-job form → draft insert/update, `ensure_skill` skills, screening questions + answer keys, `submit_job`, rejection reason, live-edit warning, live preview, quality score |
 | `companySettings.ts` + `company-settings.css` | create/edit company, page content (`companies.profile`), GPKD upload + `submit_company_verification`, team members |
-| `pipeline.ts` + `candidates.css` | candidate board — real ATS pipeline (Phase 7): KPI tiles count by kanban column name, drawer actions, scorecards, offers, talent search, CSV export, search box and the Bảng / Kanban toggle |
-| `candidateTable.ts` | table view of the board: "Đang xét" / per-stage / "Đã loại" tabs with counts, sortable columns (name, match, GPA, scorecard score, applied), row selection with bulk Chuyển vòng / Nhắn tin / Xuất CSV / Từ chối, 25 rows a page; a row opens the same drawer, `order()` feeds the drawer's Trước / Sau |
+| `pipeline.ts` + `candidates.css` | candidate board — real ATS pipeline (Phase 7): KPI tiles count by kanban column name, drawer actions, scorecards, offers, talent search, Excel export, search box and the Bảng / Kanban toggle |
+| `candidateTable.ts` | table view of the board: "Đang xét" / per-stage / "Đã loại" tabs with counts, sortable columns (name, match, GPA, scorecard score, applied), row selection with bulk Chuyển vòng / Nhắn tin / Xuất Excel / Từ chối, 25 rows a page; a row opens the same drawer, `order()` feeds the drawer's Trước / Sau |
 | `recruiting.css` | UI refresh styles: employer dashboard (`rc-*` classes, stat strip, job table) and post-job restyle; linked from employer and post-job |
 | `shortcuts.ts` | dashboard design links about applicants → candidates board |
 
 **Data:** `companies`, `company_members`, `company_documents` (+ storage `company-documents/<company_id>/`, `company-assets/<company_id>/`), `jobs`, `job_skills`, `screening_questions` / `screening_question_keys`, `applications` (counts), RPC `company_interviews`.
+
+**Gói đăng tin:** `billing.ts` opens from the employer dashboard for company owners and managers.
+It uses `posting-billing` through `api.ts` for package prices, checkout and recent orders.
+Supabase activates packages after SePay confirms the transfer. While a paid package is active,
+managers can select one public, open job using **Đưa lên nổi bật** in the dashboard and remove the
+selection in **Gói đăng tin**. See [SePay setup](../../../../backend/README.md#sepay-posting-packages).
 
 **Watch out**
 - The drawer shows the CV submitted with the application and the latest saved evaluation. A recruiter editing a scorecard sees their own saved evaluation.

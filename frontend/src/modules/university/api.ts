@@ -107,7 +107,8 @@ export function studentCount(id: string, status = 'all') {
   return exactCount(q);
 }
 export function placementStudentCount(id: string, statuses: Enums<'application_status'>[] = []) {
-  let q = supabase.from('profiles').select('id, student_profiles!inner(university_id), applications!applications_student_id_fkey!inner(status)', head)
+  let q = supabase.from('profiles')
+    .select('id, student_profiles!student_profiles_user_id_fkey!inner(university_id), applications!applications_student_id_fkey!inner(status)', head)
     .eq('student_profiles.university_id', id);
   if (statuses.length) q = q.in('applications.status', statuses);
   return exactCount(q);

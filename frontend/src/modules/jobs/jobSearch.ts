@@ -152,6 +152,7 @@ export async function setupJobs() {
       const match = score == null || score < 30 ? null
         : item(`${score}% phù hợp`, score >= 70 ? 'jobs-row__match' : 'jobs-row__match jobs-row__match--mid');
       meta.replaceChildren(
+        ...(job.is_featured ? [item('Nổi bật', 'jobs-row__featured')] : []),
         item(formatStipend(job.stipend_min, job.stipend_max), 'jobs-row__stipend'),
         ...(match && currentRole() === 'student' ? [match] : []),
         item(`Đăng ${relativeTime(job.published_at)}`),

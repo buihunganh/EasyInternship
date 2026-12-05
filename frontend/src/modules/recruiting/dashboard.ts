@@ -5,13 +5,15 @@ import { allPages, TABLE_SIZE } from '../../core/pagination';
 import { flash } from '../../core/auth';
 import { label, routes, jobHref } from '../../core/navigation';
 import { dialog, toast } from '../../core/ui/feedback';
-import { bind, csv, esc, value } from '../../core/ui/actions';
+import { bind, esc, value } from '../../core/ui/actions';
+import { downloadExcelReport, excelDate, excelReportDate } from '../../core/ui/excelReport';
 import { showError } from '../../core/errors';
 import { formatDateTime, formatStipend, jobStatusLabel, relativeTime, scheduleLabel, workTypeLabel } from '../../core/format';
 import { el, stateBlock, verifiedBadge } from '../../core/render';
 import { areaChart } from '../../core/ui/charts';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { publicUrl } from '../../core/supabase';
+import { openPostingBilling } from './billing';
 import {
   applicationsByDay, companyJobCount, departments, applicationStats, changeJobStatus, companyFunnel, companyJobs, deleteDraft, duplicateJob, myCompany,
   searchCandidates, startConversation, submitJob, todayInterviews,
@@ -94,6 +96,13 @@ export async function setupDashboard() {
   const company = await myCompany().catch(error => { showError(error); return null; });
   if (!company) { flash('Hãy tạo hồ sơ doanh nghiệp trước khi đăng tin.'); location.replace(routes['company-settings']); return; }
   renderHeader(company);
+  const canManageBilling = company.member_role === 'owner' || company.member_role === 'admin';
+  const canFeatureJob = canManageBilling && company.verification_status === 'verified';
+  if (canManageBilling) {
+    const billing = el('button', { className: 'ui-btn ui-btn--neutral', type: 'button', 'aria-haspopup': 'dialog' }, 'Gói đăng tin');
+    bind(billing, () => openPostingBilling(company.id));
+    document.querySelector('.rc-actions')?.prepend(billing);
+  }
 
   // Header actions
   document.querySelectorAll<HTMLButtonElement>('.rc-actions button').forEach(b => {
@@ -169,12 +178,19 @@ export async function setupDashboard() {
     const link = el('a', { className: 'rc-job__link' }, 'Xem Pipeline ATS') as HTMLAnchorElement;
     if (job.status === 'active' || (job.application_count ?? 0) > 0) { link.href = `${routes.candidates}?job=${job.id}`; link.dataset.appControl = 'pipeline'; }
     else { link.href = jobHref(job.id); link.dataset.appControl = 'preview'; link.textContent = 'Xem trước tin'; }
+    const links = el('div', { className: 'rc-job__links' }, link);
+    if (canFeatureJob && job.status === 'active' && !job.university_id && (!job.deadline || Date.parse(job.deadline) > Date.now())) {
+      const promote = el('button', { className: 'ui-btn ui-btn--tertiary ui-btn--sm', type: 'button',
+        'aria-label': `Đưa lên nổi bật: ${job.title}`, 'aria-haspopup': 'dialog' }, 'Đưa lên nổi bật');
+      bind(promote, () => openPostingBilling(id, job));
+      links.append(promote);
+    }
     const c = el('div', { className: 'ui-row rc-job' },
       el('div', { className: 'ui-row__body rc-job__main' },
         el('h3', { className: 'ui-row__title' }, job.title),
         el('p', { className: 'rc-meta rc-meta--1' }, line1),
         el('p', { className: 'rc-meta rc-meta--2' }, line2),
-        link),
+        links),
       el('div', { className: 'rc-cell rc-cell--status' }, el('span', { className: `ei-chip ei-chip-${job.status}` }, jobStatusLabel[job.status] ?? job.status)),
       cell('Tổng hồ sơ nộp', el('strong', {}, String(job.application_count ?? 0)), fresh ? el('small', {}, ` (+${fresh} mới)`) : ''),
       cell('Lượt xem tin', el('strong', {}, String(job.view_count ?? 0))),
@@ -392,10 +408,19 @@ export async function setupDashboard() {
   search?.addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => render(1), 250); });
   department?.addEventListener('change', () => render(1));
   if (exportButton) bind(exportButton, async () => {
-    const jobs = await allPages((page, size) => companyJobs(id, page, [], '', '', size));
-    csv(`tin-tuyen-dung-${new Date().toISOString().slice(0, 10)}.csv`, [
-    ['Vị trí', 'Trạng thái', 'Phòng ban', 'Số lượng', 'Hồ sơ', 'Lượt xem', 'Ngày đăng'],
-    ...jobs.map(j => [j.title, jobStatusLabel[j.status] ?? j.status, j.department ?? '', String(j.openings ?? 0), String(j.application_count ?? 0), String(j.view_count ?? 0), j.published_at ? j.published_at.slice(0, 10) : '']),
-  ]); });
+    try {
+      const jobs = await allPages((page, size) => companyJobs(id, page, [], '', '', size));
+      await downloadExcelReport(`tin-tuyen-dung-${excelReportDate()}`, [{
+        name: 'Tin tuyển dụng',
+        title: 'Danh sách tin tuyển dụng',
+        columns: [['Vị trí', 40], ['Trạng thái', 22], ['Phòng ban', 25], ['Số lượng', 14],
+          ['Hồ sơ', 13], ['Lượt xem', 14], ['Ngày đăng', 17]],
+        rows: jobs.map(j => [
+          j.title, jobStatusLabel[j.status] ?? j.status, j.department, j.openings ?? 0,
+          j.application_count ?? 0, j.view_count ?? 0, excelDate(j.published_at),
+        ]),
+      }]);
+    } catch (error) { showError(error); }
+  });
   await load();
 }

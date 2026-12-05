@@ -2751,6 +2751,42 @@ export type Database = {
         Returns: undefined
       }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_posting_orders: {
+        Args: {
+          p_export?: boolean
+          p_page?: number
+          p_size?: number
+          p_status?: string
+          p_term?: string
+        }
+        Returns: Json
+      }
+      admin_posting_transfers: {
+        Args: {
+          p_export?: boolean
+          p_from?: string
+          p_page?: number
+          p_reason?: string
+          p_size?: number
+          p_status?: string
+          p_term?: string
+          p_to?: string
+        }
+        Returns: Json
+      }
+      admin_review_posting_transfer: {
+        Args: {
+          p_note: string
+          p_outcome: string
+          p_provider_id: string
+          p_source: string
+        }
+        Returns: undefined
+      }
+      advance_sepay_cursor: {
+        Args: { p_bank_account: string; p_next: string; p_previous: string }
+        Returns: undefined
+      }
       application_match_scores: {
         Args: { p_job: string }
         Returns: {
@@ -2766,6 +2802,10 @@ export type Database = {
           p_job: string
         }
         Returns: string
+      }
+      cancel_posting_checkout: {
+        Args: { p_company: string; p_order: string; p_user: string }
+        Returns: undefined
       }
       certify_internship_report: {
         Args: { p_approve: boolean; p_note?: string; p_report: string }
@@ -2823,6 +2863,10 @@ export type Database = {
       get_moderation_kpis: { Args: { p_months?: number }; Returns: Json }
       get_platform_kpis: {
         Args: { p_from?: string; p_to?: string }
+        Returns: Json
+      }
+      get_posting_billing: {
+        Args: { p_company: string; p_user: string }
         Returns: Json
       }
       get_university_placement: {
@@ -2896,10 +2940,27 @@ export type Database = {
         Returns: undefined
       }
       record_job_view: { Args: { p_job: string }; Returns: undefined }
+      record_sepay_transfer: {
+        Args: {
+          p_account: string
+          p_amount: number
+          p_booked_at: string
+          p_code: string
+          p_payload: Json
+          p_provider_id: string
+          p_reference: string
+          p_source: string
+        }
+        Returns: boolean
+      }
       register_for_event: { Args: { p_event: string }; Returns: string }
       request_student_verification: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      reserve_ai_writing_request: {
+        Args: { p_feature: string; p_user: string }
+        Returns: string
       }
       reserve_cv_summary_request: {
         Args: { p_student: string }
@@ -3010,6 +3071,7 @@ export type Database = {
           id: string
           industry_id: number
           is_exclusive: boolean
+          is_featured: boolean
           match_score: number
           perks: string[]
           published_at: string
@@ -3037,6 +3099,14 @@ export type Database = {
         }
         Returns: string
       }
+      sepay_reconciliation_state: {
+        Args: { p_account: string; p_bank_account: string }
+        Returns: Json
+      }
+      set_posting_feature: {
+        Args: { p_company: string; p_job: string; p_user: string }
+        Returns: undefined
+      }
       set_user_status: {
         Args: {
           p_reason?: string
@@ -3048,6 +3118,16 @@ export type Database = {
       start_conversation: {
         Args: { p_company?: string; p_with_user: string }
         Returns: string
+      }
+      start_posting_checkout: {
+        Args: {
+          p_account: string
+          p_bank: string
+          p_company: string
+          p_package: string
+          p_user: string
+        }
+        Returns: undefined
       }
       submit_company_verification: {
         Args: { p_company: string }

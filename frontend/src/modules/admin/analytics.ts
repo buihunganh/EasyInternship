@@ -2,11 +2,11 @@
 // from the analytics warehouse, refreshed nightly. And "Cài đặt": platform_settings (admins only, RLS).
 import * as api from './api';
 import { esc } from '../../core/ui/actions';
-import { csv } from '../../core/ui/actions';
+import { downloadExcelReport, excelDate, excelFormats } from '../../core/ui/excelReport';
 import { toast } from '../../core/ui/feedback';
 import { areaChart, donut } from '../../core/ui/charts';
 import { showError } from '../../core/errors';
-import { formatDateTime } from '../../core/format';
+import { formatDate, formatDateTime } from '../../core/format';
 
 const METRICS: [keyof api.PlatformDay, string][] = [
   ['new_students', 'Sinh viên mới'], ['new_employers', 'Nhà tuyển dụng mới'], ['jobs_published', 'Tin được xuất bản'],
@@ -71,7 +71,7 @@ export async function renderAnalytics(panel: HTMLElement, alive: () => boolean) 
   panel.innerHTML = `<div class="admin-analytics">
     <div class="admin-analytics__bar"><div class="ui-pills" role="group" aria-label="Khoảng thời gian">${ranges}</div>
       <span class="admin-muted">Số liệu từ kho dữ liệu, cập nhật hằng đêm</span>
-      <button type="button" class="ei-button" data-export="kpi">Xuất CSV</button></div>
+      <button type="button" class="ei-button" data-export="kpi">Xuất Excel</button></div>
     ${days.length ? charts : '<p class="admin-empty">Kho dữ liệu chưa có số liệu cho khoảng thời gian này.</p>'}
     ${modMix}
     <section class="ui-card admin-ov-card"><h2 class="admin-ov-title">Kiểm duyệt theo tháng</h2>${modTable}</section>
@@ -81,11 +81,29 @@ export async function renderAnalytics(panel: HTMLElement, alive: () => boolean) 
     panel.innerHTML = '<div class="app-state app-state-loading" role="status"><p>Đang tải dữ liệu...</p></div>';
     renderAnalytics(panel, alive).catch(error => showError(error));
   }));
-  panel.querySelector('[data-export=kpi]')?.addEventListener('click', () => csv(`kpi-nen-tang-${iso(from)}_${iso(to)}.csv`, [
-    ['Ngày', ...METRICS.map(([, l]) => l)], ...days.map(d => [d.date, ...METRICS.map(([k]) => String(n(d[k])))]),
-    [], ['Tháng', 'Duyệt tin', 'Từ chối', 'Tỷ lệ từ chối', 'Gỡ tin', 'Xác thực DN', 'Khóa TK', 'TG duyệt TB (giờ)', 'Báo cáo mở', 'Đã đóng', 'Lừa phí', 'TG xử lý TB (giờ)'],
-    ...months.map(m => [m.month, m.jobs_approved, m.jobs_rejected, m.job_reject_rate ?? '', m.jobs_taken_down, m.companies_verified, m.users_suspended, m.avg_hours_to_job_decision ?? '', m.reports_opened, m.reports_closed, m.scam_fee_reports, m.avg_hours_to_resolve ?? ''].map(v => String(v ?? ''))),
-  ]));
+  panel.querySelector('[data-export=kpi]')?.addEventListener('click', () => {
+    void downloadExcelReport(`kpi-nen-tang-${iso(from)}_${iso(to)}`, [{
+      name: 'Nền tảng theo ngày',
+      title: 'Chỉ số nền tảng theo ngày',
+      context: `${formatDate(from)} đến ${formatDate(to)}`,
+      columns: [['Ngày', 16], ...METRICS.map(([, name]) => [name, 23] as const)],
+      rows: days.map(d => [excelDate(d.date), ...METRICS.map(([key]) => n(d[key]))]),
+    }, {
+      name: 'Kiểm duyệt theo tháng',
+      title: 'Kết quả kiểm duyệt theo tháng',
+      columns: [
+        ['Tháng', 14, excelFormats.month], ['Duyệt tin', 14], ['Từ chối', 14],
+        ['Tỷ lệ từ chối', 18, excelFormats.percent], ['Gỡ tin', 14], ['Xác thực DN', 17], ['Khóa TK', 15],
+        ['TG duyệt TB (giờ)', 21, excelFormats.decimal], ['Báo cáo mở', 16], ['Đã đóng', 14], ['Lừa phí', 14],
+        ['TG xử lý TB (giờ)', 21, excelFormats.decimal],
+      ],
+      rows: months.map(m => [
+        excelDate(m.month), m.jobs_approved, m.jobs_rejected, m.job_reject_rate, m.jobs_taken_down,
+        m.companies_verified, m.users_suspended, m.avg_hours_to_job_decision, m.reports_opened,
+        m.reports_closed, m.scam_fee_reports, m.avg_hours_to_resolve,
+      ]),
+    }]).catch(showError);
+  });
 }
 
 const settingLabels: Record<string, string> = {
@@ -93,7 +111,6 @@ const settingLabels: Record<string, string> = {
   offer_default_expiry_days: 'Số ngày phản hồi offer mặc định',
   default_pipeline_stages: 'Các cột Kanban mặc định cho tin mới',
   commission_rate: 'Tỷ lệ hoa hồng mỗi lượt tuyển thành công',
-  posting_packages: 'Gói đăng tin',
 };
 
 export async function renderSettings(panel: HTMLElement, alive: () => boolean) {

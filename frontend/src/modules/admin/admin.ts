@@ -4,24 +4,28 @@ import { allPages } from '../../core/pagination';
 // reports and the audit log, all on live data through the admin RPCs.
 import { currentProfile, currentRole, initSession, signOut } from '../../core/session';
 import { dialog, toast } from '../../core/ui/feedback';
-import { csv, esc } from '../../core/ui/actions';
+import { esc } from '../../core/ui/actions';
+import { downloadExcelReport, excelDate, excelFormats, excelReportDate } from '../../core/ui/excelReport';
 import { renderAnalytics, renderSettings } from './analytics';
 import { showError } from '../../core/errors';
-import { formatDate, formatDateTime, formatStipend, jobStatusLabel, relativeTime, verifyStatusLabel, workTypeLabel } from '../../core/format';
+import { formatDate, formatDateTime, formatStipend, formatVnd, jobStatusLabel, relativeTime, verifyStatusLabel, workTypeLabel } from '../../core/format';
 import { companyHref, jobHref } from '../../core/navigation';
 import * as api from './api';
 import { auditTable, formatAuditAction, reportReason, reportTarget, roleNames } from './labels';
 import { overviewSkeleton, renderOverview } from './overview';
+import { renderPostingPackages } from './postingPackages';
+import { createTransferFilters, renderPostingTransfers, transferStatuses } from './postingTransfers';
 import '../../styles/platform.css';
 
-type Tab = 'overview' | 'companies' | 'jobs' | 'users' | 'reports' | 'audit' | 'analytics' | 'settings';
+type Tab = 'overview' | 'companies' | 'jobs' | 'users' | 'reports' | 'audit' | 'analytics' | 'posting-packages' | 'posting-orders' | 'posting-transfers' | 'settings';
 const titles: Record<Tab, string> = {
   overview: 'Tổng quan hệ thống', companies: 'Thẩm định doanh nghiệp', jobs: 'Duyệt tin tuyển dụng',
   users: 'Quản lý tài khoản', reports: 'Báo cáo vi phạm', audit: 'Nhật ký thao tác',
-  analytics: 'Phân tích nền tảng', settings: 'Cài đặt nền tảng',
+  analytics: 'Phân tích nền tảng', 'posting-packages': 'Gói đăng tin', 'posting-orders': 'Đơn gói đăng tin',
+  'posting-transfers': 'Đối soát thanh toán', settings: 'Cài đặt nền tảng',
 };
 /** Tabs that render their own panel (no search / filters / pager). */
-const panelTabs: Tab[] = ['overview', 'analytics', 'settings'];
+const panelTabs: Tab[] = ['overview', 'analytics', 'posting-packages', 'settings'];
 const descriptions: Record<Tab, string> = {
   overview: 'Những việc cần xử lý trên nền tảng.',
   companies: 'Kiểm tra mã số thuế và giấy phép kinh doanh trước khi cấp tích xanh.',
@@ -30,16 +34,24 @@ const descriptions: Record<Tab, string> = {
   reports: 'Xem phản ánh, ghi nhận kết quả xác minh và xử lý.',
   audit: 'Mọi quyết định quản trị kèm người thực hiện và lý do.',
   analytics: 'Chỉ số tăng trưởng, tuyển dụng và kiểm duyệt theo ngày và theo tháng.',
-  settings: 'Tham số vận hành dùng chung (thời hạn tin, cột Kanban mặc định, gói tin).',
+  'posting-packages': 'Quản lý giá, hạn mức tin hoạt động và thời hạn của từng gói.',
+  'posting-orders': 'Xem doanh nghiệp đã chọn gói nào, trạng thái thanh toán và thời hạn sử dụng.',
+  'posting-transfers': 'Tra giao dịch SePay theo mã đơn, số tiền hoặc tham chiếu ngân hàng. Ngày lọc tính theo giờ Việt Nam.',
+  settings: 'Tham số vận hành dùng chung, như thời hạn tin và cột Kanban mặc định.',
 };
+const postingOrderLabels = {
+  active: 'Đang hiệu lực', pending: 'Chờ thanh toán', ended: 'Gói đã hết hiệu lực', expired: 'Đơn đã hết hạn', cancelled: 'Đã hủy',
+} satisfies Record<api.PostingOrder['status'], string>;
 const statusFilters: Partial<Record<Tab, [string, string][]>> = {
   companies: [['pending', 'Chờ thẩm định'], ['verified', 'Đã xác thực'], ['rejected', 'Bị từ chối'], ['revoked', 'Đã thu hồi'], ['unverified', 'Chưa gửi hồ sơ']],
   jobs: [['pending_approval', 'Chờ duyệt'], ['active', 'Đang tuyển'], ['rejected', 'Bị từ chối'], ['paused', 'Tạm dừng'], ['closed', 'Đã đóng'], ['expired', 'Hết hạn']],
   users: [['pending_verification', 'Chờ kích hoạt'], ['active', 'Hoạt động'], ['suspended', 'Tạm khóa']],
   reports: [['open', 'Chờ xử lý'], ['in_review', 'Đang xem xét'], ['resolved', 'Đã xử lý'], ['dismissed', 'Không vi phạm']],
-  audit: [['job', 'Tin tuyển dụng'], ['company', 'Doanh nghiệp'], ['user', 'Tài khoản'], ['report', 'Báo cáo']],
+  audit: [['job', 'Tin tuyển dụng'], ['company', 'Doanh nghiệp'], ['user', 'Tài khoản'], ['report', 'Báo cáo'], ['payment', 'Thanh toán']],
+  'posting-orders': Object.entries(postingOrderLabels),
+  'posting-transfers': Object.entries(transferStatuses),
 };
-const defaultFilter: Partial<Record<Tab, string>> = { companies: 'pending', jobs: 'pending_approval', users: '', reports: 'open' };
+const defaultFilter: Partial<Record<Tab, string>> = { companies: 'pending', jobs: 'pending_approval', users: '', reports: 'open', 'posting-transfers': 'open' };
 const accountStatus: Record<string, string> = { active: 'Hoạt động', pending_verification: 'Chờ kích hoạt', suspended: 'Tạm khóa', deactivated: 'Ngừng hoạt động' };
 const reportStatus: Record<string, string> = { open: 'Chờ xử lý', in_review: 'Đang xem xét', resolved: 'Đã xử lý', dismissed: 'Không vi phạm' };
 
@@ -47,7 +59,11 @@ const tabs = Object.keys(titles) as Tab[];
 
 const panel = document.getElementById('admin-panel')!;
 const search = document.getElementById('admin-search') as HTMLInputElement;
+const defaultSearchPlaceholder = search.placeholder;
+const defaultSearchLabel = search.getAttribute('aria-label') ?? 'Tìm kiếm';
 const roleSelect = document.getElementById('admin-role') as HTMLSelectElement | null;
+const transferFilters = createTransferFilters();
+document.getElementById('admin-toolbar')!.append(transferFilters.node);
 const filters = document.getElementById('admin-filters')!;
 const count = document.getElementById('admin-count')!;
 const pager = document.getElementById('admin-pager')!;
@@ -62,6 +78,7 @@ let targetNames = new Map<string, string>();
 let targetCounts = new Map<string, number>();
 let searchTimer = 0;
 let loadToken = 0;
+let exportingPostingOrders = false;
 
 const chip = (status: string, text: string) => `<span class="ei-chip ei-chip-${esc(status)}">${esc(text)}</span>`;
 const table = (headings: string[], body: string) =>
@@ -97,10 +114,19 @@ async function renderStats() {
 
 async function chooseTab() {
   clearTimeout(searchTimer);
-  const hash = location.hash.slice(1) as Tab;
+  const [fragment, query] = location.hash.slice(1).split('?', 2);
+  const hash = fragment as Tab;
   tab = tabs.includes(hash) ? hash : 'overview';
-  search.value = '';
-  status = defaultFilter[tab] ?? '';
+  const isPostingOrders = tab === 'posting-orders';
+  const isPostingTransfers = tab === 'posting-transfers';
+  const billingSearch = isPostingOrders ? 'Tìm doanh nghiệp, tên gói hoặc mã đơn'
+    : isPostingTransfers ? 'Mã đơn, tham chiếu, số tiền hoặc doanh nghiệp' : '';
+  search.value = isPostingOrders || isPostingTransfers ? new URLSearchParams(query).get('term')?.slice(0, 200) ?? '' : '';
+  search.placeholder = billingSearch || defaultSearchPlaceholder;
+  search.setAttribute('aria-label', billingSearch || defaultSearchLabel);
+  status = search.value && isPostingTransfers ? '' : defaultFilter[tab] ?? '';
+  transferFilters.reset();
+  transferFilters.node.hidden = !isPostingTransfers;
   pageNo = 1;
   targetNames.clear();
   const isUsers = tab === 'users';
@@ -138,8 +164,30 @@ async function load() {
       return;
     }
     if (tab === 'analytics') { await renderAnalytics(panel, () => token === loadToken); return; }
+    if (tab === 'posting-packages') {
+      await renderPostingPackages(panel, () => token === loadToken, () => { void load(); });
+      return;
+    }
     if (tab === 'settings') { await renderSettings(panel, () => token === loadToken); return; }
     const options = { page: pageNo, size: PAGE_SIZE, term: search.value.trim() };
+    if (tab === 'posting-orders') {
+      const result = await api.listPostingOrders(status, options);
+      if (token !== loadToken) return;
+      pageNo = result.page;
+      renderPostingOrders(result);
+      renderPager(result.total);
+      return;
+    }
+    if (tab === 'posting-transfers') {
+      const query = { status, term: options.term, ...transferFilters.values() };
+      const result = await api.listPostingTransfers(query, options);
+      if (token !== loadToken) return;
+      pageNo = result.page;
+      count.textContent = `${result.total.toLocaleString('vi-VN')} bản ghi`;
+      renderPostingTransfers(panel, result.rows, query, () => { if (tab === 'posting-transfers') void load(); });
+      renderPager(result.total);
+      return;
+    }
     const result = tab === 'companies' ? await api.listCompanies(status as never, options)
       : tab === 'jobs' ? await api.listJobs(status as never, options)
       : tab === 'users' ? await api.listUsers({ status, role: roleSelect?.value }, options)
@@ -234,7 +282,7 @@ function render(total: number) {
   } else if (tab === 'audit') {
     const list = rows as Audit[];
     count.textContent = `${total} thao tác`;
-    panel.innerHTML = (list.length ? `<div class="admin-export"><button type="button" class="ei-button" data-export="audit"><span class="material-symbols-outlined" aria-hidden="true">download</span>Xuất CSV (${total})</button></div>` : '') + (list.length ? table(['Thời gian', 'Thao tác', 'Đối tượng', 'Lý do'], list.map(a => {
+    panel.innerHTML = (list.length ? `<div class="admin-export"><button type="button" class="ei-button" data-export="audit"><span class="material-symbols-outlined" aria-hidden="true">download</span>Xuất Excel (${total})</button></div>` : '') + (list.length ? table(['Thời gian', 'Thao tác', 'Đối tượng', 'Lý do'], list.map(a => {
       const actor = a.actor as { full_name?: string; email?: string } | null;
       const actorName = actor?.full_name || actor?.email || 'Hệ thống';
       const actionText = formatAuditAction(a.action);
@@ -259,6 +307,28 @@ function render(total: number) {
   renderPager(total);
 }
 
+function renderPostingOrders({ rows: orders, total, paid_count, paid_total_vnd }: Awaited<ReturnType<typeof api.listPostingOrders>>) {
+  count.textContent = `${total} đơn`;
+  const revenue = paid_total_vnd == null || paid_count == null
+    ? '<p class="admin-muted">Cần cập nhật cơ sở dữ liệu để xem doanh thu.</p>'
+    : `<strong>${esc(formatVnd(paid_total_vnd))}</strong>
+       <p class="admin-muted">${paid_count.toLocaleString('vi-VN')} đơn đã xác nhận thanh toán theo bộ lọc hiện tại</p>`;
+  const overview = `<section class="admin-order-revenue" aria-labelledby="admin-order-revenue-title">
+    <h2 id="admin-order-revenue-title">Doanh thu gói đăng tin</h2>
+    ${revenue}
+  </section>`;
+  const orderTable = orders.length ? `<div class="admin-export"><button type="button" class="ei-button" data-export="posting-orders" ${exportingPostingOrders ? 'disabled aria-busy="true"' : ''}><span class="material-symbols-outlined" aria-hidden="true">download</span>Xuất Excel</button></div>`
+    + table(['Doanh nghiệp', 'Gói đăng tin', 'Thanh toán', 'Trạng thái'], orders.map(order => {
+    const statusStyle = order.status === 'active' ? 'active' : order.status === 'pending' ? 'pending' : 'closed';
+    return `<tr><td><a href="${esc(companyHref(order.company_id))}" target="_blank" rel="noopener"><strong>${esc(order.company_name)}</strong></a></td>
+      <td data-label="Gói đăng tin"><strong>${esc(order.package_name)}</strong><small>${esc(order.package_code)} · ${order.max_active_jobs} tin · ${order.duration_days} ngày</small></td>
+      <td data-label="Thanh toán"><strong>${esc(formatVnd(order.amount_vnd))}</strong><small>${esc(order.payment_code)} · Tạo ${esc(formatDateTime(order.created_at))}</small>${order.paid_at ? `<small>Đã thanh toán ${esc(formatDateTime(order.paid_at))}</small>` : ''}<small><a class="admin-transfer-link" href="#posting-transfers?term=${encodeURIComponent(order.payment_code)}">Tra giao dịch</a></small></td>
+      <td data-label="Trạng thái">${chip(statusStyle, postingOrderLabels[order.status])}${order.active_until ? `<small>Hạn gói ${esc(formatDateTime(order.active_until))}</small>`
+        : order.status === 'pending' ? `<small>Hạn thanh toán ${esc(formatDateTime(order.expires_at))}</small>` : ''}</td></tr>`;
+  }).join('')) : empty('Không có đơn gói đăng tin khớp với bộ lọc.');
+  panel.innerHTML = overview + orderTable;
+}
+
 /** Ask for a reason (required unless `optional`), then run `fn`. */
 function confirmWithReason(title: string, subject: string, fn: (reason: string) => Promise<void>, { optional = false, extra = '' } = {}) {
   dialog(title, `<p><strong>${esc(subject)}</strong></p>${extra}<label>${optional ? 'Ghi chú (không bắt buộc)' : 'Lý do / kết quả xác minh'}<textarea name="reason" ${optional ? '' : 'required'} maxlength="1000" placeholder="Ghi rõ lý do để lưu vào nhật ký..."></textarea></label>`, 'Xác nhận', async form => {
@@ -270,12 +340,53 @@ function confirmWithReason(title: string, subject: string, fn: (reason: string) 
 }
 
 panel.addEventListener('click', async event => {
+  const exportOrders = (event.target as Element).closest<HTMLButtonElement>('button[data-export=posting-orders]');
+  if (exportOrders) {
+    if (exportingPostingOrders) return;
+    const term = search.value.trim();
+    const filter = status;
+    exportingPostingOrders = true;
+    exportOrders.disabled = true;
+    exportOrders.setAttribute('aria-busy', 'true');
+    try {
+      const [report, { exportPostingOrdersExcel }] = await Promise.all([
+        api.listPostingOrders(filter, { term, exportAll: true }),
+        import('./postingOrdersExcel'),
+      ]);
+      if (!report.rows.length) { toast('Không có đơn gói đăng tin khớp với bộ lọc.'); return; }
+      await exportPostingOrdersExcel(report.rows, postingOrderLabels, {
+        term, status: postingOrderLabels[filter as api.PostingOrder['status']] ?? 'Tất cả trạng thái',
+      });
+    } catch (error) { showError(error); }
+    finally {
+      exportingPostingOrders = false;
+      const current = panel.querySelector<HTMLButtonElement>('button[data-export=posting-orders]');
+      if (current) { current.disabled = false; current.removeAttribute('aria-busy'); }
+    }
+    return;
+  }
   if ((event.target as Element).closest('button[data-export=audit]')) {
     const term = search.value.trim(), prefix = status;
     try {
       const audit = await allPages((page, size) => api.listAudit({ term, page, size }, prefix));
       const names = await api.resolveTargetNames(audit);
-      csv(`nhat-ky-quan-tri-${new Date().toISOString().slice(0, 10)}.csv`, api.auditCsvRows(audit, names, formatAuditAction));
+      await downloadExcelReport(`nhat-ky-quan-tri-${excelReportDate()}`, [{
+        name: 'Nhật ký quản trị',
+        title: 'Nhật ký thao tác quản trị',
+        columns: [
+          ['Thời gian', 23, excelFormats.dateTime], ['Người thực hiện', 32], ['Vai trò', 21], ['Thao tác', 30],
+          ['Bảng', 22], ['Đối tượng', 34], ['Mã đối tượng', 38], ['Lý do', 47],
+        ],
+        rows: audit.map(a => {
+          const actor = a.actor as { full_name?: string; email?: string } | null;
+          return [
+            excelDate(a.created_at), actor?.full_name || actor?.email || 'Hệ thống',
+            a.actor_role ? roleNames[a.actor_role] ?? a.actor_role : '',
+            formatAuditAction(a.action), a.target_table, a.target_id ? names.get(a.target_id) : null,
+            a.target_id, a.reason,
+          ];
+        }),
+      }]);
     } catch (error) { showError(error); }
     return;
   }
@@ -363,6 +474,7 @@ search.addEventListener('input', () => {
   searchTimer = window.setTimeout(load, 250);
 });
 roleSelect?.addEventListener('change', () => { pageNo = 1; void load(); });
+transferFilters.node.addEventListener('change', () => { pageNo = 1; void load(); });
 filters.addEventListener('click', event => {
   const pill = (event.target as Element).closest<HTMLButtonElement>('button[data-status]');
   if (!pill || pill.dataset.status === status) return;

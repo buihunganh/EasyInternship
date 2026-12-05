@@ -41,14 +41,16 @@ try {
     if (await drawer.count() > 0) {
       step('clicked applicant card and applicant drawer is active');
     }
+    const closeDrawer = page.locator('#closeDrawerBtn');
+    if (await closeDrawer.isVisible()) await closeDrawer.click();
   }
 
-  // 4. Check CSV export button
-  const exportBtn = page.locator('button:has-text("Xuất"), button[title*="Xuất"]').first();
-  if (await exportBtn.count() > 0) {
-    assert.ok(await exportBtn.isVisible(), 'export button is visible');
-    step('export CSV button is available');
-  }
+  // 4. The candidate export downloads an Excel workbook.
+  const exportBtn = page.locator('button[title="Xuất Excel"]');
+  const [download] = await Promise.all([page.waitForEvent('download'), exportBtn.click()]);
+  assert.match(download.suggestedFilename(), /^ung-vien-.*\.xlsx$/);
+  assert.equal(await download.failure(), null);
+  step('candidate Excel export downloaded');
 
   // 5. Sign in as student and verify student-side hiring loop visibility
   await logout(page);

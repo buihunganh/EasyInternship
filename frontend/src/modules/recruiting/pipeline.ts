@@ -2,11 +2,12 @@ import { pagedList, renderPager, pagerAfter } from '../../core/ui/pager';
 import { TABLE_SIZE } from '../../core/pagination';
 // Candidate board (Phase 7): real ATS pipeline, Kanban columns from pipeline_stages,
 // applicant drawer with CV preview, screening answers, status history, interview scheduling,
-// scorecards, offers, talent search, and CSV export.
+// scorecards, offers, talent search, and Excel export.
 import { flash } from '../../core/auth';
 import { label, routes } from '../../core/navigation';
 import { dialog, toast } from '../../core/ui/feedback';
-import { bind, csv, esc, field, value } from '../../core/ui/actions';
+import { bind, esc, field, value } from '../../core/ui/actions';
+import { downloadExcelReport, excelDate, excelFormats, excelReportDate } from '../../core/ui/excelReport';
 import { showError } from '../../core/errors';
 import {
   applicationStatusLabel, formatDate, formatDateTime, formatVnd, localDateTimeInput, relativeTime, rsvpStatusLabel
@@ -114,7 +115,7 @@ export async function setupCandidates() {
     move: app => promptMoveStage(app),
     bulkMove: apps => promptBulkMove(apps),
     bulkMessage: apps => promptBulkMessage(apps),
-    bulkExport: apps => exportCsv(apps, 'da-chon'),
+    bulkExport: apps => exportCandidates(apps, true),
     bulkReject: apps => promptBulkReject(apps),
   });
   const search = el('input', { type: 'search', placeholder: 'Tìm theo tên, email, trường, kỹ năng', 'aria-label': 'Tìm ứng viên' });
@@ -234,21 +235,28 @@ export async function setupCandidates() {
     }, { keepOpen: true });
   }
 
-  function exportCsv(list: JobApplication[], suffix = '') {
-    csv(`ung-vien-${currentJob.title.replace(/\s+/g, '-').toLowerCase()}${suffix ? `-${suffix}` : ''}-${new Date().toISOString().slice(0, 10)}.csv`, [
-      ['Họ và tên', 'Email', 'Vị trí', 'Trường Đại học', 'GPA', 'Vòng tuyển dụng', 'Trạng thái', 'Điểm đánh giá', 'Ngày nộp'],
-      ...list.map(a => [
-        a.student?.full_name || '',
-        a.student?.email || '',
+  function exportCandidates(list: JobApplication[], selected = false) {
+    const date = excelReportDate();
+    const file = `ung-vien-${selected ? 'da-chon-' : ''}${date}-${currentJob.title.replace(/\s+/g, '-').toLowerCase()}`;
+    void downloadExcelReport(file, [{
+      name: 'Ứng viên',
+      title: selected ? 'Danh sách ứng viên đã chọn' : 'Danh sách ứng viên',
+      columns: [
+        ['Họ và tên', 29], ['Email', 35], ['Vị trí', 35], ['Trường đại học', 34], ['GPA', 10, excelFormats.decimal],
+        ['Vòng tuyển dụng', 24], ['Trạng thái', 24], ['Điểm đánh giá', 18, excelFormats.decimal], ['Ngày nộp', 17],
+      ],
+      rows: list.map(a => [
+        a.student?.full_name,
+        a.student?.email,
         currentJob.title,
         a.student?.student_profile?.university?.name || '',
-        a.student?.student_profile?.gpa != null ? String(a.student.student_profile.gpa) : '',
+        a.student?.student_profile?.gpa,
         stages.find(s => s.id === a.stage_id)?.name || stages[0]?.name || '',
         applicationStatusLabel[a.status] || a.status,
-        a.score != null ? String(a.score) : '',
-        formatDate(a.applied_at),
+        a.score,
+        excelDate(a.applied_at),
       ]),
-    ]);
+    }]).catch(showError);
   }
 
   // ── Drawer: Trước / Sau through the list the recruiter is looking at (table order or kanban columns), J / K keys
@@ -1129,7 +1137,7 @@ export async function setupCandidates() {
   document.querySelectorAll<HTMLButtonElement>('main .candidate-workspace > div:first-child button').forEach(b => {
     const text = label(b);
     if (/Xuất Excel/.test(text)) {
-      bind(b, () => exportCsv(getFilteredApplications()));
+      bind(b, () => exportCandidates(getFilteredApplications()));
     } else if (/Gửi mail|Nhắn tin loạt/.test(text)) {
       // The design's "Gửi mail loạt" never sent anything; it now messages every candidate in the current filter
       const labelSpan = [...b.querySelectorAll('span')].find(sp => /Gửi mail/.test(sp.textContent || ''));
