@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CV | Internships.io</title><meta property="og:site_name" content="Internships.io"><meta property="og:type" content="website"><meta property="og:locale" content="vi_VN"><meta property="og:title" content="CV | Internships.io"><meta property="og:description" content="CV công khai trên Internships.io."><meta name="twitter:card" content="summary">
+  <meta name="description" content="CV công khai trên Internships.io.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles/app.css">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/design-system.css">
+  <link rel="stylesheet" href="/src/modules/profile-cv/profile-cv.css">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
+<body data-page="cv">
+  <header></header>
+  <main class="ei-page">
+    <div class="ui-card public-cv-bar">
+      <div>
+        <span class="ei-muted">CV công khai</span>
+        <h1 id="cv-title">Đang tải CV...</h1>
+        <p class="ei-muted" id="cv-updated"></p>
+      </div>
+      <div class="public-cv-actions">
+        <button type="button" class="ui-btn ui-btn--neutral ui-btn--sm" id="cv-file" hidden>Mở tệp PDF</button>
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="cv-print">In / Lưu PDF</button>
+      </div>
+    </div>
+    <article id="a4-cv-sheet" class="public-cv-sheet" aria-label="Nội dung CV"></article>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

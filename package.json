@@ -10,21 +10,37 @@
     "test": "node frontend/tests/smoke-test.mjs",
     "test:account": "node frontend/tests/account-test.mjs",
     "test:demo": "node frontend/tests/demo-test.mjs",
+    "test:community": "node frontend/tests/community-profile-test.mjs",
     "test:admin": "node frontend/tests/admin-test.mjs",
     "test:design": "node frontend/tests/design-system-test.mjs",
     "test:buttons": "node frontend/tests/button-audit.mjs",
+    "test:e2e": "node frontend/tests/e2e/accounts.e2e.mjs && node frontend/tests/e2e/discovery.e2e.mjs && node frontend/tests/e2e/posting.e2e.mjs && node frontend/tests/e2e/apply.e2e.mjs && node frontend/tests/e2e/hiring.e2e.mjs && node frontend/tests/e2e/hiring-loop.e2e.mjs && node frontend/tests/e2e/messaging.e2e.mjs",
+    "test:db": "node --test \"backend/supabase/tests/*.test.mjs\"",
+    "db:types": "npx supabase gen types typescript --project-id rzawsonjjqdpcoqfxbir --schema public > frontend/src/core/database.types.ts",
+    "db:seed": "node backend/scripts/seed-demo.mjs",
+    "db:seed:internship": "node backend/scripts/seed-internship-demo.mjs",
+    "db:seed:showcase": "node backend/scripts/seed-showcase.mjs",
     "db:new": "npx supabase --workdir backend migration new",
-    "db:push": "npx supabase --workdir backend db push",
-    "db:migrations": "npx supabase --workdir backend migration list",
-    "db:link": "npx supabase --workdir backend link"
+    "db:push": "npx supabase --workdir backend db push --linked",
+    "db:migrations": "npx supabase --workdir backend migration list --linked",
+    "db:link": "npx supabase --workdir backend link",
+    "fn:deploy": "npx supabase --workdir backend functions deploy notify-email job-alerts",
+    "diagrams:export": "node diagrams/export.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.55.0",
+    "@electric-sql/pglite": "^0.5.14",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.5",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.9.2",
     "vite": "^6.4.1"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.109.0"
+    "@supabase/supabase-js": "^2.118.0",
+    "qrcode": "^1.5.4"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
