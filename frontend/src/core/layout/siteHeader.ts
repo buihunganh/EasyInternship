@@ -3,6 +3,7 @@ import { currentProfile, currentRole, roleLabel } from '../session';
 import { publicUrl } from '../supabase';
 import { esc } from '../ui/actions';
 import { isRecruiterWorkspace, workspaceHref } from '../workspace';
+import { BRAND_MARK_SVG } from './brandMark';
 
 type NavItem = [key: string, icon: string, label: string, href: string];
 
@@ -49,7 +50,7 @@ export function renderSiteHeader(page: string) {
     <div class="site-header-inner">
       <div class="site-header-start">
         <a class="site-header-brand" href="${recruiter ? '/pages/employer/' : '/'}" aria-label="${recruiter ? 'Tổng quan tuyển dụng' : 'Internships.io — Trang chủ'}">
-          <span class="site-header-mark" aria-hidden="true">i</span><span class="site-header-wordmark">Internships.io</span>
+          <span class="site-header-mark" aria-hidden="true">${BRAND_MARK_SVG}</span><span class="site-header-wordmark">Internships.io</span>
         </a>
         ${recruiter ? '' : `<div class="site-header-search" role="search">
           <span class="material-symbols-outlined" aria-hidden="true">search</span>

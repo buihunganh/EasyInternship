@@ -1,4 +1,5 @@
 import { dialog } from '../ui/feedback';
+import { BRAND_MARK_SVG } from './brandMark';
 
 /** Footer links shared by the page footer and the right-rail footer. `null` = page not built yet. */
 const footerLinks: [label: string, href: string | null][] = [
@@ -38,7 +39,7 @@ function linkRow(className: string) {
 function copyright() {
   const p = document.createElement('p');
   p.className = 'site-footer-copy';
-  p.innerHTML = `<span class="site-footer-brand" aria-hidden="true">i</span><span>Internships.io © ${new Date().getFullYear()}</span>`;
+  p.innerHTML = `<span class="site-footer-brand" aria-hidden="true">${BRAND_MARK_SVG}</span><span>Internships.io © ${new Date().getFullYear()}</span>`;
   return p;
 }
 
