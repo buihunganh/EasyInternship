@@ -52,15 +52,16 @@ type WritingTask = {
   context: Record<string, string>;
   instruction: string;
   responseSchema?: Record<string, unknown>;
-  maxOutputTokens?: number;
+  maxOutputTokens: number;
   output: (text: string) => Record<string, unknown> | null;
 };
 
 export function plainTextTask(context: Record<string, string>, instruction: string, field: string,
-  limit: number, normalize = (text: string) => text): WritingTask {
+  limit: number, maxOutputTokens: number, normalize = (text: string) => text): WritingTask {
   return {
     context,
     instruction,
+    maxOutputTokens,
     output(text) {
       const result = normalize(text);
       return result && result.length <= limit ? { [field]: result } : null;
@@ -99,7 +100,7 @@ export function geminiWritingHandler(feature: 'cv-summary' | 'job-description',
     if (reservation !== 'allowed') return json({ error: 'unavailable' }, 503);
 
     try {
-      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
@@ -107,7 +108,8 @@ export function geminiWritingHandler(feature: 'cv-summary' | 'job-description',
           contents: [{ role: 'user', parts: [{ text: JSON.stringify(task.context) }] }],
           generationConfig: {
             temperature: 0.3,
-            maxOutputTokens: task.maxOutputTokens ?? 1024,
+            thinkingConfig: { thinkingLevel: 'MINIMAL' },
+            maxOutputTokens: task.maxOutputTokens,
             ...(task.responseSchema ? { responseMimeType: 'application/json', responseJsonSchema: task.responseSchema } : {}),
           },
         }),

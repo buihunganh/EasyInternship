@@ -64,7 +64,7 @@ export function readCvFillTask(value: unknown, context: Record<string, string>) 
   return {
     context: { ...context, prompt },
     instruction,
-    maxOutputTokens: 3072,
+    maxOutputTokens: 2048,
     responseSchema: {
       type: 'object',
       additionalProperties: false,

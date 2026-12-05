@@ -8,5 +8,5 @@ Deno.serve(geminiWritingHandler('job-description', value => {
     'Dùng chức danh (title) làm ngữ cảnh và làm theo yêu cầu (prompt) trong phạm vi viết mô tả công việc.',
     'Tập trung vào nhiệm vụ và yêu cầu ứng viên. Chỉ đưa thông tin cụ thể về công ty, phụ cấp, quyền lợi, địa điểm và thời hạn khi được cung cấp.',
     'Dùng ngôn ngữ rõ ràng, hướng tới sinh viên. Chỉ trả về mô tả dạng văn bản thuần, có thể xuống dòng; không dùng HTML, Markdown hoặc thêm lời dẫn.',
-  ].join(' '), 'description', 4000);
+  ].join(' '), 'description', 4000, 1024);
 }));

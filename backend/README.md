@@ -63,7 +63,7 @@ Check deliveries in Resend and calls in Dashboard → Edge Functions → Logs; s
 
 ## Writing with Gemini
 
-Both functions use Gemini 3.5 Flash-Lite. `cv-summary` drafts a Vietnamese CV summary for an active student
+Both functions use Gemini 3.1 Flash-Lite with its minimum thinking level. `cv-summary` drafts a Vietnamese CV summary for an active student
 using the position, field of study, school, skills and project titles. When the student provides a prompt,
 the function returns suggestions for the requested blank fields. It uses the existing student quota RPC
 for both modes. `job-description` drafts a Vietnamese
