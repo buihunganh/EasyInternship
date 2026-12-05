@@ -1,7 +1,7 @@
 // Phase 5 "posting" (BR-07 … BR-16): employer registers → creates company → uploads GPKD → admin verifies →
 // employer posts → admin rejects (reason shown) → edit + resubmit → admin approves → guests see it;
 // dashboard lifecycle actions; a live edit goes back to moderation.
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { APP, cleanup, demo, login, ready, service, track, trackErrors, uniqueEmail } from './helpers.mjs';
 
@@ -80,8 +80,45 @@ try {
   await employer.fill('#salary-min', '5000000');
   await employer.fill('#salary-max', '7000000');
   await employer.check('label:has-text("Mentor 1-on-1") input');
-  await employer.click('div.min-h-\\[220px\\]');
-  await employer.keyboard.type('Tham gia kiểm thử tự động cho sản phẩm thanh toán, viết test case và báo cáo lỗi hằng tuần cùng mentor.');
+  const descriptionEditor = employer.getByRole('textbox', { name: 'Mô tả công việc', exact: true });
+  const original = 'Mô tả đang soạn';
+  await descriptionEditor.fill(original);
+  const aiRoute = '**/functions/v1/job-description';
+  const requests = [];
+  const generated = 'Tham gia kiểm thử tự động cho sản phẩm thanh toán, viết test case và báo cáo lỗi hằng tuần cùng mentor.';
+  const revised = generated + '\nTrao đổi tiến độ với nhóm vào thứ Sáu.';
+  await employer.route(aiRoute, async route => {
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
+      'access-control-allow-methods': 'POST, OPTIONS',
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    requests.push(route.request().postDataJSON());
+    if (requests.length === 1) return route.fulfill({ status: 429, headers, json: { error: 'rate_limited' } });
+    return route.fulfill({ headers, json: { description: generated } });
+  });
+  await employer.getByRole('button', { name: 'Hỗ trợ viết bằng AI', exact: true }).click();
+  const writingDialog = employer.getByRole('dialog', { name: 'Hỗ trợ viết bằng AI' });
+  const prompt = 'Viết mô tả thực tập kiểm thử tự động, tập trung vào test case và báo cáo lỗi.';
+  const promptInput = writingDialog.getByLabel('Yêu cầu cho AI');
+  const generate = writingDialog.getByRole('button', { name: 'Tạo mô tả', exact: true });
+  assert.equal(requests.length, 0);
+  await promptInput.fill(prompt);
+  await generate.click();
+  await expect(writingDialog.getByRole('alert')).toContainText('Bạn đã đạt giới hạn tạo gợi ý.');
+  await expect(promptInput).toHaveValue(prompt);
+  await expect(descriptionEditor).toHaveText(original);
+  await generate.click();
+  const suggestion = writingDialog.getByLabel('Mô tả đề xuất');
+  await expect(suggestion).toHaveValue(generated);
+  assert.deepEqual(requests, [{ title: jobTitle, prompt }, { title: jobTitle, prompt }]);
+  await expect(descriptionEditor).toHaveText(original);
+  await suggestion.fill(revised);
+  await writingDialog.getByRole('button', { name: 'Áp dụng mô tả', exact: true }).click();
+  assert.equal(await descriptionEditor.innerText(), revised);
+  await employer.unroute(aiRoute);
+  step('AI description sends only the title and prompt, preserves the draft on error, and applies the edited suggestion');
   await employer.fill('input[placeholder^="+ Thêm"]', 'Git');
   await employer.press('input[placeholder^="+ Thêm"]', 'Enter');
   await employer.click('button:has-text("Thêm câu hỏi")');
@@ -95,8 +132,9 @@ try {
   const jobId = new URL(employer.url()).searchParams.get('id');
   await employer.click('form button[type=submit]');
   await employer.waitForSelector('dialog:has-text("Đã gửi tin để duyệt")');
-  const { data: saved } = await service.from('jobs').select('status, perks, stipend_min, industry_id, skills:job_skills(skill:skills(name)), questions:screening_questions(question, is_knockout)').eq('id', jobId).single();
+  const { data: saved } = await service.from('jobs').select('status, description, perks, stipend_min, industry_id, skills:job_skills(skill:skills(name)), questions:screening_questions(question, is_knockout)').eq('id', jobId).single();
   assert.equal(saved.status, 'pending_approval');
+  assert.equal(saved.description, revised);
   assert.equal(saved.stipend_min, 5000000);
   assert.ok(saved.perks.some(p => /Mentor/.test(p)));
   assert.deepEqual(saved.skills.map(s => s.skill.name), ['Git']);

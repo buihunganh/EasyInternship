@@ -146,6 +146,22 @@ export type JobFields = Pick<Database['public']['Tables']['jobs']['Insert'],
   'title' | 'description' | 'department' | 'openings' | 'work_type' | 'schedule' | 'address' | 'city' | 'target_study_years' |
   'target_majors' | 'perks' | 'stipend_min' | 'stipend_max' | 'stipend_negotiable' | 'deadline' | 'industry_id' | 'university_id'>;
 
+export async function generateJobDescription(title: string, prompt: string) {
+  const { data, error } = await supabase.functions.invoke<{ description?: string }>('job-description', {
+    body: { title, prompt },
+    timeout: 30000,
+  });
+  const status = error?.context instanceof Response ? error.context.status : null;
+  if (status === 401) throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  if (status === 403) throw new Error('Tính năng này dành cho tài khoản nhà tuyển dụng đang hoạt động.');
+  if (status === 429) throw new Error('Bạn đã đạt giới hạn tạo gợi ý. Vui lòng thử lại sau.');
+  const description = typeof data?.description === 'string' ? data.description.trim() : '';
+  if (error || !description || description.length > 4000) {
+    throw new Error('Chưa thể tạo mô tả công việc. Vui lòng thử lại sau.');
+  }
+  return description;
+}
+
 /** Company hiring funnel from the analytics warehouse (refreshed nightly, Phase 11). */
 /** Applications received per day for the last `days` days (oldest first), counted client-side from one bounded read. */
 export async function applicationsByDay(company: string, days = 30) {

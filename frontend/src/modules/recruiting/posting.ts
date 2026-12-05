@@ -11,7 +11,8 @@ import { el } from '../../core/render';
 import { publicUrl } from '../../core/supabase';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import {
-  getJobForEdit, listIndustries, myCompany, partnerUniversities, replaceQuestions, saveJob, submitJob, syncSkills,
+  generateJobDescription, getJobForEdit, listIndustries, myCompany, partnerUniversities,
+  replaceQuestions, saveJob, submitJob, syncSkills,
   type EditableJob, type JobFields, type QuestionInput,
 } from './api';
 
@@ -272,6 +273,54 @@ export async function setupPosting() {
     }
   }
 
+  function openJobWriting() {
+    const jobTitle = title.value.trim().slice(0, 200);
+    dialog('Hỗ trợ viết bằng AI', `
+      <label for="recruiting-job-ai-prompt">Yêu cầu cho AI</label>
+      <textarea id="recruiting-job-ai-prompt" name="prompt" maxlength="2000" required
+        placeholder="Viết mô tả cho thực tập sinh Frontend, nêu 3 nhiệm vụ với React và yêu cầu kiến thức HTML, CSS."></textarea>
+      <p class="app-muted">Chức danh và yêu cầu này sẽ được gửi đến Google Gemini.</p>
+    `, 'Tạo mô tả', async dialogForm => {
+      const draft = dialogForm.querySelector<HTMLTextAreaElement>('[name=description]');
+      if (draft) {
+        const description = draft.value.trim();
+        if (!description) throw new Error('Vui lòng nhập mô tả trước khi áp dụng.');
+        editor.innerText = description;
+        refresh();
+        toast('Đã áp dụng mô tả. Bạn có thể chỉnh sửa trước khi lưu tin.');
+        return;
+      }
+
+      const promptField = dialogForm.querySelector<HTMLTextAreaElement>('[name=prompt]')!;
+      const prompt = promptField.value.trim();
+      if (!prompt) throw new Error('Vui lòng nhập yêu cầu cho AI.');
+      const submit = dialogForm.querySelector<HTMLButtonElement>('button[type=submit]')!;
+      promptField.disabled = true;
+      submit.textContent = 'Đang tạo mô tả…';
+      try {
+        const description = await generateJobDescription(jobTitle, prompt);
+        if (!dialogForm.closest('dialog')?.open) return false;
+        const output = el('textarea', {
+          id: 'recruiting-job-ai-description', name: 'description', rows: 9,
+          maxLength: 4000, required: true, value: description,
+        });
+        dialogForm.querySelector('.app-dialog-content')!.replaceChildren(
+          el('label', { htmlFor: output.id }, 'Mô tả đề xuất'),
+          output,
+          el('p', { className: 'app-muted' }, 'Bạn có thể chỉnh sửa tại đây. Áp dụng sẽ thay phần mô tả hiện tại.'),
+        );
+        output.focus();
+        submit.textContent = 'Áp dụng mô tả';
+        return false;
+      } finally {
+        if (promptField.isConnected) {
+          promptField.disabled = false;
+          submit.textContent = 'Tạo mô tả';
+        }
+      }
+    }, { keepOpen: true });
+  }
+
   // --- Save / submit ------------------------------------------------------------------------
   function validate(f: JobFields, forSubmit: boolean) {
     if (f.title.length < 3) { title.focus(); throw toAppError({ code: 'P0001', message: 'Vui lòng nhập chức danh tuyển dụng (tối thiểu 3 ký tự).' }); }
@@ -355,7 +404,8 @@ export async function setupPosting() {
   document.querySelectorAll<HTMLButtonElement>('main button').forEach(b => {
     const text = label(b), icon = b.querySelector('.material-symbols-outlined')?.textContent?.trim() || b.textContent?.trim() || '';
     if (b.type === 'submit') return;
-    if (/Lưu.*nháp/.test(text)) bind(b, () => void save(false));
+    if (b.id === 'recruiting-job-ai') bind(b, openJobWriting);
+    else if (/Lưu.*nháp/.test(text)) bind(b, () => void save(false));
     else if (/Xem trước/.test(text)) bind(b, () => dialog('Xem trước tin tuyển dụng', `<h3>${esc(title.value || 'Tên vị trí')}</h3><p class="app-muted">${esc(company!.name)} · ${esc(collect().city ?? '')}</p><p class="demo-prewrap">${esc(editor.innerText)}</p>`, 'Đóng'));
     else if (/Tiếp tục sang/.test(text)) bind(b, () => form.querySelectorAll('h2')[3]?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     else if (/Hủy bỏ/.test(text)) bind(b, () => dialog('Hủy thay đổi?', '<p>Các thay đổi chưa lưu sẽ bị bỏ.</p>', 'Hủy thay đổi', () => location.assign(jobId ? `${location.pathname}?id=${jobId}` : routes.employer)));
