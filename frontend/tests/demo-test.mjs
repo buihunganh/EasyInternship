@@ -17,9 +17,87 @@ try{
   await setSession(page,student);
 
   await goto('cv-builder');await page.locator('#input-fullname').fill('Demo Tester');await page.locator('#input-school').fill('Demo University');await page.locator('#input-github').fill('github.com/demo');await expect(page.locator('#a4-cv-sheet')).toContainText('Demo University');await expect(page.locator('#preview-links')).toContainText('github.com/demo');
+  const summary = page.locator('#input-summary');
+  const suggestion = 'Tôi mong muốn vận dụng kiến thức từ Demo University trong kỳ thực tập.';
+  const cvPrompt = 'Mình ứng tuyển Frontend Intern ở Đà Nẵng. Mình dùng React làm dự án Sổ chi tiêu.';
+  const project = { title: 'Sổ chi tiêu', stack: 'React', description: 'Xây dựng ứng dụng theo dõi chi tiêu bằng React.' };
+  const aiRoute = '**/functions/v1/cv-summary';
+  const sent = [];
+  await page.route(aiRoute, async route => {
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
+      'access-control-allow-methods': 'POST, OPTIONS',
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const body = route.request().postDataJSON();
+    sent.push(body);
+    const json = body.prompt ? { suggestions: {
+      title: 'Frontend Intern',
+      location: 'Đà Nẵng',
+      school: 'Trường do phản hồi AI đề xuất',
+      summary: 'Đoạn tóm tắt có sẵn cần được giữ lại.',
+      skills: ['React'],
+      projectTitle: project.title,
+      projectStack: project.stack,
+      projectDescription: project.description,
+    } } : { summary: suggestion };
+    await route.fulfill({ headers, json });
+  });
+  await summary.fill('Tóm tắt do sinh viên viết.');
+  const suggest = page.getByRole('button', { name: 'Gợi ý viết bằng AI', exact: true });
+  await suggest.click();
+  assert.equal(sent.length, 0);
+  await submit();
+  await expect(page.locator('dialog[open]')).toContainText(suggestion);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].school, 'Demo University');
+  assert.deepEqual(Object.keys(sent[0]).sort(), ['major', 'projects', 'school', 'skills', 'title']);
+  await expect(summary).toHaveValue('Tóm tắt do sinh viên viết.');
+  await page.getByRole('button', { name: 'Áp dụng gợi ý', exact: true }).click();
+  await expect(summary).toHaveValue(suggestion);
+  await expect(page.locator('#preview-summary')).toHaveText(suggestion);
+
+  const title = page.locator('#input-title');
+  const location = page.locator('#input-location');
+  await title.fill('');
+  await location.fill('');
+  await suggest.click();
+  const writingDialog = page.getByRole('dialog', { name: 'Gợi ý viết bằng AI' });
+  await writingDialog.getByLabel('Yêu cầu cho AI').fill(cvPrompt);
+  assert.equal(sent.length, 1);
+  await submit();
+  await expect(writingDialog).toContainText('Chọn các mục bạn muốn điền vào CV.');
+  assert.equal(sent[1].prompt, cvPrompt);
+  assert.deepEqual(Object.keys(sent[1]).sort(), ['fields', 'major', 'projects', 'prompt', 'school', 'skills', 'title']);
+  assert.ok(sent[1].fields.includes('title') && sent[1].fields.includes('projectTitle'));
+  for (const field of ['fullname', 'school', 'summary', 'github']) assert.ok(!sent[1].fields.includes(field));
+  await expect(writingDialog).not.toContainText('Trường do phản hồi AI đề xuất');
+  await expect(title).toHaveValue('');
+  await expect(page.locator('[data-demo-project]')).toBeHidden();
+  await writingDialog.getByRole('checkbox', { name: /^Địa điểm/ }).uncheck();
+  const projectName = writingDialog.getByRole('checkbox', { name: /^Tên dự án/ });
+  const applySuggestions = writingDialog.getByRole('button', { name: 'Áp dụng gợi ý', exact: true });
+  await projectName.uncheck();
+  await applySuggestions.click();
+  await expect(writingDialog.getByRole('alert')).toContainText('Chọn tên dự án');
+  await expect(title).toHaveValue('');
+  await projectName.check();
+  await applySuggestions.click();
+  await expect(title).toHaveValue('Frontend Intern');
+  await expect(location).toHaveValue('');
+  await expect(page.locator('#input-school')).toHaveValue('Demo University');
+  await expect(summary).toHaveValue(suggestion);
+  await expect(page.locator('[data-demo-project]')).toBeVisible();
+  await expect(page.locator('.cvb-extra--skill')).toContainText('React');
+  await expect(page.locator('#a4-cv-sheet')).toContainText(project.title);
+  await expect(page.locator('#a4-cv-sheet')).toContainText(project.description);
+  await page.unroute(aiRoute);
   await page.getByRole('button',{name:'Thêm dự án mới',exact:true}).click();await page.locator('dialog input[name=title]').fill('Demo Project');await page.locator('dialog textarea').fill('Project description');await submit();await expect(page.locator('#a4-cv-sheet')).toContainText('Demo Project');await page.getByRole('button',{name:/Lưu & Cập nhật/}).click();await expect(page.locator('#app-feedback')).toContainText(/Đã tạo CV|Đã lưu CV/);await expect(page).toHaveURL(/[?&]id=/);await page.reload();await ready(page);await expect(page.locator('#preview-name')).toHaveText('DEMO TESTER');await expect(page.locator('#a4-cv-sheet')).toContainText('Demo Project');
   await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));await page.emulateMedia({media:'print'});await expect(page.locator('input:visible')).toHaveCount(0);await expect(page.locator('#demo-print-region')).toBeVisible();await page.emulateMedia({media:'screen'});await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
-  console.log('CV live fields, project CRUD, persistence and print isolation passed.');
+  await expect(page.locator('#preview-target')).toHaveText('Frontend Intern');
+  await expect(page.locator('#a4-cv-sheet')).toContainText(project.description);
+  console.log('CV summary, AI field selection, project CRUD, persistence and print isolation passed.');
 
   await page.getByRole('link', { name: 'Liên hệ hỗ trợ', exact: true }).click();
   await expect(page).toHaveURL(/\/pages\/help\/#lien-he$/);

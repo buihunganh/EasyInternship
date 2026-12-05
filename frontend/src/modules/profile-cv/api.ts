@@ -60,6 +60,39 @@ export async function recentApplications(limit = 3) {
 // --- CVs ------------------------------------------------------------------------------
 export type CvRow = Pick<Tables<'cvs'>, 'id' | 'title' | 'source' | 'template' | 'file_path' | 'is_default' | 'is_public' | 'public_slug' | 'updated_at'> & { content: CvContent | Record<string, never> };
 
+type CvWritingContext = { title: string; major: string; school: string; skills: string; projects: string };
+
+async function invokeCvWriting(body: CvWritingContext | (CvWritingContext & { prompt: string; fields: string[] })) {
+  const { data, error } = await supabase.functions.invoke<{ summary?: unknown; suggestions?: unknown }>('cv-summary', {
+    body,
+    timeout: 30000,
+  });
+  if (error) {
+    const status = error.context instanceof Response ? error.context.status : null;
+    if (status === 401) throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+    if (status === 403) throw new Error('Tính năng này dành cho tài khoản sinh viên đang hoạt động.');
+    if (status === 429) throw new Error('Bạn đã đạt giới hạn tạo gợi ý. Vui lòng thử lại sau.');
+    throw new Error('Chưa thể tạo gợi ý CV. Vui lòng thử lại sau.');
+  }
+  return data;
+}
+
+export async function generateCvSummary(context: CvWritingContext) {
+  const data = await invokeCvWriting(context);
+  if (typeof data?.summary !== 'string' || !data.summary.trim() || data.summary.length > 500) {
+    throw new Error('Chưa thể tạo gợi ý CV. Vui lòng thử lại sau.');
+  }
+  return data.summary;
+}
+
+export async function generateCvFields(context: CvWritingContext, prompt: string, fields: string[]) {
+  const { suggestions } = await invokeCvWriting({ ...context, prompt, fields }) ?? {};
+  if (!suggestions || typeof suggestions !== 'object' || Array.isArray(suggestions)) {
+    throw new Error('Chưa thể tạo gợi ý điền CV. Vui lòng thử lại sau.');
+  }
+  return suggestions as Record<string, unknown>;
+}
+
 const cvColumns = 'id, title, source, template, content, file_path, is_default, is_public, public_slug, updated_at';
 
 export async function myCvs() {

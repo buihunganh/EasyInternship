@@ -13,6 +13,11 @@
 
 **Data:** `profiles`, `student_profiles` (incl. `is_discoverable`), `student_skills` (+ `ensure_skill`), `cvs`; storage `avatars/<uid>/`, `cvs/<uid>/`. Applying freezes `cvs.content` into `applications.cv_snapshot`, which recruiters read in Phase 7, so keep `CvContent` backward compatible.
 
+**AI writing:** `cvBuilder.ts` calls the `cv-summary` Edge Function through `api.ts`. An empty prompt
+requests a summary. A prompt requests suggestions for blank CV fields and the student selects which
+ones to apply. The builder updates the draft and preview through the regular editor flow. See
+[Gemini deployment](../../../../backend/README.md#writing-with-gemini).
+
 **Storage (browser):** `internships:cv-draft:<cvId>` (or `:new`) holds unsaved CV edits.
 
 **Watch out**
