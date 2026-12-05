@@ -26,13 +26,44 @@ EasyInternshipp/
 
 ```bash
 npm install
+cp .env.example .env.local   # fill in the Supabase URL, anon key and service-role key
 npm run dev          # http://127.0.0.1:5173
 npm run build        # type-check + production build (the gate before every PR)
+npm run db:seed      # demo accounts (password Demo@2026): admin@, employer@, student@, officer@… demo.internships.io
+npm run db:seed:internship   # a hired intern with a certified internship report (anon key only)
 ```
 
-Tests run against the dev server, so start `npm run dev` first:
+### Demo accounts (password `Demo@2026`, domain `@demo.internships.io`)
+
+| Role | Account | Lands on | Try |
+|---|---|---|---|
+| Student | `student@` | `/` | search, apply, CV builder, My Applications, community |
+| Student (hired) | `intern@` | `/` | certified internship report, company review in the community |
+| Employer | `employer@` (TechNova), `hr.vng@` (VNG) | `/pages/employer/` | post jobs (incl. exclusive to a partner university), ATS board, offers, hiring funnel |
+| University officer | `officer@` (HCMUT) | `/pages/university-portal/` | verify students, exclusive jobs, certify reports, events + check-in, MoUs |
+| Admin | `admin@` (sign in at `/pages/admin-login/`) | `/pages/admin/` | moderation queues, analytics, settings, audit log |
+
+Public pages: `/pages/university/`, `/pages/verify/?code=…` (certificate check), `/pages/about/`, `/pages/help/`,
+`/pages/terms/`, `/pages/privacy/`.
+
+### Deploying
+
+1. **Frontend:** import the repo in Vercel (`vercel.json` is ready: `npm run build` → `frontend/dist`) and set
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Any static host works.
+2. **Supabase Auth:** add the production URL to `site_url` / `additional_redirect_urls` in `backend/supabase/config.toml`,
+   configure custom SMTP, then `npx supabase --workdir backend config push` (also uploads the Vietnamese e-mail
+   templates in `backend/supabase/templates/`).
+3. **Database:** `npm run db:push` (migrations), and for e-mail automation follow "E-mail automation" in
+   [backend/README.md](backend/README.md) (Resend key, `npm run fn:deploy`, two Vault secrets).
+4. **CI:** `.github/workflows/ci.yml` builds and runs `npm run test:db` on every pull request. The Browser E2E workflow runs `npm run test:e2e` against its own local Supabase stack with demo fixtures on pull requests to the default branch and pushes to that branch.
+
+Diagrams are exported to `diagrams/export/pdf` and `diagrams/export/png` (`npm run diagrams:export` regenerates them with the draw.io desktop app).
+
+Tests run against the dev server and the dev Supabase project, so start `npm run dev` and seed once:
 
 ```bash
+npm run test:db      # database business rules in PGlite (no server, no network)
+npm run test:e2e     # real-data flows: accounts, job discovery, posting & moderation
 npm test             # smoke test, every page
 npm run test:account # account menu, saved jobs, logout
 npm run test:demo    # end-to-end flows
@@ -47,6 +78,8 @@ Backend (Supabase CLI through `npx`, run from the repo root):
 npm run db:new -- <name>   # new migration in backend/supabase/migrations/
 npm run db:push            # apply pending migrations to the linked project
 npm run db:migrations      # local vs remote migration status
+npm run db:types           # regenerate frontend/src/core/database.types.ts
+npm run db:seed            # idempotent demo data (needs SUPABASE_SERVICE_ROLE_KEY)
 npm run db:link -- --project-ref <ref>
 ```
 
@@ -57,13 +90,15 @@ Each frontend module lives in `frontend/src/modules/<name>/` and owns its pages.
 | Module | Pages (`data-page`) | Covers | Diagrams | Owner |
 |---|---|---|---|---|
 | `accounts` | login, register | sign-in, sign-up, password reset | Process 1, Sequence_User_Authentication | |
-| `profile-cv` | profile, cv-builder | student profile, CV builder | Process 2 | |
+| `profile-cv` | profile, cv-builder, cv (public) | student profile, CV builder, public CV link | Process 2 | |
+| `applications` | applications | My Applications, saved jobs, job alerts | Process 4, Activity_Candidate_Apply | |
 | `jobs` | jobs (home), job-detail, company | search, job detail, company page | Process 3, Activity_Candidate_Apply | |
 | `recruiting` | employer, candidates, post-job | employer dashboard, ATS pipeline, posting jobs | Processes 3 & 5, Sequence_Employer_Recruitment_ATS | |
 | `messages` | messages | conversations | Process 6, Sequence_Direct_Messaging | |
 | `community` | community | posts, comments, reviews, reports | Process 7 | |
-| `university` | university | partner universities, events, inquiries | UseCase_University | |
-| `admin` | admin, admin-login | moderation, users, reports, audit | Process 9, Sequence_Job_Posting_Moderation | |
+| `university` | university, university-portal, verify | public university page, officer portal, certificate check | UseCase_University | |
+| `admin` | admin, admin-login | moderation, users, reports, audit, analytics, settings | Process 9, Sequence_Job_Posting_Moderation | |
+| `info` | about, help, terms, privacy | static reading pages linked from the footer | | |
 | `core` (shared) | all | header, footer, navigation, auth guard, dialogs, generic buttons | | whole team, reviewed by lead |
 | `backend` | – | database schema, RLS, RPCs, storage, analytics | Class_Diagram, all DFDs | |
 

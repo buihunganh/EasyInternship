@@ -1,48 +1,208 @@
-/* Focused recruiting workspace; keep cards readable instead of squeezing columns. */
-body[data-page=candidates]{background:var(--ui-page);color:var(--ui-text);font:14px/1.5 Inter, sans-serif}
-body[data-page=candidates]>aside{width:224px;border-right:1px solid var(--ui-border);box-shadow:none}
-body[data-page=candidates]>.pl-64{padding-left:224px}
-body[data-page=candidates] header{left:224px;background:#fff;border-bottom:1px solid var(--ui-border);box-shadow:none;padding:0 28px}
+/* /pages/candidates/ (ATS pipeline). The markup is design HTML enhanced by pipeline.ts, which finds nodes by their
+   Tailwind classes, so this file restyles in place and never moves DOM. Tokens only. */
+body[data-page=candidates]{background:var(--ui-page);color:var(--ui-text);font:var(--ui-text-sm)/1.5 var(--ui-font)}
 body[data-page=candidates] main{overflow:visible;background:var(--ui-page)}
-.candidate-workspace{padding:28px;gap:24px;max-width:1800px;margin:auto}
-.candidate-workspace>div:first-child{padding:0;background:transparent;box-shadow:none;gap:16px}
-.candidate-workspace h1{font-size:26px;line-height:1.3;font-weight:700}
-.candidate-workspace button{min-height:36px;line-height:1.4}
-#jobSelectorBtn{flex-wrap:wrap;text-align:left;box-shadow:none;max-width:100%}
-.candidate-metrics{gap:12px!important;grid-template-columns:repeat(4,minmax(0,1fr))}
-.candidate-metrics>div{padding:16px;border:1px solid var(--ui-border);box-shadow:none;border-radius:10px}
-.candidate-metrics>div>div:first-child>span:last-child,.candidate-metrics>div>div:last-child:not(.my-sm){display:none}
-.candidate-metrics .my-sm{margin:8px 0 0}
-.candidate-metrics .my-sm>span:first-child{font-size:28px}
+body[data-page=candidates] main>.candidate-workspace{padding-top:var(--ui-space-6)}
+.candidate-workspace{padding:var(--ui-space-5) var(--ui-space-6);gap:var(--ui-space-3);max-width:1800px;margin:0 auto}
+
+/* Title row: plain, no card */
+.candidate-workspace>div:first-child{padding:0;background:transparent;box-shadow:none;border-radius:0;gap:var(--ui-space-4)}
+.candidate-workspace h1{margin:0;font-size:var(--ui-text-2xl);font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--ui-text)}
+.candidate-workspace>div:first-child .rounded-full.bg-tertiary-container\/30,
+.candidate-workspace>div:first-child .animate-pulse{animation:none}
+.candidate-workspace>div:first-child>div:first-child>div:first-child>span:first-child{background:var(--ui-success-soft);color:var(--ui-success);font-weight:600}
+.candidate-workspace button{min-height:var(--ui-control-h-sm);line-height:1.4}
+.candidate-workspace>div:first-child>div:last-child button{border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-pill);background:var(--ui-surface);box-shadow:none;color:var(--ui-text);font-weight:600}
+.candidate-workspace>div:first-child>div:last-child button:hover{background:var(--ui-subtle)}
+.candidate-workspace>div:first-child .material-symbols-outlined{color:var(--ui-muted)!important}
+#jobSelectorBtn{flex-wrap:wrap;text-align:left;box-shadow:none;max-width:100%;border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-pill);background:var(--ui-surface)}
+
+/* Stat strip: one card, hairline dividers, no icon tiles */
+.candidate-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0!important;background:var(--ui-surface);border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow-card);overflow:hidden}
+.candidate-metrics>div{position:relative;padding:var(--ui-space-4) var(--ui-space-5);border:0;border-radius:0;box-shadow:none;background:transparent;gap:2px}
+.candidate-metrics>div+div{border-left:1px solid var(--ui-border)}
+.candidate-metrics>div>div:first-child{display:block}
+.candidate-metrics>div>div:first-child>span:first-child{font-size:var(--ui-text-xs);font-weight:400;color:var(--ui-muted)}
+.candidate-metrics>div>div:first-child>span:last-child,.candidate-metrics>div>div:last-child:not(.my-sm),.candidate-metrics>div>div:nth-child(3){display:none}
+.candidate-metrics .my-sm{margin:2px 0 0}
+.candidate-metrics .my-sm>span:first-child{font-size:var(--ui-text-2xl);font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--ui-text)}
 .candidate-metrics .my-sm>span:last-child{display:none}
-.candidate-metrics>div>div:nth-child(3){display:none}
-.candidate-filters{border:1px solid var(--ui-border);background:#fff;padding:16px}
-.candidate-filters summary{cursor:pointer;font-weight:600;min-height:24px}
-.candidate-filters summary span{font-size:12px;font-weight:400;color:var(--ui-muted);margin-left:12px}
-.candidate-filters[open]>div{margin-top:16px}
-.candidate-filters select{min-height:40px;border:1px solid #dde3ed;background:#f8fafc}
-.candidate-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.candidate-board>div{min-width:0;min-height:0;background:#eef2f6;padding:12px;gap:12px;border-radius:12px}
-.candidate-board h2{font-size:14px;line-height:1.5}
-.candidate-board>div>div:first-child{min-height:32px;gap:12px}
-.candidate-board>div>div:not(:first-child){padding:18px;border:1px solid #e0e6ee;box-shadow:none;background:#fff;gap:14px;border-radius:10px}
-.candidate-board img{width:40px;height:40px;flex-shrink:0}
+
+/* Filters: one hairline card, collapsed by default */
+.candidate-filters{border:0;background:var(--ui-surface);border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow-card);padding:var(--ui-space-3) var(--ui-space-4)}
+.candidate-filters summary{cursor:pointer;font-weight:600;min-height:24px;color:var(--ui-text)}
+.candidate-filters summary span{font-size:var(--ui-text-xs);font-weight:400;color:var(--ui-muted);margin-left:var(--ui-space-3)}
+.candidate-filters[open]>div{margin-top:var(--ui-space-3)}
+.candidate-filters select{min-height:var(--ui-control-h);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text)}
+.candidate-filters .bg-secondary-container,.candidate-filters .bg-surface-container{background:var(--ui-sunken);color:var(--ui-muted)}
+
+/* Board: neutral columns, white hairline cards */
+.candidate-board{display:flex!important;flex-wrap:nowrap;align-items:stretch;gap:var(--ui-space-3);overflow-x:auto;padding-bottom:var(--ui-space-2);scrollbar-width:thin;scrollbar-color:transparent transparent;scroll-snap-type:x proximity}
+.candidate-board:hover{scrollbar-color:var(--ui-border-strong) transparent}
+.candidate-board::-webkit-scrollbar{height:8px}.candidate-board::-webkit-scrollbar-thumb{background:transparent;border-radius:4px}.candidate-board:hover::-webkit-scrollbar-thumb{background:var(--ui-border-strong)}
+.candidate-board>div{flex:0 0 288px;width:288px;scroll-snap-align:start;min-width:0;min-height:0!important;background:var(--ui-subtle);padding:var(--ui-space-2);gap:var(--ui-space-2);border-radius:var(--ui-radius-card);box-shadow:inset 0 0 0 1px var(--ui-border)}
+.candidate-board h2{margin:0;font-size:var(--ui-text-sm);font-weight:600;line-height:1.5;color:var(--ui-text)}
+.candidate-board>div>div:first-child{min-height:32px;gap:var(--ui-space-2);padding:0 var(--ui-space-1)}
+.candidate-board>div>div:first-child>div>span:first-child{display:none}
+.candidate-board>div>div:first-child>span:last-child{height:20px;display:inline-flex;align-items:center;padding:0 var(--ui-space-2);border-radius:var(--ui-radius-pill);background:var(--ui-sunken);color:var(--ui-muted);font-size:var(--ui-text-xs);font-weight:600;font-variant-numeric:tabular-nums}
+.candidate-board>div>div:not(:first-child){padding:12px;border:0;box-shadow:var(--ui-shadow-card);background:var(--ui-surface);gap:var(--ui-space-2);border-radius:var(--ui-radius-card);transition:box-shadow var(--ui-fast) var(--ui-ease)}
+.candidate-board>div>div:not(:first-child):hover{box-shadow:var(--ui-shadow-raised)}
+.candidate-board img{width:40px;height:40px;flex-shrink:0;border-radius:50%}
 .candidate-board .animate-ping,.candidate-board .animate-pulse{animation:none}
-.candidate-board>div>div:not(:first-child)>div:first-child{flex-wrap:wrap;gap:12px}
+.candidate-board>div>div:not(:first-child)>div:first-child{flex-wrap:wrap;gap:var(--ui-space-2)}
 .candidate-board>div>div:not(:first-child)>div:first-child>div{min-width:0;flex:1}
-.candidate-board .font-headline-md{font-size:16px;line-height:1.5;color:var(--ui-text);font-weight:600}
-.candidate-board .font-label-sm{font-size:13px;line-height:1.45}
+.candidate-board .font-headline-md{font-size:var(--ui-text-sm);line-height:1.4;color:var(--ui-text);font-weight:600}
+.candidate-board .font-label-sm{font-size:var(--ui-text-xs);line-height:1.45}
 .candidate-board .text-on-surface-variant{color:var(--ui-muted)}
-.candidate-board .flex.items-center.justify-between{gap:12px}
-.candidate-board button{white-space:normal;padding:8px 12px}
+.candidate-board .flex.items-center.justify-between{gap:var(--ui-space-2)}
+.candidate-board button{display:inline-flex;align-items:center;white-space:nowrap;min-height:32px;padding:0 var(--ui-space-2);border:0;border-radius:var(--ui-radius-pill);background:transparent;color:var(--ui-muted);font-size:var(--ui-text-xs);font-weight:600;width:auto;flex:0 0 auto}
+.candidate-board button:hover{background:var(--ui-subtle);color:var(--ui-text)}
+.candidate-board button:where(:not(:first-child)){margin-top:0}
+.candidate-board button:is([class*="bg-primary"]):not(:hover){background:transparent}
+.candidate-board button.cand-secondary{border:1px solid var(--ui-border-strong);color:var(--ui-text)}
+.cand-nomatch{background:transparent!important;color:var(--ui-faint)!important;font-size:var(--ui-text-xs)!important;font-weight:400!important;padding:0!important}
+.cand-match{background:var(--ui-sunken);color:var(--ui-muted)}
+.cand-match.is-high{background:var(--ui-signal-soft)!important;color:var(--ui-signal)!important}
 .candidate-board .truncate{min-width:0;overflow:hidden;text-overflow:ellipsis}
-#targetCandidateCard{border-color:#bccbe8}
-#targetCandidateCard>div.absolute{position:static;align-self:flex-start;border-radius:5px;background:#e5f4ef;color:#17654f;font-size:12px}
+/* Match score and similar accent chips stay neutral; only knockout failures use the danger chip */
+.candidate-board .rounded-full[class*="bg-"]:not(.ei-chip):not(img){background:var(--ui-sunken);color:var(--ui-muted)}
+#targetCandidateCard{box-shadow:inset 0 0 0 2px var(--ui-primary)!important}
+#targetCandidateCard>div.absolute{position:static;align-self:flex-start;border-radius:var(--ui-radius-pill);background:var(--ui-primary-soft);color:var(--ui-primary);font-size:var(--ui-text-xs)}
 #targetCandidateCard>div:nth-child(2){margin-top:0}
-.candidate-extra{border-top:1px solid var(--ui-border);padding-top:12px;color:var(--ui-muted);font-size:13px}
-.candidate-extra summary{cursor:pointer;color:#405a8b;font-weight:500}
-.candidate-extra[open]>div{margin-top:12px}
-body[data-page=candidates] #candidateDrawer{position:fixed;inset:80px 20px 20px auto;width:min(460px,calc(100vw - 40px));max-height:calc(100dvh - 100px);overflow:auto;z-index:80;border:1px solid #dbe2ee;box-shadow:0 16px 60px #25324a33}
-@media(min-width:1600px){.candidate-board{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:1000px){.candidate-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.candidate-workspace{padding:20px}.candidate-board{grid-template-columns:1fr}}
-@media(max-width:767px){body[data-page=candidates]>.pl-64{padding-left:0}body[data-page=candidates] header{left:0;padding:0 16px}body[data-page=candidates] header>div:first-child{display:none}.candidate-workspace{padding:20px 16px}.candidate-workspace h1{font-size:23px}.candidate-filters summary span{display:block;margin:4px 0 0}.candidate-board{gap:16px}}
+.candidate-extra{border-top:1px solid var(--ui-border);padding-top:var(--ui-space-3);color:var(--ui-muted);font-size:var(--ui-text-xs)}
+.candidate-extra summary{cursor:pointer;color:var(--ui-muted);font-weight:600}
+.candidate-extra[open]>div{margin-top:var(--ui-space-3)}
+
+/* Detail drawer: right-side panel with section cards */
+body[data-page=candidates] #candidateDrawer{position:fixed;inset:calc(var(--ui-header-h) + var(--ui-space-3)) var(--ui-space-3) var(--ui-space-3) auto;width:min(460px,calc(100vw - 24px));max-height:none;overflow:auto;z-index:80;padding:var(--ui-space-4);gap:var(--ui-space-3);border:0;border-radius:var(--ui-radius-card);background:var(--ui-surface);box-shadow:var(--ui-shadow-overlay)}
+#candidateDrawer>div:first-child{padding-bottom:var(--ui-space-3);border-bottom:1px solid var(--ui-border)}
+#candidateDrawer>div:first-child>div:first-child>span:first-child{background:transparent;color:var(--ui-muted)}
+#candidateDrawer h3{font-size:var(--ui-text-xl);line-height:1.3;font-weight:600;color:var(--ui-text)}
+#candidateDrawer img{border-radius:50%;box-shadow:none}
+#candidateDrawer [data-cv-name]{overflow-wrap:anywhere}
+#candidateDrawer .bg-surface-container-low{background:var(--ui-subtle);border-radius:var(--ui-radius-card);box-shadow:inset 0 0 0 1px var(--ui-border)}
+#candidateDrawer .bg-surface-container-lowest{background:var(--ui-surface)}
+#candidateDrawer button:not(#closeDrawerBtn){min-height:var(--ui-control-h-sm);border-radius:var(--ui-radius-pill);font-weight:600}
+#candidateDrawer #makeOfferBtn{min-height:var(--ui-control-h);background:var(--ui-primary);border:1px solid var(--ui-primary);color:var(--ui-on-accent);box-shadow:none}
+#candidateDrawer #makeOfferBtn:hover{background:var(--ui-primary-hover)}
+#candidateDrawer .flex-1{border:1px solid var(--ui-border-strong);background:var(--ui-surface);color:var(--ui-text)}
+#candidateDrawer .flex-1:last-child{border-color:var(--ui-danger);color:var(--ui-danger);background:transparent}
+#candidateDrawer #closeDrawerBtn{width:32px;height:32px;border-radius:50%}
+
+@media(max-width:1000px){.candidate-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.candidate-metrics>div:nth-child(3){border-left:0}.candidate-metrics>div:nth-child(n+3){border-top:1px solid var(--ui-border)}.candidate-workspace{padding:var(--ui-space-4)}.candidate-board{gap:var(--ui-space-2)}}
+@media(max-width:767px){
+  body[data-page=candidates]>.pl-64{padding-left:0}
+  body[data-page=candidates] header{left:0}
+  .candidate-workspace{padding:var(--ui-space-4) var(--ui-space-3)}
+  .candidate-workspace h1{font-size:var(--ui-text-xl)}
+  .candidate-filters summary span{display:block;margin:4px 0 0}
+  .candidate-board>div{flex-basis:calc(100vw - 48px);width:calc(100vw - 48px);scroll-snap-align:center}
+  .candidate-board{scroll-snap-type:x mandatory}
+  body[data-page=candidates] #candidateDrawer{inset:var(--ui-header-h-mobile) 0 0 0;width:100%;border-radius:0}
+}
+@media(max-width:600px){
+  .candidate-workspace{padding:0 16px}
+  .candidate-workspace>div:first-child{padding:12px 0}
+  .candidate-workspace>div:first-child>div:first-child{flex-wrap:wrap;gap:8px}
+  .candidate-workspace>div:first-child>div:first-child>div:first-child{width:100%}
+  .candidate-workspace>div:first-child>div:last-child{width:100%;justify-content:flex-start}
+  #jobSelectorBtn{border-radius:12px}
+}
+/* wide screens: the 5 kanban columns share the width instead of clipping the last one */
+@media(min-width:1280px){
+  .candidate-board>div{flex:1 1 0;width:auto;min-width:220px}
+}
+.cand-actions{display:flex;flex-wrap:wrap;gap:var(--ui-space-1);align-items:center;margin-top:var(--ui-space-1);padding-top:var(--ui-space-2);border-top:1px solid var(--ui-border)}
+.candidate-board .cand-actions button{background:transparent!important;color:var(--ui-muted)!important}
+.candidate-board .cand-actions button:hover{background:var(--ui-subtle)!important;color:var(--ui-text)!important}
+.candidate-board .cand-actions button.cand-secondary{color:var(--ui-text)!important;border:1px solid var(--ui-border-strong)}
+
+/* ── Views: table (candidateTable.ts) and kanban; body[data-cand-view] is set by pipeline.ts render() ───────── */
+body[data-cand-view=table] .candidate-board{display:none!important}
+body[data-cand-view=board] .cand-table-view{display:none}
+.cand-table-view{flex:1 1 auto;min-width:0}
+
+/* Toolbar above both views: search + view toggle */
+.cand-viewbar{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-3);flex-wrap:wrap}
+.cand-search{display:flex;align-items:center;gap:var(--ui-space-2);flex:1 1 320px;max-width:420px;min-height:var(--ui-control-h);padding:0 var(--ui-space-3);border-radius:var(--ui-radius-control);background:var(--ui-surface);box-shadow:inset 0 0 0 1px var(--ui-border-strong)}
+.cand-search:focus-within{box-shadow:inset 0 0 0 2px var(--ui-primary)}
+.cand-search .material-symbols-outlined{font-size:20px;color:var(--ui-muted)}
+.cand-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ui-text);font:400 var(--ui-text-sm)/1.4 var(--ui-font)}
+.cand-view-toggle{display:inline-flex;gap:var(--ui-space-1)}
+body .cand-view-btn{display:inline-flex;align-items:center;gap:6px}
+.cand-view-btn .material-symbols-outlined{font-size:18px}
+
+/* Table card: stage tabs, bulk bar, table, pager */
+.cand-tabs{padding:0 var(--ui-space-2)}
+body .cand-tab{min-height:44px;padding:0 var(--ui-space-3)}
+.cand-tab .ui-chip{margin-left:6px}
+.cand-bulk{display:flex;align-items:center;gap:var(--ui-space-2);padding:var(--ui-space-2) var(--ui-space-4);background:var(--ui-subtle);border-bottom:1px solid var(--ui-border);font-weight:600}
+.cand-bulk[hidden]{display:none}
+.cand-bulk>span{margin-right:auto}
+.cand-table-wrap{overflow-x:auto}
+.cand-table{width:100%;border-collapse:collapse;font-size:var(--ui-text-sm)}
+.cand-table th{position:sticky;top:0;z-index:1;padding:var(--ui-space-2) var(--ui-space-3);background:var(--ui-subtle);border-bottom:1px solid var(--ui-border);color:var(--ui-muted);font-size:var(--ui-text-xs);font-weight:600;text-align:left;white-space:nowrap}
+.cand-table td{padding:var(--ui-space-3);border-bottom:1px solid var(--ui-border);vertical-align:middle}
+.cand-table tbody tr:last-child td{border-bottom:0}
+.cand-table tbody tr[data-cand-row]{cursor:pointer;transition:background-color var(--ui-fast) var(--ui-ease)}
+.cand-table tbody tr[data-cand-row]:hover{background:var(--ui-subtle)}
+.cand-table tbody tr[aria-selected=true]{background:var(--ui-primary-soft)}
+.cand-table tbody tr[data-cand-row]:focus-visible{outline:2px solid var(--ui-primary);outline-offset:-2px}
+.cand-table input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--ui-primary);cursor:pointer}
+.cand-sort{display:inline-flex;align-items:center;gap:2px;padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.cand-sort:hover{color:var(--ui-text)}
+.cand-sort .material-symbols-outlined{font-size:16px}
+th[aria-sort=ascending] .cand-sort,th[aria-sort=descending] .cand-sort{color:var(--ui-text)}
+.cand-col-check{width:40px}
+.cand-col-num{width:72px;text-align:right;font-variant-numeric:tabular-nums}
+th.cand-col-num{text-align:right}
+.cand-col-date{width:120px;white-space:nowrap;color:var(--ui-muted)}
+.cand-col-actions{width:1%;white-space:nowrap}
+.cand-person{display:flex;align-items:center;gap:var(--ui-space-3);min-width:220px}
+.cand-person__text{display:flex;flex-direction:column;min-width:0}
+.cand-person__name{display:flex;align-items:center;gap:var(--ui-space-2);font-weight:500;color:var(--ui-text)}
+tr.is-new .cand-person__name{font-weight:600}
+.cand-new{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:var(--ui-radius-pill);background:var(--ui-sunken);color:var(--ui-text);font-size:11px;font-weight:600}
+.cand-person__sub{font-size:var(--ui-text-xs);color:var(--ui-muted)}
+.cand-person__stage{display:none;font-size:var(--ui-text-xs);color:var(--ui-muted)}
+.cand-ko{align-self:flex-start;margin-top:4px}
+.cand-stage{white-space:nowrap}
+.cand-skills{display:flex;flex-wrap:wrap;gap:4px;max-width:220px}
+.cand-more{font-size:var(--ui-text-xs);color:var(--ui-muted);align-self:center}
+.cand-row-actions{display:flex;gap:var(--ui-space-1);justify-content:flex-end}
+body .cand-outline{border-color:var(--ui-border-strong);color:var(--ui-text)}
+body .cand-outline:hover{background:var(--ui-subtle)}
+.cand-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cand-pager{display:flex;align-items:center;justify-content:flex-end;gap:var(--ui-space-2);padding:var(--ui-space-2) var(--ui-space-4);border-top:1px solid var(--ui-border);color:var(--ui-muted);font-size:var(--ui-text-xs)}
+.cand-pager[hidden]{display:none}
+.cand-pager>span{margin-right:auto;font-variant-numeric:tabular-nums}
+
+@media(max-width:1100px){.cand-col-skills{display:none}}
+@media(max-width:767px){
+  .cand-search{max-width:none}
+  .cand-col-gpa,.cand-col-date,.cand-col-stage,.cand-col-actions{display:none}
+  .cand-person{min-width:0}
+  .cand-person__stage{display:block}
+  .cand-table td{padding:var(--ui-space-3) var(--ui-space-2)}
+}
+
+/* Bulk bar actions, danger outline for "Từ chối" */
+.cand-bulk .ui-btn .material-symbols-outlined{font-size:18px}
+body .cand-danger{border:1px solid var(--ui-danger);color:var(--ui-danger)}
+body .cand-danger:hover{background:var(--ui-danger-soft)}
+.cand-col-score{width:84px}
+.cand-table tbody tr.is-current{box-shadow:inset 3px 0 0 var(--ui-text)}
+.cand-table .ui-btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Drawer: Trước / Sau between candidates (J / K) */
+.cand-drawer-nav{display:flex;align-items:center;gap:2px;margin-left:auto;margin-right:var(--ui-space-1)}
+.cand-nav-btn{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ui-muted);cursor:pointer}
+.cand-nav-btn:hover:not(:disabled){background:var(--ui-subtle);color:var(--ui-text)}
+.cand-nav-btn:disabled{opacity:.35;cursor:default}
+.cand-nav-btn .material-symbols-outlined{font-size:20px}
+.cand-nav-pos{min-width:44px;text-align:center;font-size:var(--ui-text-xs);color:var(--ui-muted);font-variant-numeric:tabular-nums}
+
+/* Kanban: capped columns, and card names no longer squeezed by the match chip */
+.candidate-board>div>div:not(:first-child)>div:first-child>div{flex:1 1 150px}
+.candidate-board .cand-more-btn{justify-content:center;min-height:36px;border:1px dashed var(--ui-border-strong);border-radius:var(--ui-radius-card);background:var(--ui-surface);color:var(--ui-text)}
+@media(max-width:767px){.cand-bulk{flex-wrap:wrap}.cand-bulk>span{flex-basis:100%}}

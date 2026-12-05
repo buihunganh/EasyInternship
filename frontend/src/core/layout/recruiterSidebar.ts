@@ -1,13 +1,15 @@
 import { isRecruiterWorkspace } from '../workspace';
+import { BRAND_MARK_SVG } from './brandMark';
 const items = [
   ['employer', 'dashboard', 'Tổng quan', '/pages/employer/'],
   ['candidates', 'view_kanban', 'Quản lý ứng viên', '/pages/candidates/'],
   ['post-job', 'post_add', 'Đăng tin tuyển dụng', '/pages/post-job/'],
   ['messages', 'chat', 'Tin nhắn', '/pages/messages/'],
+  ['company-settings', 'business', 'Hồ sơ doanh nghiệp', '/pages/company-settings/'],
 ];
 
 export function renderRecruiterSidebar(page: string) {
-  if (!isRecruiterWorkspace() || !['employer', 'candidates', 'post-job', 'messages'].includes(page)) return;
+  if (!isRecruiterWorkspace() || !['employer', 'candidates', 'post-job', 'messages', 'company-settings'].includes(page)) return;
   let sidebar = document.querySelector('body > aside');
   if (!sidebar) {
     sidebar = document.createElement('aside');
@@ -23,7 +25,7 @@ export function renderRecruiterSidebar(page: string) {
   sidebar.innerHTML = `
     <div>
       <a class="recruiter-brand" href="/pages/employer/" aria-label="Internships.io — Tổng quan tuyển dụng">
-        <img src="/assets/images/a06f0f33c8f6a3ab.png" alt="" width="32" height="32">
+        <span class="recruiter-mark" aria-hidden="true">${BRAND_MARK_SVG}</span>
         <span><strong>Internships.io</strong><small>Recruiter Hub</small></span>
       </a>
       <p class="recruiter-nav-label">Tuyển dụng & nhân sự</p>

@@ -1,0 +1,50 @@
+/* info module: about, help, terms, privacy. Long-form reading pages; tokens only, classes prefixed info-. */
+body[data-page=about], body[data-page=help], body[data-page=terms], body[data-page=privacy] { background: var(--ui-page); color: var(--ui-text); font-family: var(--ui-font); }
+/* Pages without a generated Tailwind file lack its button reset; the shared header expects it */
+body:is([data-page=about], [data-page=help], [data-page=terms], [data-page=privacy]) .site-header button { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+
+.info-shell--single { max-width: 860px; }
+.info-article { gap: var(--ui-space-3); }
+.info-hero { display: flex; flex-direction: column; gap: var(--ui-space-2); padding: var(--ui-space-6); }
+.info-hero h1 { margin: 0; font-size: var(--ui-text-2xl); line-height: 1.25; }
+.info-eyebrow { font-size: var(--ui-text-xs); font-weight: 600; color: var(--ui-primary); }
+.info-lead { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-md); line-height: 1.6; max-width: 68ch; }
+.info-muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+
+.info-section { scroll-margin-top: calc(var(--ui-header-h) + var(--ui-space-4)); padding: var(--ui-space-6); }
+.info-section h2 { margin: 0 0 var(--ui-space-3); font-size: var(--ui-text-xl); }
+.info-section p, .info-section li { font-size: var(--ui-text-md); line-height: 1.7; max-width: 72ch; }
+.info-section p { margin: 0 0 var(--ui-space-3); }
+.info-section p:last-child { margin-bottom: 0; }
+.info-section a:not(.ui-btn) { color: var(--ui-primary); text-decoration: underline; text-underline-offset: 2px; }
+.info-list { margin: 0; padding-left: 1.25em; display: flex; flex-direction: column; gap: var(--ui-space-2); }
+
+.info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-3); }
+.info-tile { border: 1px solid var(--ui-border); border-radius: var(--ui-radius-control); padding: var(--ui-space-4); }
+.info-tile .material-symbols-outlined { color: var(--ui-primary); font-size: 28px; }
+.info-tile h3 { margin: var(--ui-space-2) 0 var(--ui-space-1); font-size: var(--ui-text-md); }
+.info-tile p { margin: 0; font-size: var(--ui-text-sm); color: var(--ui-muted); line-height: 1.6; }
+.info-actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin: var(--ui-space-2) 0; }
+
+.info-faq { border-top: 1px solid var(--ui-border); }
+.info-faq:first-of-type { border-top: 0; }
+.info-faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: var(--ui-space-3); padding: var(--ui-space-3) 0; font-weight: 600; font-size: var(--ui-text-md); }
+.info-faq summary::-webkit-details-marker { display: none; }
+.info-faq summary::after { content: "+"; font-size: 20px; line-height: 1; color: var(--ui-muted); flex-shrink: 0; }
+.info-faq[open] summary::after { content: "−"; }
+.info-faq summary:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; border-radius: 4px; }
+.info-faq > div { padding-bottom: var(--ui-space-3); }
+
+/* `body` prefix: the nav is also a .ui-card, and platform.css (loaded after this file) sets .ui-card to display:block */
+body .info-toc { display: flex; flex-direction: column; gap: 2px; padding: var(--ui-space-3); }
+.info-toc__title { font-size: var(--ui-text-xs); font-weight: 600; color: var(--ui-muted); padding: 0 var(--ui-space-2) var(--ui-space-1); }
+.info-toc a { padding: 6px var(--ui-space-2); border-radius: var(--ui-radius-control); color: var(--ui-text); text-decoration: none; font-size: var(--ui-text-sm); }
+.info-toc a:hover { background: var(--ui-subtle); }
+
+@media (max-width: 767px) {
+  .info-shell { grid-template-columns: minmax(0, 1fr) !important; }
+  .info-shell .ui-rail--sticky { position: static; }
+  body .info-toc { display: none; }
+  .info-grid { grid-template-columns: 1fr; }
+  .info-hero, .info-section { padding: var(--ui-space-4); }
+}

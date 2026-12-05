@@ -6,6 +6,28 @@
 > Status at the time of writing (2026-10-31): the backend schema is done and deployed
 > (`backend/supabase/migrations/2026103100000{1..8}`). The frontend still uses localStorage only.
 
+## Progress (updated 2026-11-01)
+
+| Phase | Status | Notes |
+|---|---|---|
+| P0 Setup | ✅ Done | Auth settings pushed from `backend/supabase/config.toml` (min password 8, redirect URLs). **No test project** (decision: PGlite for DB tests, E2E against dev with throwaway accounts). Vietnamese e-mail templates still to do in the dashboard. |
+| P1 Backend & tests | ✅ Done | Migrations `…09_ui_alignment`, `…10_search_jobs_filters` pushed to dev. `npm run test:db` (PGlite, 75 checks). `npm run db:types`. `npm run db:seed` (idempotent demo data). `reset-test-db.mjs` skipped (no test project). |
+| P2 Frontend foundation | ✅ Done | `core/supabase.ts`, `session.ts`, `errors.ts`, `format.ts`, `render.ts`, `accountApi.ts`; role-aware guards; demo session, banner and `adminSession.ts` removed; ids in URLs. |
+| P3 Accounts & roles | ✅ Done | Real register/login/logout, forgot + `/pages/reset-password/`, pending officers, admin-only admin login, account menu on real data. `frontend/tests/e2e/accounts.e2e.mjs`. |
+| P4 Public discovery | ✅ Done | Home via `search_jobs` (filters, chips, sort, pagination), job detail `?id=`, company `?id=`, save, follow, guest report. Minimal real apply dialog (CV + screening answers); the full P6 modal is still to do. `discovery.e2e.mjs`. |
+| P5 Employer onboarding & moderation | ✅ Done | `/pages/company-settings/`, real post-job (drafts, skills, questions, submit, edit, rejection reason, live-edit warning), employer dashboard (status, counts, pause/resume/close/duplicate/delete), admin queues (companies, jobs, accounts, reports, audit). `posting.e2e.mjs`. |
+| P6 Student profile, CV, applying | ✅ Done | Migration `…11_applications_links` (notification links → `/pages/applications/?id=`). Profile on real data (edit, avatar, skills, verification request, discoverable, completeness), CV builder saving typed `CvContent` (several CVs, default, public link `/pages/cv/?slug=`, PDF upload, local draft), full apply dialog, My Applications (timeline, interview RSVP, offer accept/decline, withdraw), saved jobs, job alerts. `npm run test:db` 86 checks; `apply.e2e.mjs`. Core fix: generic button fallback only touches design-HTML buttons. |
+| P7 ATS pipeline & hiring loop | ✅ Done | Real candidates ATS board on `/pages/candidates/`, dynamic stages from `pipeline_stages`, applicant drawer (`mark_application_viewed`, CV snapshot & signed URL file, screening answers with knockout flag, timeline history, scorecard evaluation rubric, interview scheduler, offer sender & withdrawer, intern rater), CSV export, talent search modal (`search_candidates`), dashboard top matching candidates. `hiring-loop.e2e.mjs`. |
+| P8 Messaging & notifications | ✅ Done | Real recruiting messenger on `/pages/messages/` (threads, participant profiles, unread tracking, file attachments in storage, interview RSVP cards in stream, mute/archive preferences, report conversation, realtime message subscriptions), realtime header bell subscription, full notifications page `/pages/notifications/` with mark all read. `messaging.e2e.mjs`. |
+| P9 Community | ✅ Done (2026-11-27) | Feed from `post_feed` (latest / top / question / review / document / saved, `?tag=`, `?post=` share links, pages of 10), composer (types, review only for hired interns, tags, PDF/image attachment in `post-attachments`, anonymous), edit/delete own posts, likes, bookmarks, comment thread (`comment_feed`, anonymous, delete own, report), report post/comment, upcoming events rail. Mentor widget stays static (no schema). |
+| P10 University | ✅ Done (2026-11-27) | Public page `?id=` on real data (identity, live stats, events with student registration + ticket, employer booth request, active MoU partners, inquiry form → `partner_inquiries`). New `/pages/university-portal/` for officers (KPIs + funnel + warehouse table, student verification, exclusive job review, internship report certification, events CRUD + check-in + booths, MoU CRUD, inquiries, CSV exports). New `/pages/verify/?code=` (certificate + QR, printable). Students submit internship reports from My Applications; employers post exclusive jobs to partner universities from post-job. |
+| P11 Admin & analytics | ✅ Done (2026-11-27) | Admin tabs "Phân tích" (`get_platform_kpis` small multiples 7/30/90 days, `get_moderation_kpis` monthly table, CSV) and "Cài đặt" (`platform_settings` JSON editor); audit log CSV export; hiring funnel card on the employer dashboard (`get_company_funnel`). |
+| P12 E-mail | 🟡 Code done, not deployed | Migration `…12_notifications_email_automation` (pg_net hook on `notifications`, `ei-job-alerts` cron, both inactive until Vault secrets exist), Edge Functions `notify-email` and `job-alerts` (Resend). Deploy steps in `backend/README.md`. Needs a Resend API key. |
+| P13 QA | 🟡 Partial | `npm run test:db` 89 checks; build green; Playwright sweep of every page (desktop + 390px, no console errors / overflow); scripted flows for community, university portal, exclusive postings, admin analytics. Security Advisor / UAT still to do on the real project. |
+| P14 Deployment & CI | 🟡 CI added | `.github/workflows/ci.yml` (npm ci → build → test:db → service-role scan), `vercel.json` (static `frontend/dist`, security headers). Production Supabase project and hosting account not created yet. |
+
+Demo accounts (all with password `Demo@2026`): `admin@`, `employer@`, `hr.vng@`, `design@`, `newco@`, `officer@`, `student@demo.internships.io`.
+
 ---
 
 ## 1. How to read this plan
