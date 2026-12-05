@@ -1,0 +1,63 @@
+/* AI CV review view (core/cvReview.ts), prefix cvr-. Used on job-detail (students) and candidates (recruiters). */
+.cvr-summary, .cvr-bar { --cvr-good: color-mix(in srgb, var(--ui-success) 65%, var(--ui-warning)); }
+.cvr-summary { display: flex; gap: var(--ui-space-3); align-items: center; --cvr-tone: var(--cvr-good); }
+.cvr-summary--high { --cvr-tone: var(--ui-success); }
+.cvr-summary--fair { --cvr-tone: var(--ui-warning); }
+.cvr-summary--low { --cvr-tone: var(--ui-danger); }
+.cvr-ring {
+  flex-shrink: 0; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--cvr-tone) calc(var(--cvr-pct, 0) * 1%), var(--ui-sunken) 0);
+  position: relative;
+}
+.cvr-ring::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--ui-surface); }
+.cvr-ring strong { position: relative; font-size: var(--ui-text-md); font-variant-numeric: tabular-nums; color: var(--ui-text); }
+.cvr-summary__text { min-width: 0; }
+.cvr-level { margin: 0; font-weight: 600; color: var(--cvr-tone); }
+.cvr-comment { margin: 4px 0 0; font-size: var(--ui-text-sm); line-height: 1.5; color: var(--ui-text); }
+
+.cvr-details { display: flex; flex-direction: column; gap: var(--ui-space-4); }
+.cvr-block h4 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-sm); font-weight: 600; color: var(--ui-text); }
+.cvr-block ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--ui-space-2); }
+.cvr-block p { margin: 2px 0 0; font-size: var(--ui-text-sm); line-height: 1.5; color: var(--ui-muted); }
+
+.cvr-skill { padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-control); background: var(--ui-subtle); border-left: 3px solid var(--ui-border); }
+.cvr-skill--strong { border-left-color: var(--ui-success); }
+.cvr-skill--partial { border-left-color: var(--ui-warning); }
+.cvr-skill--missing { border-left-color: var(--ui-danger); }
+.cvr-skill__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cvr-skill__name { font-weight: 600; font-size: var(--ui-text-sm); color: var(--ui-text); margin-right: auto; overflow-wrap: anywhere; }
+.cvr-evidence { font-style: italic; color: var(--ui-faint) !important; overflow-wrap: anywhere; }
+
+.cvr-req { display: flex; gap: var(--ui-space-2); align-items: flex-start; font-size: var(--ui-text-sm); }
+.cvr-req strong { font-weight: 500; color: var(--ui-text); overflow-wrap: anywhere; }
+.cvr-req .material-symbols-outlined { font-size: 20px; flex-shrink: 0; }
+.cvr-req--met .material-symbols-outlined { color: var(--ui-success); }
+.cvr-req--partial .material-symbols-outlined { color: var(--ui-warning); }
+.cvr-req--unmet .material-symbols-outlined { color: var(--ui-danger); }
+.cvr-req--unknown .material-symbols-outlined { color: var(--ui-faint); }
+
+.cvr-bar__head { display: flex; justify-content: space-between; font-size: var(--ui-text-sm); color: var(--ui-text); font-variant-numeric: tabular-nums; }
+.cvr-bar { height: 6px; border-radius: var(--ui-radius-pill); background: var(--ui-sunken); overflow: hidden; margin-top: 4px; }
+.cvr-bar span { display: block; height: 100%; border-radius: inherit; background: var(--cvr-good); }
+.cvr-bar--high span { background: var(--ui-success); }
+.cvr-bar--fair span { background: var(--ui-warning); }
+.cvr-bar--low span { background: var(--ui-danger); }
+
+.cvr-list li { display: flex; gap: var(--ui-space-2); align-items: flex-start; font-size: var(--ui-text-sm); line-height: 1.5; color: var(--ui-text); }
+.cvr-list .material-symbols-outlined { font-size: 18px; color: var(--ui-muted); flex-shrink: 0; margin-top: 1px; }
+.cvr-note { margin: 0; font-size: var(--ui-text-xs); color: var(--ui-faint); }
+
+/* Small "% phù hợp" badge with an AI marker (candidates board) */
+.cvr-ai { display: inline-flex; align-items: center; padding: 0 5px; border-radius: var(--ui-radius-pill); font-size: 10px; font-weight: 700; letter-spacing: .04em; line-height: 16px; color: var(--ui-primary); background: var(--ui-primary-soft); vertical-align: middle; margin-left: 4px; }
+
+/* Detailed review modal (openReviewModal): wide, summary on top, two columns below; one column on phones */
+.cvr-col { display: flex; flex-direction: column; gap: var(--ui-space-4); min-width: 0; }
+.cvr-dialog { width: min(960px, calc(100vw - 32px)); }
+.cvr-dialog .app-dialog-content { display: flex; flex-direction: column; gap: var(--ui-space-5); padding-top: var(--ui-space-5); }
+.cvr-dialog .cvr-summary { padding-bottom: var(--ui-space-4); border-bottom: 1px solid var(--ui-border); }
+.cvr-dialog .cvr-ring { width: 72px; height: 72px; }
+.cvr-dialog .cvr-details { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--ui-space-5) var(--ui-space-6); align-items: start; }
+.cvr-dialog .cvr-note { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .cvr-dialog .cvr-details { grid-template-columns: minmax(0, 1fr); }
+}

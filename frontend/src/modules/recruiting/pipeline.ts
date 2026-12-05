@@ -7,7 +7,7 @@ import { flash } from '../../core/auth';
 import { label, routes } from '../../core/navigation';
 import { dialog, toast } from '../../core/ui/feedback';
 import { bind, csv, esc, field, value } from '../../core/ui/actions';
-import { showError } from '../../core/errors';
+import { AppError, showError } from '../../core/errors';
 import {
   applicationStatusLabel, formatDate, formatDateTime, formatVnd, localDateTimeInput, relativeTime, rsvpStatusLabel
 } from '../../core/format';
@@ -18,10 +18,11 @@ import { read, write } from '../../core/storage';
 import { createCandidateTable, isClosed } from './candidateTable';
 import type { CvContent } from '../../core/models';
 import type { Json } from '../../core/database.types';
+import { openReviewModal, scoreSummary } from '../../core/cvReview';
 import {
   companyJobs, dashboardJobById, createPipelineStage, cvSignedUrl, getApplicationDetail, getJobApplications,
   getPipelineStages, markApplicationViewed, moveApplicationStage, myCompany, myEvaluation,
-  rateIntern, saveEvaluation, scheduleInterview, searchCandidates, sendOffer,
+  rateIntern, requestApplicationReview, rescoreApplication, saveEvaluation, scheduleInterview, searchCandidates, sendOffer,
   startConversation, updateApplicationStatus, updateInterview, updatePipelineStage,
   uploadOfferLetter, withdrawOffer, type ApplicationDetail, type DashboardJob,
   type JobApplication, type MyCompany, type PipelineStage, sendTextMessage } from './api';
@@ -449,7 +450,10 @@ export async function setupCandidates() {
     // Match score chip
     const matchEl = c.querySelector('.font-label-sm.font-bold, .font-label-sm.font-medium, [class*="Match"]') as HTMLElement | null;
     if (matchEl) {
-      matchEl.textContent = app.match_score != null ? `${app.match_score}% phù hợp` : 'Chưa có % phù hợp';
+      matchEl.textContent = app.match_score == null ? 'Chưa có % phù hợp'
+        : app.match_source === 'ai' ? `${app.match_score}% phù hợp` : `${app.match_score}% kỹ năng`;
+      if (app.match_source === 'ai') matchEl.append(el('span', { className: 'cvr-ai' }, 'AI'));
+      matchEl.title = app.match_source === 'ai' ? 'Điểm phù hợp do AI đánh giá CV đã nộp' : app.match_source === 'skills' ? 'Tỉ lệ kỹ năng trùng khớp (chưa có đánh giá AI)' : '';
       matchEl.classList.toggle('cand-nomatch', app.match_score == null);
       matchEl.classList.toggle('cand-match', app.match_score != null);
       matchEl.classList.toggle('is-high', (app.match_score ?? 0) >= 85);
@@ -686,6 +690,40 @@ export async function setupCandidates() {
     }
   }
 
+  function renderAiReview(box: HTMLElement, appId: string) {
+    const review = applications.find(a => a.id === appId)?.ai_review ?? null;
+    const rescore = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm cand-ai-review__rescore' },
+      el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, 'auto_awesome'), review ? 'Đánh giá lại' : 'Đánh giá bằng AI');
+    const bodyBox = el('div', { className: 'cand-ai-review__body', 'aria-live': 'polite' });
+    if (review) {
+      const student = applications.find(a => a.id === appId)?.student;
+      const open = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm cand-ai-review__toggle', 'aria-haspopup': 'dialog' }, 'Xem chi tiết');
+      bind(open, () => openReviewModal(review, 'recruiter', `Đánh giá AI — ${student?.full_name || student?.email || 'Ứng viên'}`));
+      bodyBox.append(scoreSummary(review, 'recruiter'), open);
+    } else {
+      bodyBox.append(el('p', { className: 'cand-ai-review__empty' }, 'Chưa có đánh giá AI cho CV đã nộp.'));
+    }
+    bind(rescore, async () => {
+      rescore.disabled = true;
+      rescore.lastChild!.textContent = 'Đang đánh giá…';
+      try {
+        const fresh = await rescoreApplication(appId);
+        const target = applications.find(a => a.id === appId);
+        if (target) { target.ai_review = fresh; target.match_score = fresh.score; target.match_source = 'ai'; }
+        render();
+        if (selectedAppId === appId) renderAiReview(box, appId);
+        toast('Đã cập nhật đánh giá AI.');
+      } catch (err) {
+        showError(err);
+        rescore.disabled = false;
+        rescore.lastChild!.textContent = review ? 'Đánh giá lại' : 'Đánh giá bằng AI';
+      }
+    });
+    box.replaceChildren(
+      el('div', { className: 'cand-ai-review__head' }, el('h4', {}, 'Đánh giá AI'), rescore),
+      bodyBox);
+  }
+
   function renderDrawerContent(detail: ApplicationDetail) {
     if (!drawerEl) return;
     const app = detail.application;
@@ -748,6 +786,14 @@ export async function setupCandidates() {
         });
       }
     }
+
+    // AI review of the submitted CV (cv_job_reviews via application_reviews), with "Đánh giá lại"
+    let aiBox = drawerEl.querySelector<HTMLElement>('.drawer-ai-review');
+    if (!aiBox) {
+      aiBox = el('section', { className: 'drawer-ai-review cand-ai-review', 'aria-label': 'Đánh giá AI' });
+      (drawerEl.querySelector('#candidateDrawerCv') ?? drawerEl.querySelector('#candidateDrawerRubric'))?.before(aiBox);
+    }
+    renderAiReview(aiBox, app.id);
 
     // Rubric / Scorecard section
     const rubricBox = drawerEl.querySelector('#candidateDrawerRubric');
@@ -1186,6 +1232,36 @@ export async function setupCandidates() {
   }
 
   // Load data for active job
+  // Applications without an AI review yet (the DB trigger is inactive without Vault, or the applicant closed the tab
+  // right after applying): ask for a few, one at a time, in the background. Each application is tried once per page.
+  const reviewAttempted = new Set<string>();
+  let backfilling = false;
+  async function backfillReviews() {
+    if (backfilling) return;
+    backfilling = true;
+    try {
+      const missing = applications.filter(a => !a.ai_review && !isClosed(a) && !reviewAttempted.has(a.id)).slice(0, 5);
+      for (const app of missing) {
+        reviewAttempted.add(app.id);
+        let review;
+        try { review = await requestApplicationReview(app.id); }
+        catch (err) {
+          const code = err instanceof AppError ? err.code : '';
+          if (code === 'rate_limited' || code === 'busy' || code === 'unavailable') break;   // try again on a later visit
+          continue;                                                                        // e.g. CV too empty
+        }
+        const target = applications.find(a => a.id === app.id);
+        if (!review || !target) continue;
+        target.ai_review = review; target.match_score = review.score; target.match_source = 'ai';
+        render();
+        const box = drawerEl?.querySelector<HTMLElement>('.drawer-ai-review');
+        if (box && selectedAppId === app.id) renderAiReview(box, app.id);
+      }
+    } finally {
+      backfilling = false;
+    }
+  }
+
   async function load() {
     if (boardEl) boardEl.replaceChildren(stateBlock('loading'));
     if (document.body.dataset.candView === 'table') tableHost.replaceChildren(stateBlock('loading'));
@@ -1200,6 +1276,7 @@ export async function setupCandidates() {
       const urlApp = params.get('application');
       if (urlApp) void openDrawer(urlApp);
       else if (selectedAppId) void openDrawer(selectedAppId);
+      void backfillReviews();
     } catch (err) {
       if (boardEl) boardEl.replaceChildren(stateBlock('error', undefined, () => void load()));
       showError(err);

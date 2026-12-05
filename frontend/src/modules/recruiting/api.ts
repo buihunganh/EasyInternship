@@ -2,6 +2,7 @@ import { readPage, exactCount, textSearch } from '../../core/pagination';
 import { supabase, signedUrl, type Database, type Enums, type Tables } from '../../core/supabase';
 import { toAppError, unwrap, unwrapMaybe } from '../../core/errors';
 import { currentSession } from '../../core/session';
+import { cvReviewError, type CvReview, type CvReviewResponse } from '../../core/cvReview';
 
 const uid = () => currentSession()?.user.id ?? '';
 async function rpc<T = unknown>(name: keyof Database['public']['Functions'], args: Record<string, unknown>) {
@@ -242,7 +243,7 @@ export interface ApplicantProfile {
 }
 
 export async function getJobApplications(jobId: string) {
-  const [appsRes, scoresRes] = await Promise.all([
+  const [appsRes, scoresRes, reviewsRes] = await Promise.all([
     supabase.from('applications')
       .select(`
         id, job_id, student_id, status, stage_id, score, knockout_passed,
@@ -257,7 +258,8 @@ export async function getJobApplications(jobId: string) {
       `)
       .eq('job_id', jobId)
       .order('applied_at', { ascending: false }),
-    rpc<Database['public']['Functions']['application_match_scores']['Returns']>('application_match_scores', { p_job: jobId }).catch(() => [])
+    rpc<Database['public']['Functions']['application_match_scores']['Returns']>('application_match_scores', { p_job: jobId }).catch(() => []),
+    applicationReviews(jobId).catch(() => [] as CvReview[]),
   ]);
 
   const apps = unwrap(appsRes);
@@ -265,15 +267,44 @@ export async function getJobApplications(jobId: string) {
   for (const s of (scoresRes ?? [])) {
     if (s.match_score !== null) scoreMap.set(s.application_id, s.match_score);
   }
+  const reviewMap = new Map(reviewsRes.map(r => [r.application_id!, r]));
 
   return apps.map(app => {
     const student = app.student as unknown as ApplicantProfile | null;
+    const ai_review = reviewMap.get(app.id) ?? null;
+    const skillScore = scoreMap.get(app.id) ?? null;
     return {
       ...app,
       student,
-      match_score: scoreMap.get(app.id) ?? null,
+      ai_review,
+      // "% phù hợp": the AI review of the submitted CV; the skills-only score is the fallback until it exists
+      match_score: ai_review?.score ?? skillScore,
+      match_source: (ai_review ? 'ai' : skillScore != null ? 'skills' : null) as 'ai' | 'skills' | null,
     };
   });
+}
+
+/** AI reviews of this job's applications (RPC application_reviews: company members only, no student advice). */
+export async function applicationReviews(jobId: string): Promise<CvReview[]> {
+  const rows = await rpc<Database['public']['Functions']['application_reviews']['Returns']>('application_reviews', { p_job: jobId });
+  return (rows ?? []).map(r => ({ ...r, id: r.application_id, job_id: jobId, cv_id: null, cv_kind: r.cv_kind as CvReview['cv_kind'],
+    result: r.result as unknown as CvReview['result'] }));
+}
+
+/** Review an application that has none yet (company daily cap; reuses the student's matching preview).
+    Returns null while another call is already reviewing it. */
+export async function requestApplicationReview(applicationId: string): Promise<CvReview | null> {
+  const { data, error } = await supabase.functions.invoke<CvReviewResponse>('cv-review', { body: { mode: 'application', applicationId }, timeout: 75000 });
+  if (error) throw await cvReviewError(error);
+  return data?.review ?? null;
+}
+
+/** Ask Gemini for a fresh review of one application (quota cv-review-employer). */
+export async function rescoreApplication(applicationId: string): Promise<CvReview> {
+  const { data, error } = await supabase.functions.invoke<CvReviewResponse>('cv-review', { body: { mode: 'rescore', applicationId }, timeout: 75000 });
+  if (error) throw await cvReviewError(error);
+  if (!data?.review) throw await cvReviewError(null);
+  return data.review;
 }
 export type JobApplication = Awaited<ReturnType<typeof getJobApplications>>[number];
 

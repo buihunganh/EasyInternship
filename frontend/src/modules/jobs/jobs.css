@@ -352,3 +352,25 @@ body .jobs-row__meta{margin-top:2px}
 .jobs-company-card__facts .material-symbols-outlined { font-size: 18px; color: var(--ui-muted); }
 .jobs-company-card__open { font-size: var(--ui-text-sm); font-weight: 600; color: var(--ui-primary); }
 .jobs-company-card__open:empty { display: none; }
+
+/* AI CV review card on job-detail (cvReviewCard.ts); the review view itself is styles/cv-review.css */
+.job-review { display: flex; flex-direction: column; gap: var(--ui-space-3); }
+.job-review .ui-card__title { display: flex; align-items: center; gap: var(--ui-space-2); font-size: var(--ui-text-lg); }
+.job-review .ui-card__title .material-symbols-outlined { color: var(--ui-primary); font-size: 22px; }
+.job-review__body, .job-review__result { display: flex; flex-direction: column; gap: var(--ui-space-3); }
+.job-review__pick { display: flex; flex-direction: column; gap: 4px; font-size: var(--ui-text-sm); font-weight: 500; color: var(--ui-text); }
+.job-review__select { width: 100%; min-height: 40px; padding: 0 var(--ui-space-3); border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-text); font: inherit; font-weight: 400; }
+.job-review__cta { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+.job-review__cta[hidden] { display: none; }
+.job-review__cta .material-symbols-outlined { font-size: 18px; }
+.job-review__muted, .job-review__disclaimer { margin: 0; font-size: var(--ui-text-sm); line-height: 1.5; color: var(--ui-muted); }
+.job-review__disclaimer { font-size: var(--ui-text-xs); color: var(--ui-faint); }
+.job-review__error { margin: 0; font-size: var(--ui-text-sm); color: var(--ui-danger); }
+.job-review__stale { margin: 0; padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-control); font-size: var(--ui-text-sm); }
+.job-review__summary.is-stale { opacity: .6; }
+.job-review .job-review__toggle { align-self: flex-start; padding-inline: 0; }
+.job-review__edit { align-self: flex-start; font-size: var(--ui-text-sm); font-weight: 600; }
+.jobs-match-chip { text-decoration: none; }
+.jobs-match-chip[hidden] { display: none; }
+.apply-review { margin: 0; font-size: var(--ui-text-sm); color: var(--ui-text); }
+.apply-review-note { margin: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); }

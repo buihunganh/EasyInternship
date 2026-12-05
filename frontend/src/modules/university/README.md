@@ -6,7 +6,7 @@
 |---|---|
 | `index.ts` | `controls` → one setup per page |
 | `api.ts` | universities, active partners (+ open job counts), events, registrations (`register_for_event`), booths, partner inquiries; officer portal queries and RPCs (`verify_student`, `review_exclusive_job`, `certify_internship_report`, `check_in_event`, `review_event_booth`, `get_university_placement`), events / partnerships CRUD; `verify_internship_certificate` |
-| `university.ts` | public page `?id=` (defaults: officer's / student's university, else HCMUT): identity, live stats, events (student register + ticket, employer booth request, organizer link), partners grid, contact modal → `partner_inquiries` |
+| `university.ts` | public page `?id=` (defaults: officer's / student's university, else HCMUT): identity (logo from `company-assets/universities/<code>.png`, founding year), introduction (`universities.description`, blank lines = paragraphs, `#university-about`), contact card (`address`, website, e-mail domain, `#university-contact`), live stats, events (student register + ticket, employer booth request, organizer link), partners grid, contact modal → `partner_inquiries` |
 | `portal.ts` | officer portal, hash tabs: `#overview` (KPI tiles, funnel, to-do, warehouse table, CSV), `#students` (verify / reject / revoke, applications, CSV), `#jobs` (exclusive job approval), `#reports` (certify / request changes, CSV), `#events` (CRUD, publish / cancel, registrations + check-in by ticket, booth review), `#partners` (MoU CRUD), `#inquiries` (status) |
 | `verify.ts` | `/pages/verify/?code=`: certificate lookup, QR code (`qrcode` package) pointing back to the page, print |
 | `university.css` | public page styles |
@@ -17,7 +17,32 @@
 **Other modules' side of Phase 10:** students submit the internship report from My Applications (`applications` module, hired roles); employers request booths on this page and post exclusive jobs from post-job (`recruiting` module, partner universities from `university_partnerships`).
 
 **Watch out**
-- Sections marked `data-hcmut-only` (overview text, faculties, contact details, salary widget, campus map) are the design's HCMUT showcase; they are hidden for other universities. The schema has no fields for them yet.
+- Sections marked `data-hcmut-only` (the two programme cards under the introduction, faculties, salary widget, campus map) are the design's HCMUT showcase; they are hidden for other universities. The schema has no fields for them yet. The introduction and contact card come from the database for every university (migration `…06060000_university_profile`).
+- Demo data for the 16 universities (profiles, logos, officers `officer.<code>@demo.internships.io`, students, MoUs, events, reports) lives in the dev database only; there is no seed script for it. Logo sources: see "Logo sources" below.
+- `placementStudentCount` embeds `student_profiles!student_profiles_user_id_fkey`: `student_profiles` has two foreign keys to `profiles` (`user_id`, `verified_by`), so an unnamed embed is ambiguous (PostgREST 300) and broke the portal overview.
 - The contact modal markup (`#contact-modal`, `#btn-contact-career`, `#close-modal`, `#cancel-modal`) is kept from the design; `university.ts` now drives it (the design script was removed). Core's generic button handling still skips those ids.
 - Placement KPIs come from the analytics warehouse (refreshed nightly); the portal shows live counts next to them.
 - Partner inquiries cannot be deleted by clients (no delete grant); officers close them instead.
+
+## Logo sources
+
+University logos are stored in Supabase Storage (`company-assets/universities/<code>.png`, `universities.logo_path`), rendered on a white 512×512 canvas, for an educational demo. The logos and names belong to the universities.
+
+| Storage file | University | Source | Licence (as listed by the source) |
+|---|---|---|---|
+| hust.png | Đại học Bách khoa Hà Nội | commons.wikimedia.org/wiki/File:Logo_of_HUST_(English).svg | Public domain |
+| hcmut.png | Trường ĐH Bách khoa – ĐHQG TP.HCM | commons.wikimedia.org/wiki/File:HCMCUT.svg | Public domain |
+| ueh.png | Đại học Kinh tế TP.HCM | commons.wikimedia.org/wiki/File:Logo_UEH_xanh.png | Public domain |
+| ptit.png | Học viện Công nghệ Bưu chính Viễn thông | commons.wikimedia.org/wiki/File:Logo_PTIT_University.png | Public domain |
+| dut.png | Trường ĐH Bách khoa – ĐH Đà Nẵng | commons.wikimedia.org/wiki/File:Logo_dhbkdn.jpg | CC BY-SA 4.0 |
+| fptu.png | Trường Đại học FPT | commons.wikimedia.org/wiki/File:Logo_fpt_university.jpg | Public domain |
+| hcmus.png | Trường ĐH Khoa học Tự nhiên – ĐHQG TP.HCM | commons.wikimedia.org/wiki/File:Logo-dai-hoc-khoa-hoc-tu-nhien.png | CC BY-SA 4.0 |
+| utc.png | Trường Đại học Giao thông Vận tải | commons.wikimedia.org/wiki/File:LogoUTC.jpg | CC BY-SA 4.0 |
+| uth.png | Trường ĐH Giao thông vận tải TP.HCM | commons.wikimedia.org/wiki/File:Logo_UTH.png | CC0 |
+| hcmute.png | Trường ĐH Công nghệ Kỹ thuật TP.HCM | commons.wikimedia.org/wiki/File:Logo_Trường_Đại_Học_Công_nghệ_Kỹ_Thuật_TP_Hồ_Chí_Minh.png | CC BY-SA 4.0 |
+| uit.png | Trường ĐH Công nghệ Thông tin – ĐHQG TP.HCM | uit.edu.vn (site header logo) | Trademark of UIT, used for education only |
+| ftu.png | Trường Đại học Ngoại thương | ftu.edu.vn (site header logo) | Trademark of FTU, used for education only |
+| neu.png | Đại học Kinh tế Quốc dân | neu.edu.vn (site logo, 70-year edition) | Trademark of NEU, used for education only |
+| uet.png | Trường ĐH Công nghệ – ĐHQG Hà Nội | uet.vnu.edu.vn (site header logo) | Trademark of UET, used for education only |
+| ctu.png | Trường Đại học Cần Thơ | ctu.edu.vn (site header logo) | Trademark of CTU, used for education only |
+| tdtu.png | Trường Đại học Tôn Đức Thắng | tdtu.edu.vn (site logo) | Trademark of TDTU, used for education only |

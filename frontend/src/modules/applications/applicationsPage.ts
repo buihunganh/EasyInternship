@@ -68,7 +68,7 @@ export async function setupApplicationsPage() {
     await Promise.all([loadRows(page), ...pills.map(async p => {
       const n = await applicationCount(statuses(p.dataset.filter ?? ''));
       p.querySelector('.apps-pill__n')!.textContent = String(n);
-      if (!p.dataset.filter) document.getElementById('count-apps')!.textContent = String(n);
+      if (!p.dataset.filter) document.getElementById('count-applications')!.textContent = String(n);
     })]);
   }
   pills.forEach(p => bind(p, () => { filter.value = p.dataset.filter ?? ''; void loadRows(1); }));

@@ -1,6 +1,7 @@
 import { supabase, type Database } from '../../core/supabase';
 import { toAppError, unwrap, unwrapMaybe } from '../../core/errors';
 import { currentSession } from '../../core/session';
+import { cvReviewError, type CvReview, type CvReviewResponse } from '../../core/cvReview';
 
 type SearchArgs = Database['public']['Functions']['search_jobs']['Args'];
 export type JobHit = Database['public']['Functions']['search_jobs']['Returns'][number];
@@ -15,7 +16,7 @@ export async function listIndustries() {
 
 const jobSelect = `id, title, description, requirements, benefits, city, address, work_type, schedule, duration_months, openings,
   stipend_min, stipend_max, stipend_negotiable, deadline, status, published_at, industry_id, department, target_study_years,
-  target_majors, perks, university_id, company_id,
+  target_majors, perks, university_id, company_id, content_updated_at,
   company:companies(id, name, logo_path, cover_path, verification_status, city, address, website, company_size, founded_year, description, industry:industries(name)),
   skills:job_skills(is_required, skill:skills(name)),
   questions:screening_questions(id, position, question, kind, options, is_required)`;
@@ -29,8 +30,31 @@ export async function recordView(id: string) {
   await supabase.rpc('record_job_view', { p_job: id });
 }
 
-export async function matchScore(id: string) {
-  return unwrap(await supabase.rpc('job_match_score', { p_job: id })) as number | null;
+// --- AI CV review (Edge Function cv-review) ---
+async function invokeCvReview(body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke<CvReviewResponse>('cv-review', { body, timeout: 75000 });
+  if (error) throw await cvReviewError(error);
+  return data ?? { review: null };
+}
+
+/** The student's stored preview for (job, CV), read straight from cv_job_reviews (RLS: own rows only).
+    No function call: compare it with previewIsCurrent() before showing it as current. */
+export async function cachedReview(jobId: string, cvId: string): Promise<CvReview | null> {
+  const row = unwrapMaybe(await supabase.from('cv_job_reviews')
+    .select('id, job_id, cv_id, application_id, cv_kind, score, skill_score, fit_score, result, created_at, cv_updated_at, job_content_at')
+    .eq('job_id', jobId).eq('cv_id', cvId).is('application_id', null).maybeSingle());
+  return row ? { ...row, cv_kind: row.cv_kind as CvReview['cv_kind'], result: row.result as unknown as CvReview['result'] } : null;
+}
+
+/** Score one of the student's CVs against a job. `cachedOnly` never calls Gemini (no quota): it returns
+    the cached review if CV and job are unchanged, otherwise `stale` (the previous review, if any). */
+export function reviewCv(jobId: string, cvId: string, cachedOnly = false) {
+  return invokeCvReview({ mode: 'preview', jobId, cvId, cachedOnly });
+}
+
+/** Ask for the review of a just-submitted application (the DB trigger does the same when Vault is set up). */
+export function reviewApplication(applicationId: string) {
+  return invokeCvReview({ mode: 'application', applicationId });
 }
 
 export async function getCompany(id: string) {
@@ -79,7 +103,7 @@ export async function myCvs() {
   // RLS also returns other students' public CVs, so filter by owner explicitly
   const uid = currentSession()?.user.id;
   if (!uid) return [];
-  return unwrap(await supabase.from('cvs').select('id, title, is_default, updated_at').eq('student_id', uid).order('is_default', { ascending: false }).order('updated_at', { ascending: false }));
+  return unwrap(await supabase.from('cvs').select('id, title, is_default, updated_at, source, file_path').eq('student_id', uid).order('is_default', { ascending: false }).order('updated_at', { ascending: false }));
 }
 
 export async function hasApplied(jobId: string) {

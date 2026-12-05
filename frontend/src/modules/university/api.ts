@@ -14,10 +14,10 @@ async function rpc<T = unknown>(name: keyof Database['public']['Functions'], arg
 
 // --- Public page --------------------------------------------------------------------------
 export async function listUniversities() {
-  return unwrap(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path').order('name'));
+  return unwrap(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path, description, address, founded_year').order('name'));
 }
 export async function getUniversity(id: string) {
-  return unwrapMaybe(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path').eq('id', id).maybeSingle());
+  return unwrapMaybe(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path, description, address, founded_year').eq('id', id).maybeSingle());
 }
 export type University = NonNullable<Awaited<ReturnType<typeof getUniversity>>>;
 
@@ -107,7 +107,7 @@ export function studentCount(id: string, status = 'all') {
   return exactCount(q);
 }
 export function placementStudentCount(id: string, statuses: Enums<'application_status'>[] = []) {
-  let q = supabase.from('profiles').select('id, student_profiles!inner(university_id), applications!applications_student_id_fkey!inner(status)', head)
+  let q = supabase.from('profiles').select('id, student_profiles!student_profiles_user_id_fkey!inner(university_id), applications!applications_student_id_fkey!inner(status)', head)
     .eq('student_profiles.university_id', id);
   if (statuses.length) q = q.in('applications.status', statuses);
   return exactCount(q);

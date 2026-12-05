@@ -413,6 +413,9 @@ verify_jwt = false
 [functions.job-description]
 verify_jwt = false
 
+[functions.cv-review]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 

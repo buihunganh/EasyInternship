@@ -7,7 +7,9 @@ import { currentRole } from '../../core/session';
 import { routes } from '../../core/navigation';
 import { showError } from '../../core/errors';
 import { formatDate } from '../../core/format';
-import { applyToJob, getJob, hasApplied, myCvs } from './api';
+import { previewIsCurrent } from '../../core/cvReview';
+import { applyToJob, cachedReview, getJob, hasApplied, myCvs, reviewApplication } from './api';
+import { reviewable } from './cvReviewCard';
 
 type Question = { id: string; position: number; question: string; kind: string; options: unknown; is_required: boolean };
 
@@ -45,23 +47,44 @@ export async function openApplyDialog(jobId: string, onApplied?: () => void) {
       <p class="app-muted">${esc(job.company?.name ?? '')}${job.deadline ? ` · Hạn nộp ${formatDate(job.deadline)}` : ''}</p>
       <label>CV gửi kèm <span class="apply-required" aria-hidden="true">*</span><select name="cv" required>${cvOptions}<option value="__new">+ Tạo CV mới…</option></select></label>
       <p class="app-muted apply-cv-links"><a href="${routes['cv-builder']}" target="_blank" rel="noopener" data-cv-link>Xem / sửa CV đã chọn</a> · CV được lưu lại nguyên trạng tại thời điểm nộp.</p>
+      <p class="apply-review" data-cv-review aria-live="polite"></p>
+      <p class="apply-review-note">Khi nộp đơn, nhà tuyển dụng sẽ thấy điểm phù hợp và nhận xét do AI tạo cho CV này.</p>
       <label>Thư giới thiệu<textarea name="letter" maxlength="5000" placeholder="Giới thiệu ngắn về bạn và lý do phù hợp với vị trí..."></textarea></label>
       ${questions.length ? `<h3>Câu hỏi sàng lọc</h3>${questions.map(questionField).join('')}` : ''}`, 'Nộp đơn ứng tuyển', async form => {
       const answers = questions.map(q => {
         const field = form.elements.namedItem(`q-${q.id}`) as RadioNodeList | HTMLTextAreaElement | null;
         return { question_id: q.id, answer: (field && 'value' in field ? field.value : '').trim() };
       }).filter(a => a.answer);
-      await applyToJob(jobId, (form.elements.namedItem('cv') as HTMLSelectElement).value, (form.elements.namedItem('letter') as HTMLTextAreaElement).value.trim(), answers);
+      const applicationId = await applyToJob(jobId, (form.elements.namedItem('cv') as HTMLSelectElement).value, (form.elements.namedItem('letter') as HTMLTextAreaElement).value.trim(), answers);
+      // Score the submitted CV for the recruiter (reuses a matching preview; the DB trigger may do the same)
+      if (applicationId) void reviewApplication(applicationId).catch(() => {});
       toast('Đã nộp đơn ứng tuyển. Theo dõi tiến độ trong "Đơn ứng tuyển".');
       onApplied?.();
     }, { keepOpen: true });
     const select = modal.querySelector<HTMLSelectElement>('select[name=cv]')!;
     const link = modal.querySelector<HTMLAnchorElement>('[data-cv-link]')!;
+    const reviewLine = modal.querySelector<HTMLElement>('[data-cv-review]')!;
+    let reviewRequest = 0;
+    const syncReview = async () => {
+      const current = ++reviewRequest;
+      const cv = cvs.find(c => c.id === select.value);
+      reviewLine.textContent = '';
+      if (!cv || !reviewable(cv)) return;
+      try {
+        // Table read only (no function call): show the score when the stored preview is still current
+        const review = await cachedReview(jobId, cv.id);
+        if (current === reviewRequest && review && previewIsCurrent(review, cv.updated_at, job.content_updated_at)) {
+          reviewLine.textContent = `Điểm phù hợp: ${review.score}% (${review.result.level})`;
+        }
+      } catch { /* the score line is optional */ }
+    };
     const syncLink = () => { link.href = `${routes['cv-builder']}?id=${select.value}`; };
     select.addEventListener('change', () => {
       if (select.value === '__new') { location.assign(`${routes['cv-builder']}?id=new&return=${back}`); return; }
       syncLink();
+      void syncReview();
     });
     syncLink();
+    void syncReview();
   } catch (error) { showError(error); }
 }

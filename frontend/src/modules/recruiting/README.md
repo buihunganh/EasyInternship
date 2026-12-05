@@ -5,7 +5,7 @@
 | File | What it does |
 |---|---|
 | `index.ts` | `shortcuts`; `controls` → dashboard / posting / company settings / candidates |
-| `api.ts` | company (create, update, logo/cover, documents, verification, members), jobs (list, stats, lifecycle RPCs, save, skills, questions), today's interviews |
+| `api.ts` | company (create, update, logo/cover, documents, verification, members), jobs (list, stats, lifecycle RPCs, save, skills, questions), today's interviews, AI reviews (`applicationReviews` → RPC `application_reviews`, `rescoreApplication` → `cv-review` mode `rescore`) |
 | `dashboard.ts` | employer dashboard (own markup, ids `employer-*`): stat strip, 30-day applications chart (`#employer-charts`, `applicationsByDay` in `api.ts`), "Ứng viên phù hợp" card, pill filters, job table rows (`[data-job-id]`) with pause / resume / close / duplicate / delete / submit, CSV export, today's interviews |
 | `posting.ts` | post-job form → draft insert/update, `ensure_skill` skills, screening questions + answer keys, `submit_job`, rejection reason, live-edit warning, live preview, quality score |
 | `companySettings.ts` + `company-settings.css` | create/edit company, page content (`companies.profile`), GPKD upload + `submit_company_verification`, team members |
@@ -17,6 +17,7 @@
 **Data:** `companies`, `company_members`, `company_documents` (+ storage `company-documents/<company_id>/`, `company-assets/<company_id>/`), `jobs`, `job_skills`, `screening_questions` / `screening_question_keys`, `applications` (counts), RPC `company_interviews`.
 
 **Watch out**
+- "% phù hợp" (`match_score`) is the AI review of the submitted CV when there is one (`match_source: 'ai'`, "AI" badge), else the skills-only `application_match_scores` (`'skills'`; the kanban card says "N% kỹ năng"). The drawer's "Đánh giá AI" section (`renderAiReview`) shows the summary; "Xem chi tiết" opens the full review in a modal (`openReviewModal`), without the student-only `improvements`; "Đánh giá lại" calls `cv-review` mode `rescore` (quota `cv-review-employer`). After each load the board asks for up to 5 applications still without a review (`backfillReviews` → `requestApplicationReview`, company daily cap), once per application per visit. See `AI_CV_REVIEW_PLAN.md`.
 - The drawer shows the CV submitted with the application and the latest saved evaluation. A recruiter editing a scorecard sees their own saved evaluation.
 - Updating the interview link keeps the appointment time and RSVP. The chat invitation and student notification reflect the updated link.
 - Drawer: Trước / Sau (and J / K, Esc closes) walk the list the recruiter is looking at: the table's tab + sort, or the kanban columns in order. Opening a candidate clears its "Mới" badge locally (`mark_application_viewed` does it in the DB).

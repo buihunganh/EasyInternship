@@ -1,7 +1,8 @@
 // Messaging dock: a LinkedIn-style panel pinned to the bottom-right of every signed-in page except
 // /pages/messages/ itself. Collapsed it is one bar (own avatar, "Nhắn tin", unread count); expanded it
-// lists conversations (Hộp thư / Lưu trữ) with a search box. A row opens the conversation on the
-// messages page, so interview/offer cards keep their full view there.
+// lists conversations (Hộp thư / Lưu trữ) with a search box. A row opens the conversation in a small chat window
+// left of the dock (chatWindow.ts), like LinkedIn; Ctrl/⌘-click or middle-click still opens the messages page.
+// The open window (and whether it is minimized) is remembered across pages.
 import './dock.css';
 import { currentProfile, currentRole } from '../../core/session';
 import { workspaceHref } from '../../core/workspace';
@@ -13,8 +14,10 @@ import { read, write } from '../../core/storage';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { presence } from '../../core/format';
 import { lastSeen, listConversations, type ConversationItem } from './api';
+import { openChatWindow } from './chatWindow';
 
 const OPEN_KEY = 'messages:dock-open';
+const CHAT_KEY = 'messages:dock-chat';
 
 const icon = (name: string) => el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, name);
 
@@ -33,13 +36,12 @@ function partner(c: ConversationItem) {
   return { name, src };
 }
 
-function row(c: ConversationItem) {
+function row(c: ConversationItem, onOpen: (c: ConversationItem) => void) {
   const { name, src } = partner(c);
   const unread = c.unread_count > 0;
   const status = presence(c.other_user?.last_seen_at);
   const href = workspaceHref(`${routes.messages}?conversation=${encodeURIComponent(c.id)}`);
-  return el('li', {},
-    el('a', { className: `msg-dock__row${unread ? ' is-unread' : ''}`, href, 'aria-label': `${name}${status.online ? ', đang hoạt động' : ''}${unread ? `, ${c.unread_count} tin chưa đọc` : ''}` },
+  const link = el('a', { className: `msg-dock__row${unread ? ' is-unread' : ''}`, href, 'aria-label': `${name}${status.online ? ', đang hoạt động' : ''}${unread ? `, ${c.unread_count} tin chưa đọc` : ''}` },
       el('span', { className: `ui-presence${status.online ? ' is-online' : ''}` }, el('img', { className: 'msg-dock__avatar', src, alt: '' })),
       el('span', { className: 'msg-dock__text' },
         el('span', { className: 'msg-dock__line' },
@@ -47,7 +49,13 @@ function row(c: ConversationItem) {
           el('time', { className: 'msg-dock__time', dateTime: c.last_message_at || '' }, shortTime(c.last_message_at))),
         el('span', { className: 'msg-dock__line' },
           el('span', { className: 'msg-dock__preview' }, c.last_message_preview || 'Bắt đầu cuộc trò chuyện'),
-          unread ? el('span', { className: 'msg-dock__count', 'aria-hidden': 'true' }, String(c.unread_count)) : null))));
+          unread ? el('span', { className: 'msg-dock__count', 'aria-hidden': 'true' }, String(c.unread_count)) : null)));
+  link.addEventListener('click', e => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // new tab / window: the full page
+    e.preventDefault();
+    onOpen(c);
+  });
+  return el('li', {}, link);
 }
 
 export async function setupMessagesDock() {
@@ -83,7 +91,7 @@ export async function setupMessagesDock() {
 
   function renderList() {
     const shown = items.filter(c => !query || normal([partner(c).name, c.company?.name, c.last_message_preview].join(' ')).includes(query));
-    list.replaceChildren(...(shown.length ? shown.map(row)
+    list.replaceChildren(...(shown.length ? shown.map(c => row(c, openChat))
       : [el('li', { className: 'msg-dock__empty' }, query ? 'Không có hội thoại phù hợp.' : tab === 'inbox' ? 'Chưa có cuộc trò chuyện nào.' : 'Chưa lưu trữ cuộc trò chuyện nào.')]));
   }
 
@@ -93,6 +101,25 @@ export async function setupMessagesDock() {
     count.hidden = !unread;
     count.setAttribute('aria-label', unread ? `${unread} cuộc trò chuyện chưa đọc` : '');
   }
+
+  const chatHooks = {
+    onRead(id: string) {
+      const c = items.find(i => i.id === id);
+      if (!c || !c.unread_count) return;
+      c.unread_count = 0;
+      if (loaded === 'inbox') renderCount();
+      renderList();
+    },
+    onMessage(id: string, preview: string, at: string) {
+      const c = items.find(i => i.id === id);
+      if (!c) return;
+      c.last_message_preview = preview; c.last_message_at = at;
+      items = [c, ...items.filter(i => i !== c)];
+      renderList();
+    },
+    onState(id: string | null, minimized: boolean) { write(CHAT_KEY, id ? { id, minimized } : null); },
+  };
+  function openChat(c: ConversationItem, minimized = false) { openChatWindow(c, chatHooks, minimized); }
 
   async function load() {
     if (loaded === tab) return;
@@ -138,4 +165,10 @@ export async function setupMessagesDock() {
   document.body.append(dock);
   render();
   await load();   // also gives the collapsed bar its unread count
+
+  // Re-open the chat window that was open on the previous page
+  const saved = read<{ id: string; minimized: boolean } | null>(CHAT_KEY, null);
+  const again = saved ? items.find(c => c.id === saved.id) : undefined;
+  if (saved && again) openChat(again, saved.minimized);
+  else if (saved) write(CHAT_KEY, null);
 }

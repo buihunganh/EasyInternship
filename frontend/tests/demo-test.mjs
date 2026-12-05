@@ -4,6 +4,7 @@
 import {chromium,expect} from '@playwright/test';
 import assert from 'node:assert/strict';
 import { cleanup, ready, setSession, throwawayStudent } from './session.mjs';
+import { service } from './e2e/helpers.mjs';
 const base=process.env.APP_URL||'http://127.0.0.1:5173';
 const browser=await chromium.launch();const page=await browser.newPage({viewport:{width:1366,height:900}});page.setDefaultTimeout(8000);
 page.setDefaultNavigationTimeout(30000);
@@ -122,6 +123,8 @@ try{
   await expect(page.locator('dialog[open] .community-comments')).toContainText('Demo comment');
   await page.keyboard.press('Escape');
   await goto('university');await page.locator('#btn-contact-career').click();const contact=page.locator('#partner-inquiry-form');await contact.locator('input').nth(0).fill('Demo Tester');await contact.locator('input').nth(1).fill('Demo Company');await contact.locator('input').nth(2).fill('demo@example.com');await contact.locator('button[type=submit]').click();await expect(page.locator('#contact-modal')).not.toBeVisible();
+  // Remove the inquiry this test just sent, so the university's demo inbox stays clean
+  await service.from('partner_inquiries').delete().eq('contact_name','Demo Tester').eq('email','demo@example.com');
   console.log('Community posting, comments, persistence and university contact passed.');
   assert.deepEqual(errors,[]);console.log('All demo integration checks passed.');
 }finally{await browser.close();await cleanup();}

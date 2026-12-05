@@ -37,8 +37,59 @@ export async function clientFor(email, password = DEMO_PASSWORD) {
   return client;
 }
 
+/** Storage buckets whose top-level folder is the id of the owning row (backend/supabase/migrations/…06_storage.sql). */
+const STORAGE_OWNERS = {
+  avatars: 'user', cvs: 'user', 'post-attachments': 'user', 'internship-reports': 'user',
+  'company-assets': 'companies', 'company-documents': 'companies',
+  'message-attachments': 'conversations', 'offer-letters': 'applications',
+};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function storageFiles(bucket, prefix) {
+  const { data } = await service.storage.from(bucket).list(prefix, { limit: 1000 });
+  const files = [];
+  for (const o of data ?? []) files.push(...(o.id ? [`${prefix}/${o.name}`] : await storageFiles(bucket, `${prefix}/${o.name}`)));
+  return files;
+}
+
+/** Delete storage folders whose owner (user, company, conversation, application) no longer exists — files left behind
+    by deleted throwaway accounts, their companies and cascaded rows. Only uuid-named top-level folders are considered. */
+export async function sweepOrphanStorage() {
+  if (!service) return 0;
+  // Any failed lookup aborts the sweep: an empty "alive" set would make every folder look orphaned
+  const users = new Set();
+  for (let page = 1; page < 100; page++) {
+    const { data, error } = await service.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) throw error;
+    data.users.forEach(u => users.add(u.id));
+    if (data.users.length < 200) break;
+  }
+  if (!users.size) throw new Error('no users listed');
+  const ids = async table => {   // paged: PostgREST returns at most 1000 rows per request
+    const set = new Set();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await service.from(table).select('id').order('id').range(from, from + 999);
+      if (error) throw error;
+      data.forEach(r => set.add(r.id));
+      if (data.length < 1000) return set;
+    }
+  };
+  const alive = { user: users, companies: await ids('companies'), conversations: await ids('conversations'), applications: await ids('applications') };
+  let removed = 0;
+  for (const [bucket, owner] of Object.entries(STORAGE_OWNERS)) {
+    const { data: top, error } = await service.storage.from(bucket).list('', { limit: 1000 });
+    if (error) throw error;
+    for (const folder of top.filter(o => !o.id && UUID.test(o.name) && !alive[owner].has(o.name))) {
+      const paths = await storageFiles(bucket, folder.name);
+      for (let i = 0; i < paths.length; i += 100) removed += (await service.storage.from(bucket).remove(paths.slice(i, i + 100))).data?.length ?? 0;
+    }
+  }
+  return removed;
+}
+
 export async function cleanup() {
   if (!service) return;
+  const hadAccounts = created.length > 0;
   for (const email of created.splice(0)) {
     for (let page = 1; page < 20; page++) {
       const { data } = await service.auth.admin.listUsers({ page, perPage: 200 });
@@ -53,6 +104,8 @@ export async function cleanup() {
       if (!data || data.users.length < 200) break;
     }
   }
+  // Their CVs, avatars, company documents, chat attachments and offer letters stay in Storage otherwise
+  if (hadAccounts) await sweepOrphanStorage().catch(error => console.warn('storage sweep skipped:', error.message));
 }
 
 /** Wait until main.ts (or admin.ts) has finished enhancing the page. */
