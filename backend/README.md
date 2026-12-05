@@ -33,6 +33,8 @@ and its policies in `…000005`:
 | `20261101000010_search_jobs_filters` | `search_jobs` v2: several work types / schedules, quick chips, partner universities, card fields |
 | `20261101000011_applications_links` | notification links → `/pages/applications/?id=` |
 | `20261127000012_notifications_email_automation` | `pg_net` hooks: notifications INSERT → `notify-email`, daily `ei-job-alerts` cron → `job-alerts` (inactive until the Vault secrets exist) |
+| `20261205000015_profile_cv_summary_quota` | Server-only quota for AI suggestions in the CV builder |
+| `20261205090900_recruiting_ai_writing_quota` | Shared server-only writing quota for CV summaries and job descriptions |
 
 ## E-mail automation (Phase 12)
 
@@ -58,6 +60,29 @@ npm run fn:deploy
 
 Until step 3 the hooks are no-ops, and an e-mail failure never blocks the notification insert (it becomes a warning).
 Check deliveries in Resend and calls in Dashboard → Edge Functions → Logs; scheduled runs in `cron.job_run_details`.
+
+## Writing with Gemini
+
+Both functions use Gemini 3.5 Flash-Lite. `cv-summary` drafts a Vietnamese CV summary for an active student
+using the position, field of study, school, skills and project titles. When the student provides a prompt,
+the function returns suggestions for the requested blank fields. It uses the existing student quota RPC
+for both modes. `job-description` drafts a Vietnamese
+internship description for an active employer using the job title and their prompt. Users review the
+result before applying it. The server allows one request per 30 seconds and 20 requests per UTC day
+per user and feature. Requests that reach Gemini count toward the limit.
+
+Run from the repo root with the intended Supabase project linked. Apply the migration before deploying
+the functions, following the shared project workflow in [CONTRIBUTING.md](../CONTRIBUTING.md#6-backend-migrations).
+
+```bash
+npm run db:push
+npx supabase --workdir backend secrets set --env-file backend/supabase/functions/.env.cv-summary
+npx supabase --workdir backend functions deploy cv-summary job-description
+```
+
+The ignored `backend/supabase/functions/.env.cv-summary` file contains `GEMINI_API_KEY=…`. On a local
+Supabase stack, apply the migrations and use
+`npx supabase --workdir backend functions serve --env-file backend/supabase/functions/.env.cv-summary`.
 
 ## Commands (run from the repo root)
 
