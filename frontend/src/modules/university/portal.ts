@@ -64,7 +64,8 @@ export async function setupUniversityPortal() {
   const uniId = mine.university_id;
   const uni = mine.university as { id: string; name: string; short_name: string | null } | null;
   document.getElementById('up-university')!.textContent = uni?.name || 'Trường của bạn';
-  document.getElementById('up-officer')!.textContent = [currentProfile()?.full_name, mine.title, mine.department].filter(Boolean).join(' · ');
+  // The account is named after the university (shown above), so this line names the officer's role or e-mail
+  document.getElementById('up-officer')!.textContent = [mine.title, mine.department].filter(Boolean).join(' · ') || currentProfile()?.email || '';
   (document.getElementById('up-public-link') as HTMLAnchorElement).href = `/pages/university/?id=${encodeURIComponent(uniId)}`;
   document.title = `Cổng quản lý ${uni?.short_name || ''} | Internship`.replace('  ', ' ');
 

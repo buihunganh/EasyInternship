@@ -24,6 +24,6 @@
 - `search_jobs` returns `is_featured` for a public job selected under an active paid package. Default relevance and skill-match views prioritize featured results within the same filters. The explicit sorts still order by date, stipend or views.
 - `job-detail` / `company` also render in the recruiter workspace (`?workspace=employer`); `core/layout/workflow.ts` swaps the apply button there.
 - The apply action is registered with `registerApply()` so core's generic "Ứng tuyển ngay" handling opens this dialog.
-- Home extras: the empty search state keeps the design sentence and adds "Xóa từ khóa và bộ lọc" (the same reset as "Thiết lập lại") plus "Thử tìm:" chips (Frontend / Marketing / Data); the fake "Cẩm nang & Công cụ thi tuyển" rail card is hidden in `homeSidebar.ts` because its links have no feature.
+- Home extras: the empty search state keeps the design sentence and adds "Xóa từ khóa và bộ lọc" (the same reset as "Thiết lập lại") plus "Thử tìm:" chips (Frontend / Marketing / Data). Quick filters: "Tuyển gấp" (deadline within 7 days), "Phụ cấp > 8 triệu", "Remote / Hybrid", "Thực tập tốt nghiệp"; the hardcoded "ĐHQG & Bách Khoa" filter, the "Cẩm nang & Công cụ thi tuyển" card and the featured companies' "Tất cả" link were removed (HARDCODE_AUDIT_PLAN.md).
 - The home list shows "N% kỹ năng" (`search_jobs`, profile skills only); "% phù hợp" is reserved for the AI review on the job page.
 - `myCvs()` filters by `student_id`: the `cvs` RLS policy also returns other students' **public** CVs, so never rely on RLS alone for "my …" lists.

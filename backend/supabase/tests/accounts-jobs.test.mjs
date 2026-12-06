@@ -25,6 +25,35 @@ describe('accounts (BR-01 … BR-06)', () => {
     assert.ok(await db.one('select 1 from public.university_officers where user_id = $1', [officer]));
   });
 
+  it('organisation accounts are named after the company / university; employers get their company at sign-up', async () => {
+    const employer = await db.createUser({ role: 'employer', company_name: '  Công ty TNHH Ánh Dương  ', full_name: 'Bỏ qua' });
+    assert.equal((await profile(employer)).full_name, 'Công ty TNHH Ánh Dương');
+    const company = await db.one(`select c.name, c.verification_status, c.created_by, m.member_role from public.companies c
+      join public.company_members m on m.company_id = c.id where m.user_id = $1`, [employer]);
+    assert.deepEqual([company.name, company.verification_status, company.created_by, company.member_role], ['Công ty TNHH Ánh Dương', 'unverified', employer, 'owner']);
+
+    const uni = await db.one(`select id, name from public.universities where short_name = 'HCMUT'`);
+    const officer = await db.createUser({ role: 'university_officer', university_id: uni.id, full_name: 'Cán bộ' });
+    assert.equal((await profile(officer)).full_name, uni.name);
+
+    // Renaming the company renames the accounts that carry its name
+    const companyId = (await db.one('select company_id from public.company_members where user_id = $1', [employer])).company_id;
+    await db.q(employer, `update public.companies set name = 'Công ty CP Ánh Dương' where id = $1`, [companyId]);
+    assert.equal((await profile(employer)).full_name, 'Công ty CP Ánh Dương');
+
+    // A team member's unused sign-up company goes away when a manager adds them to the team
+    const member = await db.createUser({ role: 'employer', company_name: 'Ánh Dương', email: 'hr2@anhduong.vn' });
+    const placeholder = (await db.one('select company_id from public.company_members where user_id = $1', [member])).company_id;
+    await db.rpc(employer, 'add_company_member', { p_company: companyId, p_email: 'hr2@anhduong.vn', p_role: 'recruiter' });
+    assert.equal(await db.one('select 1 as x from public.companies where id = $1', [placeholder]), undefined);
+    assert.deepEqual((await db.sql('select company_id from public.company_members where user_id = $1', [member])).map(r => r.company_id), [companyId]);
+
+    // Without a company name (old clients, tests) nothing extra is created
+    const plain = await db.createUser({ role: 'employer', full_name: 'Người tuyển dụng' });
+    assert.equal((await profile(plain)).full_name, 'Người tuyển dụng');
+    assert.equal((await db.sql('select 1 from public.company_members where user_id = $1', [plain])).length, 0);
+  });
+
   it('BR-02: officers start pending until an admin activates them', async () => {
     const officer = await db.createUser({ role: 'university_officer' });
     assert.equal((await profile(officer)).status, 'pending_verification');

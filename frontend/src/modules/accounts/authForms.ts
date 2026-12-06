@@ -184,6 +184,24 @@ async function setupRegister(form: HTMLFormElement) {
     }
   }
 
+  // Name field: a person's name for students, the company's name for employers. University accounts have no
+  // name field: the chosen university is the account's name ("Tên trường").
+  const fullname = form.querySelector<HTMLInputElement>('#fullname');
+  const nameLabelText = form.querySelector('label[for="fullname"]')?.firstChild;
+  const nameIcon = fullname?.parentElement?.querySelector('.material-symbols-outlined');
+  const nameBlock = fullname?.closest<HTMLElement>('div:has(> label)');
+  const studentPlaceholderName = fullname?.placeholder ?? '';
+  const schoolLabelText = form.querySelector('label[for="university"]')?.firstChild;
+  const schoolLabel = schoolLabelText?.textContent ?? '';
+  // University accounts: "Tên trường" moves to the top, where the name field is for the other roles
+  const schoolHome = document.createComment('university field');
+  schoolBlock?.before(schoolHome);
+  const nameRow = nameBlock?.parentElement;
+  const nameCopy = {
+    student: { label: 'Họ và tên ', placeholder: studentPlaceholderName, icon: 'person' },
+    employer: { label: 'Tên doanh nghiệp ', placeholder: 'VD: Công ty TNHH Công nghệ ABC', icon: 'domain' },
+  };
+
   const submit = form.querySelector<HTMLButtonElement>('button[type=submit]');
   const submitLabel = submit?.querySelector('span:first-child');
   const email = form.querySelector<HTMLInputElement>('#email');
@@ -226,6 +244,24 @@ async function setupRegister(form: HTMLFormElement) {
     if (submit?.disabled) submit.dataset.label = copy.submit;
     else if (submitLabel) submitLabel.textContent = copy.submit;
 
+    const officer = role === 'university_officer';
+    if (nameBlock) nameBlock.hidden = officer;
+    if (fullname) {
+      fullname.required = !officer;
+      if (!officer) {
+        const name = nameCopy[role];
+        if (nameLabelText) nameLabelText.textContent = name.label;
+        fullname.placeholder = name.placeholder;
+        fullname.maxLength = role === 'employer' ? 200 : 120;
+        nameIcon?.replaceChildren(name.icon);
+      }
+    }
+    if (schoolLabelText) schoolLabelText.textContent = officer ? 'Tên trường ' : schoolLabel;
+    if (schoolBlock && nameRow) { if (officer) nameRow.before(schoolBlock); else schoolHome.after(schoolBlock); }
+    // A university account must belong to a listed university (it is named after it and runs its portal)
+    const other = school?.querySelector<HTMLOptionElement>('option[value="other"]');
+    if (other) { other.hidden = officer; other.disabled = officer; if (officer && school!.value === 'other') school!.value = ''; }
+
     const needsSchool = role !== 'employer';
     if (school) { school.required = needsSchool; if (schoolBlock) schoolBlock.hidden = !needsSchool; }
     const codeBlock = studentCode?.closest<HTMLElement>('div:has(> label)');
@@ -240,6 +276,8 @@ async function setupRegister(form: HTMLFormElement) {
       school.replaceChildren(...[placeholder, ...universities.map(u => new Option(`${u.name}${u.short_name ? ` (${u.short_name})` : ''}`, u.id)),
         new Option('Trường khác (chưa có trong danh sách)', 'other')].filter(Boolean) as HTMLOptionElement[]);
       school.value = '';
+      const other = school.querySelector<HTMLOptionElement>('option[value="other"]');
+      if (other && (selectedRole as Role) === 'university_officer') { other.hidden = true; other.disabled = true; }
     } catch (error) { showError(error); }
   }
 
@@ -253,11 +291,15 @@ async function setupRegister(form: HTMLFormElement) {
     if (confirm && confirm.value !== pw.value) { confirm.setCustomValidity('Mật khẩu xác nhận chưa khớp.'); confirm.reportValidity(); confirm.addEventListener('input', () => confirm.setCustomValidity(''), { once: true }); return; }
     const role = selectedRole;
     const universityId = school && school.value && school.value !== 'other' ? school.value : null;
+    const typedName = fullname?.value.trim() || '';
+    if (role === 'employer' && typedName.length < 2) { fullname?.setCustomValidity('Tên doanh nghiệp cần ít nhất 2 ký tự.'); fullname?.reportValidity(); fullname?.addEventListener('input', () => fullname.setCustomValidity(''), { once: true }); return; }
     busy(submit, true, 'Đang tạo tài khoản...');
     try {
       const signedIn = await signUp({
         email: form.querySelector<HTMLInputElement>('#email')!.value.trim(), password: pw.value, role,
-        full_name: form.querySelector<HTMLInputElement>('#fullname')?.value.trim() || '',
+        // University accounts take the university's name (the sign-up trigger sets it from university_id)
+        full_name: role === 'university_officer' ? (school?.selectedOptions[0]?.text ?? '') : typedName,
+        company_name: role === 'employer' ? typedName : null,
         phone: phone?.value.trim() || undefined,
         university_id: role === 'employer' ? null : universityId,
         student_code: role === 'student' ? studentCode?.value.trim() || null : null,
@@ -274,7 +316,7 @@ async function setupRegister(form: HTMLFormElement) {
         return;
       }
       await refreshProfile();
-      flash(role === 'employer' ? 'Tạo tài khoản thành công! Hãy thiết lập hồ sơ doanh nghiệp để bắt đầu đăng tin.' : 'Chào mừng bạn đến với Internship!');
+      flash(role === 'employer' ? 'Tạo tài khoản thành công! Bổ sung mã số thuế và giấy phép kinh doanh để xác thực doanh nghiệp trước khi đăng tin.' : 'Chào mừng bạn đến với Internship!');
       location.assign(role === 'employer' ? routes['company-settings'] : nextParam() || routes.jobs);
     } catch (error) { showError(error, box); }
     finally { busy(submit, false); }
@@ -332,6 +374,8 @@ export function setupAuthPage() {
   });
   document.querySelectorAll<HTMLAnchorElement>('a').forEach(a=>{
     if(!/quên mật khẩu/i.test(label(a)))return;
+    // Opens the reset dialog below, not a page: drop the "no destination yet" marker navigation.ts put on href="#"
+    delete a.dataset.generic; a.setAttribute('role','button'); a.setAttribute('aria-haspopup','dialog');
     bind(a,()=>dialog('Lấy lại mật khẩu',field('email','Email đăng ký','','email')+'<p class="app-muted">Chúng tôi sẽ gửi đường dẫn đặt lại mật khẩu đến email này.</p>','Gửi email',async form=>{
       try { await sendPasswordReset(value(form,'email')); toast('Đã gửi email đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.'); }
       catch (error) { showError(error); }

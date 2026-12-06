@@ -35,7 +35,7 @@ folder. Re-indenting someone else's file rewrites every line and guarantees a co
 | `frontend/src/core/**` | Anyone, carefully | Separate small PR, reviewed by one other person (§4) |
 | `frontend/src/main.ts` | Only when adding a module | Add one import line and one array line |
 | `frontend/src/styles/*.css` (`app.css`, `tokens.css`, `design-system.css`, `demo.css`) | Anyone, carefully | Separate PR. Put module styles in your module folder instead (§5.2) |
-| `frontend/src/styles/generated/**`, `frontend/src/design/**` | Nobody | Generated design export. Never edit by hand |
+| `frontend/src/styles/generated/**` | Nobody | Generated design export. Never edit by hand |
 | `frontend/src/design-manifest.json` | When adding a page | One line per page, add at the end |
 | `frontend/tests/**` | Anyone | Add new checks at the end of a script, or in a new script |
 | `backend/supabase/migrations/**` | Anyone | Only add new files, never edit existing ones (§6) |
@@ -305,7 +305,7 @@ renames during a rebase on its own. Files that were **split** need manual portin
 |---|---|
 | `index.html`, `pages/`, `public/`, `vite.config.js`, `tsconfig.json` | `frontend/…` (same names) |
 | `scripts/*-test.mjs`, `scripts/button-audit.mjs` | `frontend/tests/` |
-| `scripts/inject-footer.mjs` | `frontend/scripts/inject-footer.mjs` |
+| `scripts/inject-footer.mjs` | removed (footers are rendered by `core/layout/siteFooter.ts`) |
 | `supabase/` | `backend/supabase/` |
 | `src/lib/auth.ts`, `navigation.ts`, `storage.ts`, `workspace.ts` | `frontend/src/core/` |
 | `src/lib/adminSession.ts`, `src/features/admin.ts`, `adminLogin.ts`, `src/styles/admin.css` | `frontend/src/modules/admin/` |
@@ -320,7 +320,7 @@ renames during a rebase on its own. Files that were **split** need manual portin
 | `src/features/demo/recruiting.ts` | `frontend/src/modules/recruiting/pipeline.ts` |
 | `src/features/demo/community.ts` | `frontend/src/modules/community/community.ts` |
 | `src/styles/candidates.css` | `frontend/src/modules/recruiting/candidates.css` |
-| `src/features/design/` | `frontend/src/design/` |
+| `src/features/design/` | removed (modules own every behaviour) |
 | **Split** `src/features/demo.ts` | banner + generic buttons → `core/demo/demoShell.ts`; login/register → `modules/accounts/authForms.ts`; university → `modules/university/university.ts`; company tabs → `modules/jobs/companyPage.ts`; job-detail title → `modules/jobs/jobDetail.ts` |
 | **Split** `src/features/forms.ts` | `saveForm`, `restoreForm`, `apply`, generic submit → `core/forms.ts`; login/register → `modules/accounts/authForms.ts`; CV preview → `modules/profile-cv/cvPreview.ts` |
 | **Split** `src/features/workflow.ts` | recruiter links and trail → `core/layout/workflow.ts`; candidates/employer shortcuts → `modules/recruiting/shortcuts.ts` |

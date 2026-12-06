@@ -83,14 +83,15 @@ try {
   step('student sign-up signs in and lands on the home page');
   await logout(page);
 
-  // Employer sign-up goes to company settings
+  // Employer sign-up: the account is the company (name field = "Tên doanh nghiệp"), created with it
   await page.goto(`${APP}/pages/register/`);
   await ready(page);
   await page.click('[data-role="employer"]');
   assert.equal(await page.isHidden('#university'), true, 'no university for employers');
+  assert.match(await page.textContent('label[for="fullname"]'), /Tên doanh nghiệp/);
   const employerEmail = uniqueEmail('e2e-employer');
   track(employerEmail);
-  await page.fill('#fullname', 'Nhà Tuyển Dụng Thử');
+  await page.fill('#fullname', 'Công ty Kiểm Thử Đăng Ký');
   await page.fill('#phone', '0912345679');
   await page.fill('#email', employerEmail);
   await page.fill('#password', 'Matkhau@123');
@@ -104,9 +105,10 @@ try {
   await page.goto(`${APP}/pages/register/`);
   await ready(page);
   await page.click('[data-role="university"]');
+  assert.equal(await page.isHidden('#fullname'), true, 'university accounts are named after the university');
+  assert.match(await page.textContent('label[for="university"]'), /Tên trường/);
   const officerEmail = uniqueEmail('e2e-officer');
   track(officerEmail);
-  await page.fill('#fullname', 'Cán Bộ Thử');
   await page.fill('#phone', '0912345670');
   await page.fill('#email', officerEmail);
   await page.selectOption('#university', { index: 1 });
