@@ -13,8 +13,9 @@ import { formatDate, formatStipend, relativeTime, scheduleLabel, workTypeLabel }
 import { el, stateBlock, verifiedBadge } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { isRecruiterWorkspace } from '../../core/workspace';
-import { getJob, hasApplied, matchScore, recordView, searchJobs, type JobDetail } from './api';
+import { getJob, hasApplied, recordView, searchJobs, type JobDetail } from './api';
 import { openApplyDialog } from './applyDialog';
+import { setupCvReviewCard } from './cvReviewCard';
 import { deadlineClock, setIconText } from './jobSearch';
 import { renderRailFooter } from '../../core/layout/siteFooter';
 
@@ -33,6 +34,14 @@ function addressLine(address?: string | null, city?: string | null) {
 /** Text of an element without its (hidden) Material Symbols ligature. */
 function textOnly(node: HTMLElement) {
   return [...node.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim();
+}
+
+/** The header's "% phù hợp" chip shows the current AI review of the selected CV (none when stale or missing). */
+function setMatchChip(score: number | null) {
+  const chip = document.querySelector<HTMLAnchorElement>('.jobs-match-chip');
+  if (!chip) return;
+  chip.hidden = score == null;
+  chip.textContent = score == null ? '' : `${score}% phù hợp với CV của bạn`;
 }
 
 function notFound(main: HTMLElement) {
@@ -61,15 +70,8 @@ function fillHeader(job: JobDetail) {
     const [posted, stipend] = [...badges.children] as HTMLElement[];
     if (posted) posted.textContent = job.published_at ? `Đăng ${relativeTime(job.published_at)}` : 'Mới đăng';
     setIconText(stipend, `${formatStipend(job.stipend_min, job.stipend_max)}/tháng`);
-    if (currentRole() === 'student') {
-      matchScore(job.id).then(score => {
-        if (score == null || !posted) return;
-        const chip = posted.cloneNode(true) as HTMLElement;
-        chip.className = 'ui-chip ui-chip--success';
-        chip.textContent = `${score}% phù hợp với hồ sơ của bạn`;
-        badges.append(chip);
-      }).catch(() => {});
-    }
+    // Filled by the CV review card once the student has a current AI review (setMatchChip)
+    if (currentRole() === 'student') badges.append(el('a', { className: 'ui-chip ui-chip--success jobs-match-chip', href: '#job-review', hidden: true }));
     const clock = deadlineClock(job.deadline);
     if (clock) badges.append(clock);
   }
@@ -273,6 +275,7 @@ export async function setupJobDetail() {
   fillSections(job);
   fillSidebar(job);
   wireActions(job);
+  if (currentRole() === 'student' && job.status === 'active' && !isRecruiterWorkspace()) void setupCvReviewCard(job, setMatchChip);
   const rail = document.querySelector<HTMLElement>('.jobs-detail-rail');
   if (rail) renderRailFooter(rail);
   await fillSimilar(job);

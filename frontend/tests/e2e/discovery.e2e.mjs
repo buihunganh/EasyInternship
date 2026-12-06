@@ -127,7 +127,7 @@ try {
   // Student: save a job and follow the company
   await login(page, demo('student'));
   await page.waitForSelector('#job-results article');
-  assert.match(await page.textContent('#job-results'), /% phù hợp/);
+  assert.match(await page.textContent('#job-results'), /% kỹ năng/);
   const student = await createUser({ role: 'student', full_name: 'Discovery Tester' });
   await logout(page);
   await login(page, student.email);

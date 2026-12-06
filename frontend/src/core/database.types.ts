@@ -648,6 +648,103 @@ export type Database = {
           },
         ]
       }
+      cv_job_reviews: {
+        Row: {
+          application_id: string | null
+          created_at: string
+          cv_fingerprint: string
+          cv_id: string | null
+          cv_kind: string
+          cv_updated_at: string | null
+          fit_score: number
+          id: string
+          job_content_at: string | null
+          job_fingerprint: string
+          job_id: string
+          model: string
+          prompt_version: number
+          result: NonNullable<Json>
+          score: number
+          skill_score: number | null
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id?: string | null
+          created_at?: string
+          cv_fingerprint: string
+          cv_id?: string | null
+          cv_kind: string
+          cv_updated_at?: string | null
+          fit_score: number
+          id?: string
+          job_content_at?: string | null
+          job_fingerprint: string
+          job_id: string
+          model: string
+          prompt_version: number
+          result: NonNullable<Json>
+          score: number
+          skill_score?: number | null
+          student_id: string
+        }
+        Update: {
+          application_id?: string | null
+          created_at?: string
+          cv_fingerprint?: string
+          cv_id?: string | null
+          cv_kind?: string
+          cv_updated_at?: string | null
+          fit_score?: number
+          id?: string
+          job_content_at?: string | null
+          job_fingerprint?: string
+          job_id?: string
+          model?: string
+          prompt_version?: number
+          result?: NonNullable<Json>
+          score?: number
+          skill_score?: number | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cv_job_reviews_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cv_job_reviews_cv_id_fkey"
+            columns: ["cv_id"]
+            isOneToOne: false
+            referencedRelation: "cvs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cv_job_reviews_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cv_job_reviews_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cv_job_reviews_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cvs: {
         Row: {
           content: NonNullable<Json>
@@ -1310,6 +1407,7 @@ export type Database = {
           city: string | null
           closed_at: string | null
           company_id: string
+          content_updated_at: string
           created_at: string
           created_by: string | null
           deadline: string | null
@@ -1351,6 +1449,7 @@ export type Database = {
           city?: string | null
           closed_at?: string | null
           company_id: string
+          content_updated_at?: string
           created_at?: string
           created_by?: string | null
           deadline?: string | null
@@ -1391,6 +1490,7 @@ export type Database = {
           city?: string | null
           closed_at?: string | null
           company_id?: string
+          content_updated_at?: string
           created_at?: string
           created_by?: string | null
           deadline?: string | null
@@ -1761,6 +1861,7 @@ export type Database = {
           created_at: string
           id: string
           job_id: string
+          kind: string | null
           name: string
           position: number
         }
@@ -1769,6 +1870,7 @@ export type Database = {
           created_at?: string
           id?: string
           job_id: string
+          kind?: string | null
           name: string
           position?: number
         }
@@ -1776,6 +1878,7 @@ export type Database = {
           created_at?: string
           id?: string
           job_id?: string
+          kind?: string | null
           name?: string
           position?: number
         }
@@ -2465,9 +2568,12 @@ export type Database = {
       }
       universities: {
         Row: {
+          address: string | null
           city: string | null
           created_at: string
+          description: string | null
           email_domain: string | null
+          founded_year: number | null
           id: string
           logo_path: string | null
           name: string
@@ -2476,9 +2582,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           city?: string | null
           created_at?: string
+          description?: string | null
           email_domain?: string | null
+          founded_year?: number | null
           id?: string
           logo_path?: string | null
           name: string
@@ -2486,9 +2595,12 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          address?: string | null
           city?: string | null
           created_at?: string
+          description?: string | null
           email_domain?: string | null
+          founded_year?: number | null
           id?: string
           logo_path?: string | null
           name?: string
@@ -2794,6 +2906,18 @@ export type Database = {
           match_score: number
         }[]
       }
+      application_reviews: {
+        Args: { p_job: string }
+        Returns: {
+          application_id: string
+          created_at: string
+          cv_kind: string
+          fit_score: number
+          result: Json
+          score: number
+          skill_score: number
+        }[]
+      }
       apply_to_job: {
         Args: {
           p_answers?: Json
@@ -2822,6 +2946,7 @@ export type Database = {
         Args: { p_event: string; p_ticket_code: string }
         Returns: undefined
       }
+      claim_cv_review: { Args: { p_application: string }; Returns: boolean }
       company_interviews: {
         Args: { p_company?: string; p_from?: string; p_to?: string }
         Returns: {
@@ -2882,6 +3007,7 @@ export type Database = {
           city: string | null
           closed_at: string | null
           company_id: string
+          content_updated_at: string
           created_at: string
           created_by: string | null
           deadline: string | null
@@ -2932,7 +3058,7 @@ export type Database = {
         Returns: undefined
       }
       move_application_stage: {
-        Args: { p_application: string; p_stage: string }
+        Args: { p_application: string; p_note?: string; p_stage: string }
         Returns: undefined
       }
       rate_intern: {
@@ -2954,12 +3080,17 @@ export type Database = {
         Returns: boolean
       }
       register_for_event: { Args: { p_event: string }; Returns: string }
+      release_cv_review: { Args: { p_application: string }; Returns: undefined }
       request_student_verification: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
       reserve_ai_writing_request: {
         Args: { p_feature: string; p_user: string }
+        Returns: string
+      }
+      reserve_company_review: {
+        Args: { p_company: string; p_daily_limit?: number }
         Returns: string
       }
       reserve_cv_summary_request: {
@@ -3128,6 +3259,34 @@ export type Database = {
           p_user: string
         }
         Returns: undefined
+      }
+      store_cv_review: {
+        Args: { p_replace?: boolean; p_review: Json }
+        Returns: {
+          application_id: string | null
+          created_at: string
+          cv_fingerprint: string
+          cv_id: string | null
+          cv_kind: string
+          cv_updated_at: string | null
+          fit_score: number
+          id: string
+          job_content_at: string | null
+          job_fingerprint: string
+          job_id: string
+          model: string
+          prompt_version: number
+          result: NonNullable<Json>
+          score: number
+          skill_score: number | null
+          student_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "cv_job_reviews"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       submit_company_verification: {
         Args: { p_company: string }

@@ -147,10 +147,12 @@ export async function setupJobs() {
     const meta = card.querySelector('.jobs-row__meta');
     if (meta) {
       const item = (text: string, className = '') => { const s = document.createElement('span'); s.textContent = text; if (className) s.className = className; return s; };
-      // Match score: hidden below 30, neutral 30–69, success green from 70 (0% is not a selling point)
+      // Skills match (search_jobs: profile skills vs job skills): hidden below 30, neutral 30–69, green from 70.
+      // Labelled "kỹ năng" so it is not mistaken for the AI "% phù hợp" of a CV shown on the job page.
       const score = job.match_score;
       const match = score == null || score < 30 ? null
-        : item(`${score}% phù hợp`, score >= 70 ? 'jobs-row__match' : 'jobs-row__match jobs-row__match--mid');
+        : item(`${score}% kỹ năng`, score >= 70 ? 'jobs-row__match' : 'jobs-row__match jobs-row__match--mid');
+      if (match) match.title = 'Tỉ lệ kỹ năng trong hồ sơ của bạn khớp với tin. Mở tin để AI đánh giá CV.';
       meta.replaceChildren(
         ...(job.is_featured ? [item('Nổi bật', 'jobs-row__featured')] : []),
         item(formatStipend(job.stipend_min, job.stipend_max), 'jobs-row__stipend'),

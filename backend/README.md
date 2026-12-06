@@ -151,6 +151,49 @@ from private.sepay_transfers
 where not verdict
 order by received_at desc
 limit 100;
+
+All three Gemini functions call the model through `functions/_shared/gemini.ts` (`callGemini`).
+
+## Reviewing CVs with Gemini (`cv-review`)
+
+Design and decisions: [`AI_CV_REVIEW_PLAN.md`](../AI_CV_REVIEW_PLAN.md). Migration `…06040000_ai_cv_review`.
+
+- **Modes.** `preview` (student, JWT): scores one of their CVs against an active job; `cachedOnly: true` never calls
+  Gemini. `application` (DB trigger with `x-webhook-secret`, or the student right after applying): scores the CV frozen
+  in the application, copying a matching preview when there is one. `rescore` (company member, JWT): a fresh review.
+- **Input.** Builder CVs are normalized first (`cv-review/normalize.ts`): name, e-mail, phone, links, avatar and editor
+  state are never sent. A CV with no structured content is read from its PDF (`cvs` bucket, ≤ 5 MB, `%PDF` signature):
+  its text is extracted with `npm:unpdf@2.2.1`, e-mails / phones / links are redacted (`redactText`) and the text is sent
+  and used to cross-check evidence like a builder CV; a scanned PDF (< 200 characters of text) is sent as the file and
+  flagged `evidence_checked: false`. `.doc`/`.docx` return `unsupported_file`.
+- **Score.** Gemini returns verdicts only (per job skill strong/partial/missing with a quoted evidence, requirements,
+  four section scores, strengths, improvements, a recruiter summary). `cv-review/score.ts` cross-checks skills against a
+  builder CV and computes "% phù hợp" = 45 % skill score + 55 % fit score (§5.6 of the plan). Bump `PROMPT_VERSION` in
+  `prompt.ts` when the instruction or schema changes: cached reviews with another version are ignored.
+- **Storage.** `public.cv_job_reviews` (one preview per CV × job, one review per application), written only through the
+  service-role RPC `store_cv_review`. Students read their own rows; recruiters read application reviews through
+  `application_reviews(p_job)`, which drops `improvements`; they never see previews.
+- **Quotas** (`reserve_ai_writing_request`, per user and UTC day): `cv-review` student 10 s / 30, `cv-review-employer`
+  5 s / 100; automatic application reviews: `reserve_company_review`, 300 per company per day. Cache hits and copied
+  previews are free.
+- **Freshness without a function call.** `jobs.content_updated_at` (migration `…06050000_ai_cv_review_freshness`) moves only
+  when the reviewed job fields or its skills change; previews keep `cv_updated_at` / `job_content_at`. The job page reads
+  the preview from the table and calls the function (`cachedOnly`) only when a timestamp differs; the function then
+  compares fingerprints and stores the new timestamps when the content is unchanged.
+- **One Gemini call per application.** `claim_cv_review` / `release_cv_review` (3-minute claim); a concurrent caller gets
+  `202 { pending: true }`. Members of the hiring company may call mode `application` too: the candidates board asks for up
+  to 5 missing reviews per visit, so applications get scored even without the Vault trigger.
+- **Gemini errors.** 429 / 5xx are retried twice with backoff (`callGemini({ retries })`); a persisting 429 returns `busy`
+  (not the user's `rate_limited`). The output budget grows with the job's skills (`maxOutputTokens`, 4 096–16 384).
+- **Env.** `GEMINI_API_KEY`; optional `GEMINI_REVIEW_MODEL` (default `gemini-3.1-flash-lite`); `EI_WEBHOOK_SECRET` plus
+  the Vault secrets of the e-mail section for the trigger path. Without them the frontend's post-apply call and the
+  recruiter's "Đánh giá lại" still work.
+
+```bash
+npm run test:db && npm run test:functions        # PGlite (cv-review.test.mjs) + pure logic (cv-review/review.test.ts)
+npx -y deno@2.9.6 check --node-modules-dir=none backend/supabase/functions/cv-review/index.ts
+node backend/scripts/try-cv-review.mjs           # after deploying: real Gemini, ≈ 5 calls, prints the checks
+npx supabase --workdir backend functions deploy cv-review --use-api
 ```
 
 ## Commands (run from the repo root)
@@ -161,6 +204,7 @@ npm run db:link -- --project-ref <ref>      # once per machine, writes supabase/
 npm run db:new -- recruiting_offer_expiry   # creates migrations/<timestamp>_recruiting_offer_expiry.sql
 npm run db:migrations                       # compare local and remote
 npm run test:db                             # run every migration in PGlite + business-rule tests (no network)
+npm run test:functions                      # unit tests of pure Edge Function logic (functions/**/*.test.ts)
 npm run db:push                             # apply pending migrations
 npm run db:types                            # regenerate frontend/src/core/database.types.ts
 npm run db:seed                             # demo data (needs SUPABASE_SERVICE_ROLE_KEY in .env.local)

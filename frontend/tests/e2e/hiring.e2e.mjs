@@ -184,6 +184,10 @@ try {
   await page.click('dialog[open] .app-primary');
   assert.equal(await settle(async () => (await app()).status === 'hired'), true, 'not hired');
   step('student accepts the offer → hired');
+  // The card lands in the "Đã tuyển" column on its own (stage follows status, migration …070000_ats_stage_sync)
+  const { data: hiredStage } = await service.from('pipeline_stages').select('id').eq('job_id', job.id).eq('kind', 'hired').single();
+  assert.equal((await app()).stage_id, hiredStage.id, 'hired card not in the hired column');
+  step('the hired card moved to the "Đã tuyển" column without a manual move');
 
   assert.deepEqual(errors, [], 'browser runtime errors');
   console.log('Hiring E2E passed.');

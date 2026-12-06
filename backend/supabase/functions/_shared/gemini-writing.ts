@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
+import { callGemini } from './gemini.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -43,10 +44,6 @@ export function readWritingContext(value: unknown, limits: Record<string, number
   }
   return context;
 }
-
-type GeminiResponse = {
-  candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
-};
 
 type WritingTask = {
   context: Record<string, string>;
@@ -99,34 +96,18 @@ export function geminiWritingHandler(feature: 'cv-summary' | 'job-description',
     if (reservation === 'rate_limited') return json({ error: 'rate_limited' }, 429);
     if (reservation !== 'allowed') return json({ error: 'unavailable' }, 503);
 
-    try {
-      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: task.instruction }] },
-          contents: [{ role: 'user', parts: [{ text: JSON.stringify(task.context) }] }],
-          generationConfig: {
-            temperature: 0.3,
-            thinkingConfig: { thinkingLevel: 'MINIMAL' },
-            maxOutputTokens: task.maxOutputTokens,
-            ...(task.responseSchema ? { responseMimeType: 'application/json', responseJsonSchema: task.responseSchema } : {}),
-          },
-        }),
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!response.ok) {
-        console.error(feature, 'Gemini HTTP', response.status);
-        return json({ error: 'unavailable' }, 503);
-      }
-      const result: GeminiResponse = await response.json();
-      const candidate = result.candidates?.[0];
-      const text = candidate?.content?.parts?.filter(part => !part.thought).map(part => part.text ?? '').join('').trim();
-      const output = candidate?.finishReason === 'STOP' && text ? task.output(text) : null;
-      return output ? json(output) : json({ error: 'invalid_output' }, 502);
-    } catch (error) {
-      console.error(feature, 'Gemini request failed', error instanceof Error ? error.name : '');
+    const result = await callGemini({
+      key,
+      instruction: task.instruction,
+      parts: [{ text: JSON.stringify(task.context) }],
+      maxOutputTokens: task.maxOutputTokens,
+      responseSchema: task.responseSchema,
+    });
+    if (!result.ok && result.reason !== 'empty') {
+      console.error(feature, 'Gemini request failed', result.reason, result.status ?? '');
       return json({ error: 'unavailable' }, 503);
     }
+    const output = result.ok && result.finishReason === 'STOP' ? task.output(result.text) : null;
+    return output ? json(output) : json({ error: 'invalid_output' }, 502);
   };
 }

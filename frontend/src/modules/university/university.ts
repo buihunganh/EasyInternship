@@ -121,7 +121,35 @@ function renderIdentity(u: api.University, showcase: boolean) {
     const site = u.website || (u.email_domain ? `https://${u.email_domain}` : '');
     if (site) parts.push(item('language', el('a', { href: site, target: '_blank', rel: 'noopener' }, site.replace(/^https?:\/\//, '').replace(/\/$/, ''))));
     if (u.email_domain) parts.push(item('alternate_email', `Email sinh viên: @${u.email_domain}`));
+    if (u.founded_year) parts.push(item('history_edu', `Thành lập ${u.founded_year}`));
     meta.replaceChildren(...parts.flatMap((p, i) => i ? [el('span', { className: 'university-meta__sep', 'aria-hidden': 'true' }, '•'), p] : [p]));
+  }
+
+  // Introduction (universities.description; blank lines separate paragraphs)
+  const about = document.getElementById('university-about');
+  const aboutText = document.getElementById('university-about-text');
+  if (about && aboutText) {
+    const paragraphs = (u.description ?? '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+    about.hidden = !paragraphs.length;
+    aboutText.replaceChildren(...paragraphs.map(p => el('p', { ...css('margin:0;white-space:pre-line') }, p)));
+    const title = document.getElementById('university-about-title');
+    if (title && !showcase) title.textContent = `Giới thiệu ${u.short_name || u.name}`;
+  }
+
+  // Contact card (address, website, student e-mail domain) for every university
+  const contact = document.getElementById('university-contact');
+  if (contact) {
+    const row = (icon: string, title: string, value: Node | string) => el('div', { className: 'university-contact-row' },
+      el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, icon),
+      el('div', {}, el('p', { ...css('font-weight:500;color:var(--ui-text);margin:0') }, title), el('p', { ...css('margin:2px 0 0') }, value)));
+    const site = u.website || (u.email_domain ? `https://${u.email_domain}` : '');
+    const rows: (HTMLElement | null)[] = [
+      u.address ? row('location_on', 'Địa chỉ', u.address) : null,
+      site ? row('language', 'Website', el('a', { href: site, target: '_blank', rel: 'noopener' }, site.replace(/^https?:\/\//, '').replace(/\/$/, ''))) : null,
+      u.email_domain ? row('alternate_email', 'Email sinh viên', `@${u.email_domain}`) : null,
+      row('forum', 'Hợp tác tuyển dụng', 'Gửi đề xuất qua biểu mẫu bên dưới, nhà trường phản hồi qua email.'),
+    ];
+    contact.replaceChildren(...rows.filter((n): n is HTMLElement => n !== null));
   }
 }
 

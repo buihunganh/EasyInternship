@@ -8,12 +8,11 @@ button .material-symbols-outlined{pointer-events:none;flex-shrink:0;max-width:1.
 .demo-button:focus-visible,.demo-actions>button:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
 .demo-card{padding:var(--ui-space-4);margin:var(--ui-space-3) 0;border:0;border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow-card);background:var(--ui-surface);overflow-wrap:anywhere}
 .demo-card h2,.demo-card h3{font-size:var(--ui-text-lg);font-weight:600;line-height:1.35;margin:var(--ui-space-3) 0}
-.demo-actions,.demo-video-tools{display:flex;gap:var(--ui-space-2);flex-wrap:wrap;margin-top:var(--ui-space-3)}
+.demo-actions{display:flex;gap:var(--ui-space-2);flex-wrap:wrap;margin-top:var(--ui-space-3)}
 .demo-tag{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 var(--ui-space-2);border-radius:var(--ui-radius-pill);background:var(--ui-sunken);color:var(--ui-muted);font-size:var(--ui-text-xs);font-weight:600;margin:3px}
 .demo-selected{background:var(--ui-ink)!important;color:var(--ui-on-accent)!important;box-shadow:none}
 .demo-prewrap,.demo-description-preview{white-space:pre-wrap;overflow-wrap:anywhere}
 .demo-description-preview{font-size:var(--ui-text-sm);max-height:240px;overflow:auto;margin-top:var(--ui-space-3)}
-.demo-video{padding:var(--ui-space-7) var(--ui-space-4);text-align:center;background:var(--ui-ink);color:var(--ui-on-accent);border-radius:var(--ui-radius-card)}.demo-video>.material-symbols-outlined{font-size:72px}.demo-video small{display:block;margin-top:var(--ui-space-3)}
 .app-dialog input[type=checkbox]{display:inline-block;width:auto;margin:var(--ui-space-2)}
 .app-dialog pre{white-space:pre-wrap;padding:var(--ui-space-3);background:var(--ui-subtle);border-radius:var(--ui-radius-control)}
 .app-dialog .app-dialog-content{overflow-wrap:anywhere}

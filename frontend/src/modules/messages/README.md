@@ -6,11 +6,12 @@
 |---|---|
 | `index.ts` | `setup` → `setupMessages` |
 | `messages.css` | page styles (prefix `msg-`): one flush card = list / thread / context panel; scoped over the design's Tailwind classes; mobile list → thread switch via `.msg-show-thread` on `.msg-grid` |
-| `dock.ts`, `dock.css` | messaging dock (prefix `msg-dock`): bottom-right panel on every signed-in student/employer page except `messages` (`messagesDock` module in `index.ts`); collapsed bar with unread count, expanded list (Hộp thư / Lưu trữ, search); a row opens `messages?conversation=<id>`. Hidden under 1024px and in print. Storage: `messages:dock-open` |
+| `dock.ts`, `dock.css` | messaging dock (prefix `msg-dock`): bottom-right panel on every signed-in student/employer page except `messages` (`messagesDock` module in `index.ts`); collapsed bar with unread count, expanded list (Hộp thư / Lưu trữ, search); a row opens the conversation in the chat window (Ctrl/⌘/middle-click still opens `messages?conversation=<id>`). Hidden under 1024px and in print. Storage: `messages:dock-open` |
+| `chatWindow.ts` | LinkedIn-style chat window left of the dock (prefix `msg-chat`, styles in `dock.css`): one conversation at a time, latest messages + "Xem tin nhắn cũ hơn", realtime (`subscribeToMessages`), text replies (Enter sends, Shift+Enter new line), file downloads; interview cards link to the messages page. Header: avatar / name lead to the other side (student → the recruiter's company page; recruiter → `candidates?job=…&application=…`, resolved with `getConversationContext`), the company name to the company page; the empty part of the bar minimizes. Marks the conversation read and updates the dock row; minimize / close; the open window is remembered across pages (`messages:dock-chat`) |
 | active status | Facebook-style: `startPresence()` (`core/session.ts`, started in `main.ts`) writes `profiles.last_seen_at` every minute while the tab is visible; `presence()` (`core/format.ts`) turns it into a green `.ui-presence` dot (< 5 min) and "Hoạt động … trước" (< 24 h). Shown in the dock and on the messages list and thread header, refreshed every minute via `lastSeen()`. Readable by whoever may see the profile (RLS `private.can_view_profile`); the DB clamps it to `now()` and a beat does not bump `updated_at` (migration `…13_security_hardening`). |
 | `messages.ts` | conversation list, send messages and files, mute / archive / read state, conversation menu, report |
 
-**Storage:** owns `demo:chat:*` (messages and per-conversation flags); writes `reports` (read by admin).
+**Storage:** messages, files and per-conversation flags are in Supabase; conversation reports go to the `reports` table (read by admin). `localStorage` only keeps `messages:dock-open` and `messages:dock-chat`.
 
 **Watch out**
 - When the dock is visible, the workspace footer reserves room for it so the support link remains clickable.

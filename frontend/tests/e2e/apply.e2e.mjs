@@ -3,7 +3,7 @@
 // Applications (with the employer's actions reflected), interview RSVP, offer acceptance, withdrawal while
 // under review; profile edit + verification request; public CV link; job alerts.
 // All employer data lives in a throwaway company (deleted in cleanup), so seeded data is untouched.
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { APP, DEMO_PASSWORD, cleanup, clientFor, createUser, demo, login, ready, service, trackErrors } from './helpers.mjs';
 
@@ -94,6 +94,7 @@ try {
   await page.goto(`${APP}/pages/applications/?id=${app.id}`); await ready(page);
   const card = page.locator(`[data-application-id="${app.id}"]`);
   await card.waitFor();
+  await expect(page.locator('#count-applications')).toHaveText('1');   // left panel badge = total applications
   assert.match(await card.textContent(), /Đang phỏng vấn/);
   assert.match(await card.textContent(), /NTD đã xem CV/);
   assert.match(await card.textContent(), /Cần xác nhận lịch phỏng vấn/);

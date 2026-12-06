@@ -206,3 +206,20 @@ body .cand-danger:hover{background:var(--ui-danger-soft)}
 .candidate-board>div>div:not(:first-child)>div:first-child>div{flex:1 1 150px}
 .candidate-board .cand-more-btn{justify-content:center;min-height:36px;border:1px dashed var(--ui-border-strong);border-radius:var(--ui-radius-card);background:var(--ui-surface);color:var(--ui-text)}
 @media(max-width:767px){.cand-bulk{flex-wrap:wrap}.cand-bulk>span{flex-basis:100%}}
+
+/* AI review of the submitted CV in the candidate drawer (pipeline.ts renderAiReview; view styles in styles/cv-review.css) */
+.cand-ai-review{display:flex;flex-direction:column;gap:var(--ui-space-3);padding:var(--ui-space-4);border-radius:var(--ui-radius-card);background:var(--ui-subtle)}
+.cand-ai-review__head{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-2)}
+.cand-ai-review__head h4{margin:0;font-size:var(--ui-text-md);font-weight:700;color:var(--ui-text)}
+.cand-ai-review__rescore{display:inline-flex;align-items:center;gap:4px}
+.cand-ai-review__rescore .material-symbols-outlined{font-size:18px;color:var(--ui-primary)}
+.cand-ai-review__body{display:flex;flex-direction:column;gap:var(--ui-space-3)}
+.cand-ai-review__body .cvr-ring::before{background:var(--ui-subtle)}
+.cand-ai-review .cand-ai-review__toggle{align-self:flex-start;padding-inline:0}
+.cand-ai-review__empty{margin:0;font-size:var(--ui-text-sm);color:var(--ui-muted)}
+.cand-ai-review .cvr-skill{background:var(--ui-surface)}
+
+/* Kanban: finished applications (pipeline.ts cardElement) */
+.cand-card--closed{opacity:.6}
+.cand-card--closed:hover,.cand-card--closed:focus-visible{opacity:1}
+.cand-status-chip{align-self:flex-start;margin-top:4px}

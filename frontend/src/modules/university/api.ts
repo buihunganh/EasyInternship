@@ -14,10 +14,10 @@ async function rpc<T = unknown>(name: keyof Database['public']['Functions'], arg
 
 // --- Public page --------------------------------------------------------------------------
 export async function listUniversities() {
-  return unwrap(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path').order('name'));
+  return unwrap(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path, description, address, founded_year').order('name'));
 }
 export async function getUniversity(id: string) {
-  return unwrapMaybe(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path').eq('id', id).maybeSingle());
+  return unwrapMaybe(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path, description, address, founded_year').eq('id', id).maybeSingle());
 }
 export type University = NonNullable<Awaited<ReturnType<typeof getUniversity>>>;
 

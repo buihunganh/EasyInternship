@@ -54,23 +54,16 @@
 <!-- LEFT CONTENT COLUMN -->
 <div class="ui-main">
 <!-- Section: Overview & Career Support Center -->
-<article class="ui-card" data-hcmut-only>
+<article class="ui-card" id="university-about" hidden>
 <div class="university-section-head">
 <h2 class="university-section-title">
 <span class="material-symbols-outlined">school</span>
-<span>Giới thiệu &amp; Trung tâm Hỗ trợ Sinh viên &amp; Hướng nghiệp</span>
+<span id="university-about-title">Giới thiệu &amp; Trung tâm Hỗ trợ Sinh viên &amp; Hướng nghiệp</span>
 </h2>
 </div>
-<div style="font-size:var(--ui-text-md);line-height:1.6;color:var(--ui-text);display:flex;flex-direction:column;gap:var(--ui-space-3)">
-<p style="margin:0">
-        Trường Đại học Bách Khoa – Đại học Quốc gia TP.HCM là trường đại học kỹ thuật đầu ngành khu vực phía Nam. Với truyền thống gần 70 năm kiến tạo và phát triển, HCMUT liên tục cung cấp nguồn nhân lực chất lượng cao, các kỹ sư tinh hoa và nhà nghiên cứu tài năng cho các tập đoàn công nghệ hàng đầu thế giới và Việt Nam.
-      </p>
-<p style="margin:0">
-<strong>Trung tâm Hỗ trợ Sinh viên và Việc làm (HCMUT Career Center):</strong> Cầu nối trực tiếp đưa sinh viên tiếp cận môi trường làm việc thực tiễn thông qua các chương trình thực tập học kỳ, kiến tập doanh nghiệp, ngày hội việc làm hàng năm và các buổi phỏng vấn thử định hướng chuyên sâu cùng đội ngũ chuyên gia nhân sự.
-      </p>
-</div>
-<!-- Feature Highlight Cards Inside Overview -->
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--ui-space-3);margin-top:var(--ui-space-4)">
+<div id="university-about-text" style="font-size:var(--ui-text-md);line-height:1.6;color:var(--ui-text);display:flex;flex-direction:column;gap:var(--ui-space-3)"></div>
+<!-- Feature Highlight Cards Inside Overview (HCMUT showcase) -->
+<div data-hcmut-only style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--ui-space-3);margin-top:var(--ui-space-4)">
 <div style="padding:var(--ui-space-3);background:var(--ui-subtle);border-radius:var(--ui-radius-media);display:flex;align-items:flex-start;gap:var(--ui-space-3)">
 <span class="material-symbols-outlined" style="color:var(--ui-primary);font-size:24px;flex-shrink:0;margin-top:2px">handshake</span>
 <div>
@@ -207,36 +200,7 @@
 <span>Phòng Hợp tác Doanh nghiệp</span>
 </h3>
 </div>
-<div class="flex flex-col gap-md" style="margin-top:var(--ui-space-3)" data-hcmut-only>
-<div class="university-contact-row">
-<span class="material-symbols-outlined">location_on</span>
-<div>
-<p style="font-weight:500;color:var(--ui-text);margin:0">Văn phòng Tiếp nhận Hợp tác</p>
-<p style="margin:2px 0 0">Phòng 108, Nhà A1, 268 Lý Thường Kiệt, Phường 14, Quận 10, TP. Hồ Chí Minh</p>
-</div>
-</div>
-<div class="university-contact-row">
-<span class="material-symbols-outlined">call</span>
-<div>
-<p style="font-weight:500;color:var(--ui-text);margin:0">Đường dây nóng Doanh nghiệp</p>
-<p style="margin:2px 0 0;color:var(--ui-primary);font-weight:600">(028) 3864 7256 - Ext: 5850</p>
-</div>
-</div>
-<div class="university-contact-row">
-<span class="material-symbols-outlined">alternate_email</span>
-<div>
-<p style="font-weight:500;color:var(--ui-text);margin:0">Email Tiếp nhận Đăng tin</p>
-<p style="margin:2px 0 0;color:var(--ui-primary)">ctsv@hcmut.edu.vn</p>
-</div>
-</div>
-<div class="university-contact-row">
-<span class="material-symbols-outlined">schedule</span>
-<div>
-<p style="font-weight:500;color:var(--ui-text);margin:0">Thời gian tiếp doanh nghiệp</p>
-<p style="margin:2px 0 0">Thứ Hai - Thứ Sáu: 07:30 - 16:30</p>
-</div>
-</div>
-</div>
+<div class="flex flex-col gap-md" style="margin-top:var(--ui-space-3)" id="university-contact"></div>
 <div style="margin-top:var(--ui-space-4);padding-top:var(--ui-space-3);border-top:1px solid var(--ui-border)">
 <button class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--block" type="button" style="display:flex;align-items:center;justify-content:center;gap:var(--ui-space-1)">
 <span class="material-symbols-outlined text-[18px]">send</span>
@@ -347,11 +311,11 @@
 </h3>
 </div>
 <div style="width:100%;height:140px;border-radius:var(--ui-radius-media);overflow:hidden;margin-top:var(--ui-space-2)">
-<img alt="Bản đồ cơ sở Đại học Bách Khoa" data-location="268 Lý Thường Kiệt, Phường 14, Quận 10, Thành phố Hồ Chí Minh" src="/assets/images/1bc9a9c322747c42.png" style="width:100%;height:100%;object-fit:cover">
+<img alt="Bản đồ cơ sở Đại học Bách Khoa" data-location="268 Lý Thường Kiệt, Thành phố Hồ Chí Minh" src="/assets/images/1bc9a9c322747c42.png" style="width:100%;height:100%;object-fit:cover">
 </div>
 <div style="margin-top:var(--ui-space-3);display:flex;flex-direction:column;gap:4px;font-size:var(--ui-text-xs);color:var(--ui-muted)">
-<p style="margin:0"><strong style="color:var(--ui-text)">Cơ sở 1:</strong> 268 Lý Thường Kiệt, Phường 14, Quận 10, TP.HCM</p>
-<p style="margin:0"><strong style="color:var(--ui-text)">Cơ sở 2:</strong> Khu đô thị ĐHQG-HCM, TP. Thủ Đức, TP.HCM</p>
+<p style="margin:0"><strong style="color:var(--ui-text)">Cơ sở 1:</strong> 268 Lý Thường Kiệt, TP. Hồ Chí Minh</p>
+<p style="margin:0"><strong style="color:var(--ui-text)">Cơ sở 2:</strong> Khu đô thị ĐHQG-HCM, TP. Hồ Chí Minh</p>
 </div>
 </div>
 </aside>

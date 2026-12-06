@@ -135,21 +135,18 @@ same key silently overwrite each other.
 - Existing keys keep their names. If you need a key another module owns, agree with its owner and
   move the shape (and a read/write helper, if useful) into `core/models.ts`, as was done for `demo:jobs`.
 
-Most data now lives in Supabase (accounts, jobs, companies, profiles, CVs, applications, saved jobs, job alerts, follows, reports, notifications).
-The keys below are what is still in `localStorage`:
+All business data lives in Supabase. `localStorage` holds only UI state and unsaved drafts, never demo
+records: a design button with no real feature behind it shows "Tính năng này đang được phát triển."
+(`core/demo/demoShell.ts` → `NOT_READY`) instead of faking a result in the browser.
+The keys below are everything still in `localStorage`:
 
 | Key(s) | Owner | Also used by |
 |---|---|---|
 | `sb-<project>-auth-token` | Supabase Auth (`core/session.ts`) | — never read or write it directly |
-| `form:<page>` | core (`saveForm` / `restoreForm`) | |
 | `cv-draft:<cvId>`, `cv-draft:new` | profile-cv (unsaved CV builder edits) | |
-| `reports` | core (`report.ts`, only for pages without a real target id) | community |
-| `demo:outbox`, `demo:appointments`, `demo:inquiries`, `demo:offers` | core (`ui/actions.ts` → `record()`) | university, recruiting (candidates board) |
-| `demo:pipeline`, `demo:stages` | recruiting (candidates board, until Phase 7) | |
 | `recruiting:candidates-view` | recruiting (candidates page: `table` or `board`) | |
-| `demo:chat:*` | messages (until Phase 8) | |
 | `messages:dock-open` | messages (dock expanded or collapsed) | |
-| `demo:posts`, `demo:comments:*`, `demo:like:*`, `demo:save-post:*`, `saved-post:*` | community (until Phase 9) | |
+| `messages:dock-chat` | messages (chat window open from the dock: `{ id, minimized }`, reopened on the next page) | |
 
 The flash message across redirects uses `sessionStorage['internships:flash']` (`core/auth.ts` → `flash()`).
 
@@ -169,6 +166,14 @@ Update this table in the same PR when you add a key.
 - Use the `--ui-*` variables from `styles/tokens.css` for colours, radius and spacing. Don't hard-code values.
 - Tailwind classes only work if they're already in `styles/generated/<page>.css`. Don't add new ones.
 - `npm run test:design` checks body colours, primary buttons and 390px overflow on every page.
+- **Icons (Material Symbols).** Pages download only the icons the code uses: `frontend/scripts/font-links.mjs` (a Vite
+  plugin) scans `frontend/src`, `frontend/pages` and `index.html` on every build and dev request and writes the Google
+  Fonts link with `icon_names=`. It finds text inside `material-symbols-*` elements, TS/JS string literals that are
+  exactly an icon name, and CSS `content: "<icon>"`. So write icon names **in full** (`'expand_more'`), never build them
+  from pieces (`'expand_' + dir`): a name the scan can't see renders as plain text. Names are checked against
+  `frontend/scripts/material-symbols-names.txt`; a brand-new Google icon needs its name added there. Only the
+  `FILL` axis varies (0/1); weight, grade and optical size are fixed at 400 / 0 / 24. Inter loads as one variable
+  font (400–900) on every page; the plugin rewrites whatever font link a page's HTML has.
 
 ### 5.3 Element ids and dialogs
 
@@ -218,6 +223,11 @@ Migrations are timestamped files applied in order (`backend/supabase/migrations/
    test project or locally.
 6. **Generated types** (`frontend/src/core/database.types.ts`, once it exists): never hand-merge it. On a
    conflict, take either side, then regenerate it from the merged schema and commit the result.
+7. **Gemini features** (`cv-summary`, `job-description`, `cv-review`) share `functions/_shared/gemini.ts` and the
+   per-feature quota in `reserve_ai_writing_request`; a new feature adds its row there (role, cooldown, daily limit).
+   AI CV reviews (`cv_job_reviews`) follow one privacy rule: a student's previews are never readable by recruiters;
+   recruiters only get application reviews through `application_reviews()`, without `improvements`. Keep pure
+   Edge Function logic in files without Deno APIs and test it with `npm run test:functions`.
 
 ## 7. Dependencies (`package.json`, `package-lock.json`)
 
