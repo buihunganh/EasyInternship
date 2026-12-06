@@ -314,6 +314,13 @@ export const respondInterview = (interviewId: string, rsvp: Enums<'rsvp_status'>
     p_proposed_at: proposedAt || null,
   });
 
+/** The student's "Lịch rảnh" card: 1–3 future slots (ISO strings) for the application this chat is about. */
+export const proposeInterviewTimes = (conversationId: string, slots: string[], note?: string) =>
+  rpc<string>('propose_interview_times', { p_conversation: conversationId, p_slots: slots, p_note: note || null });
+
+/** Statuses in which the application can still get an interview (schedule_interview / propose_interview_times). */
+export const INTERVIEW_STATUSES: readonly string[] = ['applied', 'cv_viewed', 'shortlisted', 'interviewing'];
+
 export const startConversation = (withUser: string, companyId?: string) =>
   rpc<string>('start_conversation', { p_with_user: withUser, p_company: companyId || null });
 

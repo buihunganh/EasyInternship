@@ -16,6 +16,8 @@
 **Watch out**
 - When the dock is visible, the workspace footer reserves room for it so the support link remains clickable.
 - Core's "…" button handling skips this page on purpose (`prepareOptionButtons`). The conversation menu is yours.
+- The design's `filter_list` icon in the conversation list is hidden: the tabs (Tất cả / Chưa đọc / Lưu trữ) are the filter.
+- "Lịch rảnh" card (migration `…130000_messages_availability`, message kind `availability`): the student's calendar button sends 1–3 future slots through `propose_interview_times` (only while the application is applied → interviewing with no interview scheduled; the button is hidden otherwise). The recruiter's card has one "Lên lịch lúc …" link per future slot to `candidates?job=…&application=…&schedule=<iso>`, which opens the interview form with that time; once an invite follows, the card only lists the times. The chat window shows the card too.
 - The same page serves students and recruiters. Check both: sign in as `student`, then as `recruiter`.
 - `messages.ts` still finds the design markup structurally (`aside:first-child`, `section.children[1]`, `rightAside.children[n]`, `.overflow-y-auto.space-y-md`, `input[placeholder^="Nhập tin nhắn"]`). Add classes to those elements, never move or reorder them. The composer stays an `<input>` (tests fill it) and its toolbar buttons are found by icon name.
 - Conversation rows, message bubbles, the interview ticket and the context cards are generated in `messages.ts` with `msg-*` classes; the RSVP texts and `.app-rsvp-*`, `.app-file-download`, `.app-view-*-btn`, `.app-upload-doc-btn`, `#conversation-status` are used by e2e tests.

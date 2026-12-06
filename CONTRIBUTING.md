@@ -200,6 +200,9 @@ hook. Core's generic fallback runs after `controls` and skips anything already b
 `addEventListener('click')` to a button that core may also bind: `bind()` actions run in a capture-phase
 listener that stops other handlers.
 
+`bind()` also works on a whole row or card (`li`, `div`, `article`): it marks the element with `data-demo-click` so the
+shared listener finds it. A real button or link inside the row is closer to the click and keeps its own behaviour.
+
 ### 5.6 Global listeners
 
 Listeners on `document` or `window` run on every page where your hook runs. `runPhase` only calls your

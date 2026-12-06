@@ -74,10 +74,16 @@ export async function setupUniversityPage() {
     Promise.all([api.activePartnerCount(university.id), api.partnerJobCount(university.id), api.upcomingCount(university.id)])
       .then(([partners, jobs, events]) => renderStats(partners, jobs, events)).catch(error => showError(error))]);
 
-  // Rail CTA and any "Gửi đề xuất" button open the inquiry modal
+  // Rail CTA and any "Gửi đề xuất" button open the inquiry modal. The form is a partnership inquiry for companies
+  // (company name, work e-mail) that lands in the officers' "Liên hệ hợp tác" inbox, so students and officers don't
+  // get its buttons; the contact card keeps the address and website.
+  const inquiries = !['student', 'university_officer'].includes(currentRole() ?? '');
   document.querySelectorAll<HTMLButtonElement>('main button').forEach(b => {
-    if (/Gửi đề xuất/.test(label(b))) bind(b, openContactModal);
+    if (/Gửi đề xuất/.test(label(b))) { if (inquiries) bind(b, openContactModal); else b.hidden = true; }
   });
+  const careerButton = document.getElementById('btn-contact-career');
+  if (!inquiries && careerButton) careerButton.hidden = true;
+  if (!inquiries) document.querySelector('#university-contact .university-contact-row:last-child')?.remove();
   if (location.hash.startsWith('#event-')) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' });
 
   function openContactModal() {

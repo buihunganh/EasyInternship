@@ -57,6 +57,15 @@ export async function setupCandidates() {
 
   const params = new URLSearchParams(location.search);
   const requestedJobId = params.get('job');
+  // A slot picked on the student's "Lịch rảnh" chat card: open that application's interview form with the time filled
+  // in, once (dropped from the URL so a reload does not reopen it)
+  let pendingSchedule: { app: string; at: Date } | null = null;
+  const scheduleParam = params.get('schedule'), scheduleApp = params.get('application');
+  if (scheduleParam && scheduleApp && !Number.isNaN(new Date(scheduleParam).getTime())) pendingSchedule = { app: scheduleApp, at: new Date(scheduleParam) };
+  if (scheduleParam) {
+    params.delete('schedule');
+    history.replaceState(history.state, '', `${location.pathname}?${params}${location.hash}`);
+  }
   const initial = requestedJobId ? await dashboardJobById(company.id, requestedJobId) : undefined;
   const firstJob = initial ?? (await companyJobs(company.id, 1, ['active'], '', '', 1)).rows[0];
   const jobs = firstJob ? [firstJob] : await companyJobs(company.id, 1, [], '', '', 1).then(r => r.rows).catch(err => { showError(err); return []; });
@@ -911,9 +920,13 @@ export async function setupCandidates() {
         });
       } else {
         scheduleInterviewBtn.textContent = 'Xếp lịch phỏng vấn';
-        bind(scheduleInterviewBtn, () => {
-          const defaultTime = new Date(Date.now() + 86400000 * 2);
-          defaultTime.setHours(9, 30, 0, 0);
+        // Same statuses schedule_interview accepts: after an offer or the end of the application there is no interview
+        const schedulable = ['applied', 'cv_viewed', 'shortlisted', 'interviewing'].includes(app.status);
+        scheduleInterviewBtn.disabled = !schedulable;
+        scheduleInterviewBtn.title = schedulable ? '' : 'Hồ sơ đã qua bước phỏng vấn';
+        const openSchedule = (prefill?: Date) => {
+          const defaultTime = prefill && prefill.getTime() > Date.now() ? new Date(prefill) : new Date(Date.now() + 86400000 * 2);
+          if (!prefill) defaultTime.setHours(9, 30, 0, 0);
           const modal = dialog(`Lên lịch phỏng vấn — ${name}`, `
             <label>Hình thức phỏng vấn
               <select name="mode">
@@ -967,7 +980,19 @@ export async function setupCandidates() {
           };
           modeSelect.addEventListener('change', syncRequiredFields);
           syncRequiredFields();
-        });
+        };
+        bind(scheduleInterviewBtn, () => openSchedule());
+        if (pendingSchedule?.app === app.id) {
+          const at = pendingSchedule.at;
+          pendingSchedule = null;
+          if (!schedulable) toast('Hồ sơ đã qua bước phỏng vấn nên không thể lên lịch.');
+          else if (at.getTime() <= Date.now()) toast('Khung giờ ứng viên chọn đã qua, hãy chọn giờ khác.');
+          else openSchedule(at);
+        }
+      }
+      if (activeInterview && pendingSchedule?.app === app.id) {
+        pendingSchedule = null;
+        toast('Ứng viên đã có lịch phỏng vấn: dùng "Cập nhật lịch PV" nếu cần đổi giờ.');
       }
     }
 

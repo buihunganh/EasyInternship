@@ -12,6 +12,10 @@ export function startActions() {
 export function bind(element: Element | null | undefined, action: () => void) {
   if (!element) return;
   (element as HTMLElement).dataset.appControl = 'demo';
+  // startActions() only looks for the closest button, link or [data-demo-click]: mark other elements (whole-row
+  // clicks on notifications, job cards, conversations, files) so their action runs. A real button or link inside
+  // the row is closer and keeps its own behaviour.
+  if (!element.matches('button, a')) (element as HTMLElement).dataset.demoClick ??= 'bound';
   actions.set(element, action);
 }
 export function button(text: string, action: () => void) {

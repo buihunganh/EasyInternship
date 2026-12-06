@@ -14,7 +14,7 @@ import { routes, companyHref, jobHref } from '../../core/navigation';
 import {
   activeConversationCount, lastSeen, listConversations, listMessages, sendMessage, uploadMessageAttachment,
   messageAttachmentUrl, cvSignedUrl, markConversationRead, setConversationPreference,
-  subscribeToMessages, getConversationContext, getInterview, respondInterview,
+  subscribeToMessages, getConversationContext, getInterview, respondInterview, proposeInterviewTimes, INTERVIEW_STATUSES,
   type ConversationItem, type MessageItem, type ConversationContextData
 } from './api';
 
@@ -372,6 +372,7 @@ export async function setupMessages() {
       renderThreadHeader();
       renderStream();
       renderContextSidebar();
+      syncAvailabilityButton();
 
       // Subscribe to realtime messages for this conversation
       unsubscribeRealtime = subscribeToMessages(target.id, (newMsg) => {
@@ -394,6 +395,7 @@ export async function setupMessages() {
         };
         activeMessages.push(msgItem);
         appendMessage(msgItem);
+        syncAvailabilityButton();
         // Also update last message preview in conversations list
         target.last_message_preview = msgItem.body;
         target.last_message_at = msgItem.created_at;
@@ -597,6 +599,9 @@ export async function setupMessages() {
       // Interactive interview invite card
       lastGroup = null;
       renderInterviewCard(row, msg);
+    } else if (msg.kind === 'availability') {
+      lastGroup = null;
+      renderAvailabilityCard(row, msg);
     } else {
       const continued = !!lastGroup && lastGroup.sender === msg.sender_id && at.getTime() - lastGroup.at < 5 * 60000;
       lastGroup = { sender: msg.sender_id ?? '', at: at.getTime() };
@@ -750,6 +755,88 @@ export async function setupMessages() {
     }
 
     void refreshRsvpState();
+  }
+
+  /**
+   * The student's "Lịch rảnh" card (propose_interview_times). The recruiter gets one button per future slot that opens
+   * the interview form on the candidates board with that time filled in; the interview itself is still created by
+   * schedule_interview there. Once an invite follows the card, or the application moved past interviews, the card
+   * only lists the times.
+   */
+  function renderAvailabilityCard(row: HTMLElement, msg: MessageItem) {
+    const meta = msg.metadata || {};
+    const slots: string[] = Array.isArray(meta.slots) ? meta.slots : [];
+    const mine = msg.sender_id === myUid;
+    const app = activeContext?.application;
+    const sameApp = !!app && (!meta.application_id || app.id === meta.application_id);
+    const invited = activeMessages.some(m => m.kind === 'interview_invite' && m.created_at > msg.created_at);
+    const open = sameApp && INTERVIEW_STATUSES.includes(app!.status) && !invited;
+    const now = Date.now();
+
+    row.className = `msg-ticket msg-ticket--availability${mine ? ' msg-ticket--out' : ''}`;
+    row.innerHTML = `
+      <div class="msg-ticket__head">
+        <span class="material-symbols-outlined" aria-hidden="true">event_available</span>
+        <span class="msg-ticket__kind">Lịch rảnh để phỏng vấn</span>
+        <span class="msg-item__time">${esc(new Date(msg.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }))}</span>
+      </div>
+      <div class="msg-ticket__body">
+        <ul class="msg-slots"></ul>
+        ${meta.note ? `<p class="msg-ticket__sub">Ghi chú: ${esc(String(meta.note))}</p>` : ''}
+        <div class="msg-ticket__foot"><div class="msg-ticket__note"><span class="material-symbols-outlined" aria-hidden="true">info</span><span></span></div></div>
+      </div>`;
+    const list = row.querySelector<HTMLElement>('.msg-slots')!;
+    for (const iso of slots) {
+      const past = new Date(iso).getTime() <= now;
+      const when = formatDateTime(iso);
+      const item = el('li', { className: `msg-slot${past ? ' is-past' : ''}` });
+      if (recruiter && open && !past && app) {
+        const params = new URLSearchParams({ job: app.job_id, application: app.id, schedule: iso });
+        item.append(el('a', { className: 'ui-btn ui-btn--secondary ui-btn--sm', href: `${routes.candidates}?${params}` }, `Lên lịch lúc ${when}`));
+      } else {
+        item.append(el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, 'schedule'), el('span', {}, past ? `${when} · đã qua` : when));
+      }
+      list.append(item);
+    }
+    const note = row.querySelector<HTMLElement>('.msg-ticket__note span:last-child')!;
+    note.textContent = invited
+      ? (recruiter ? 'Đã gửi lời mời phỏng vấn sau lịch rảnh này.' : 'Nhà tuyển dụng đã gửi lời mời phỏng vấn.')
+      : !open
+        ? 'Hồ sơ đã chuyển sang bước khác.'
+        : recruiter
+          ? 'Chọn một khung giờ để mở form lên lịch phỏng vấn với giờ đã điền sẵn.'
+          : 'Đã gửi cho nhà tuyển dụng. Bạn sẽ nhận lời mời khi họ chốt giờ.';
+  }
+
+  /** "Gửi lịch rảnh" only makes sense while the application can still get an interview and has none scheduled. */
+  let availabilityButton: HTMLButtonElement | null = null;
+  function syncAvailabilityButton() {
+    if (!availabilityButton || recruiter) return;
+    const app = activeContext?.application;
+    const scheduled = activeMessages.some(m => m.kind === 'interview_invite') && app?.status === 'interviewing';
+    availabilityButton.hidden = !app || !INTERVIEW_STATUSES.includes(app.status) || scheduled;
+  }
+
+  function promptAvailability() {
+    if (!activeConv) { toast('Vui lòng chọn cuộc trò chuyện.'); return; }
+    const conv = activeConv;
+    const slot = (days: number, hour: number) => { const d = new Date(Date.now() + days * 86400000); d.setHours(hour, 0, 0, 0); return localDateTimeInput(d); };
+    const min = localDateTimeInput(new Date());
+    const max = localDateTimeInput(new Date(Date.now() + 59 * 86400000));
+    const input = (name: string, label: string, initial: string, required: boolean) =>
+      `<label>${label}<input type="datetime-local" name="${name}" min="${min}" max="${max}" value="${initial}"${required ? ' required' : ''}></label>`;
+    dialog('Gửi lịch rảnh để phỏng vấn', `
+      <p class="app-muted">Chọn 1–3 khung giờ bạn có thể tham gia trong 60 ngày tới. Nhà tuyển dụng chọn một khung giờ để gửi lời mời phỏng vấn.</p>
+      ${input('slot1', 'Khung giờ 1 *', slot(1, 9), true)}
+      ${input('slot2', 'Khung giờ 2', slot(2, 14), false)}
+      ${input('slot3', 'Khung giờ 3', '', false)}
+      <label>Ghi chú (tùy chọn)<input name="note" maxlength="300" placeholder="VD: em ưu tiên phỏng vấn trực tuyến"></label>`,
+      'Gửi lịch rảnh', async form => {
+        const slots = ['slot1', 'slot2', 'slot3'].map(n => value(form, n)).filter(Boolean).map(v => new Date(v));
+        if (slots.some(d => Number.isNaN(d.getTime()) || d.getTime() <= Date.now())) throw new Error('Khung giờ phải ở tương lai.');
+        await proposeInterviewTimes(conv.id, slots.map(d => d.toISOString()), value(form, 'note'));
+        toast('Đã gửi lịch rảnh cho nhà tuyển dụng.');
+      }, { keepOpen: true });
   }
 
   function promptReschedule(interviewId: string) {
@@ -1067,15 +1154,10 @@ export async function setupMessages() {
         });
         void loadBatch(true);
       });
-    } else {
-      bind(b, () => {
-        dialog('Lọc cuộc trò chuyện',
-          `<label>Hiển thị<select name="mode"><option value="all">Đang hoạt động</option><option value="unread">Chưa đọc</option><option value="archived">Đã lưu trữ</option></select></label>`,
-          'Áp dụng', f => {
-            currentFilterMode = value(f, 'mode');
-            void loadBatch(true);
-          });
-      });
+    } else if (b.querySelector('.material-symbols-outlined')?.textContent?.trim() === 'filter_list') {
+      // The design's filter icon opened a dialog with the same three choices as the tabs next to it (and did not
+      // update the selected tab): the tabs are the filter, so the icon goes.
+      b.hidden = true;
     }
   });
 
@@ -1128,16 +1210,18 @@ export async function setupMessages() {
             toast('Lên lịch phỏng vấn qua danh sách hồ sơ ứng viên.');
           }
         } else {
-          // Proposes a time as a chat message (the employer schedules the actual interview)
-          const tomorrow = new Date(Date.now() + 86400000); tomorrow.setHours(9, 0, 0, 0);
-          dialog('Đề xuất thời gian trao đổi', `<label>Thời gian<input type="datetime-local" name="when" required min="${localDateTimeInput(new Date())}" value="${localDateTimeInput(tomorrow)}"></label>
-            <label>Ghi chú (tùy chọn)<input name="note" maxlength="200" placeholder="VD: em rảnh cả buổi sáng"></label>`, 'Gửi đề xuất', form => {
-            const when = (form.elements.namedItem('when') as HTMLInputElement).value;
-            const note = (form.elements.namedItem('note') as HTMLInputElement).value.trim();
-            if (when) void handleSend(`Dạ em có thể trao đổi vào ${formatDateTime(new Date(when))}${note ? ` (${note})` : ''}.`);
-          });
+          promptAvailability();
         }
       });
+      if (recruiter) {
+        b.title = 'Lên lịch phỏng vấn';
+        b.setAttribute('aria-label', 'Lên lịch phỏng vấn');
+      } else {
+        availabilityButton = b;
+        b.title = 'Gửi lịch rảnh để phỏng vấn';
+        b.setAttribute('aria-label', 'Gửi lịch rảnh để phỏng vấn');
+        syncAvailabilityButton();
+      }
     }
   });
 

@@ -13,11 +13,41 @@ import { el } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import type { CvContent } from '../../core/models';
 import {
-  cvFileUrl, deleteCv, generateCvFields, generateCvSummary, getMyProfile, myCvs, saveCv,
+  cvFileUrl, deleteCv, generateCvFields, generateCvSummary, getMyProfile, listUniversities, myCvs, saveCv, skillCatalog,
   setCvFlags, uploadAvatar, uploadCvFile, type CvRow,
 } from './api';
 
-type Extra = { id: string; kind: string; title: string; detail: string };
+/** An item added with "Thêm …". `data` keeps the form's fields (absent on items saved before the structured forms). */
+type Extra = { id: string; kind: string; title: string; detail: string; data?: Record<string, string> };
+const ACTIVITY_TYPES: Record<string, string> = { activity: 'Hoạt động', award: 'Giải thưởng', certificate: 'Chứng chỉ' };
+
+/** Fields of an added item, with items saved as "Tên + Mô tả" read into the matching field. */
+function extraData(kind: string, x?: Extra): Record<string, string> {
+  if (x?.data) return x.data;
+  if (!x) return {};
+  if (kind === 'school') return { school: x.title, major: x.detail };
+  if (kind === 'project') return { title: x.title, description: x.detail };
+  return { name: x.title, description: x.detail };
+}
+const yearRange = (from?: string, to?: string) => [from, to].filter(Boolean).join(' – ');
+const monthLabel = (value?: string) => { const m = /^(\d{4})-(\d{2})$/.exec(value || ''); return m ? `${m[2]}/${m[1]}` : ''; };
+/** CvContent rows of an added item: the same shape as the builder's main fields, so the preview, the public CV, recruiters
+ *  and the AI review read them like any other entry. */
+function educationOf(x: Extra) {
+  const d = extraData('school', x);
+  return { school: d.school || x.title, major: d.major || '', period: yearRange(d.from, d.to) || d.period || '', gpa: d.gpa ? (d.scale ? `${d.gpa}/${d.scale}` : d.gpa) : '', courses: d.courses || '' };
+}
+function projectOf(x: Extra) {
+  const d = extraData('project', x);
+  const period = yearRange(monthLabel(d.from), d.to ? monthLabel(d.to) : d.from ? 'nay' : '');
+  const head = [d.role && `Vai trò: ${d.role}`, period && `Thời gian: ${period}`].filter(Boolean).join(' · ');
+  return { title: d.title || x.title, stack: d.stack || '', link: d.link || '', description: [head, d.description].filter(Boolean).join('\n') };
+}
+function activityOf(x: Extra) {
+  const d = extraData('award', x);
+  const meta = [d.type ? ACTIVITY_TYPES[d.type] : '', d.time].filter(Boolean).join(' · ');
+  return { title: [d.name || x.title, d.org].filter(Boolean).join(' — '), detail: [meta, d.description].filter(Boolean).join('\n') };
+}
 const colors: Record<string, string> = { 'Modern Blue': '#3f5baa', Teal: '#087f76', 'Navy Emerald': '#193a51', Charcoal: '#30343b' };
 
 export async function setupCvBuilder() {
@@ -80,15 +110,30 @@ export async function setupCvBuilder() {
     removed = pj ? ['awards'] : ['project', 'awards'];
     const skills = stored.skills?.length ? stored.skills : (me?.skills ?? []).map(sk => sk.name);
     extras = [
-      ...(stored.education ?? []).slice(1).map(e => ({ id: crypto.randomUUID(), kind: 'school', title: e.school, detail: e.major })),
-      ...(stored.projects ?? []).slice(1).map(x => ({ id: crypto.randomUUID(), kind: 'project', title: x.title, detail: x.description })),
+      // Entries after the first keep every field (the "Thêm …" forms read them back from `data`)
+      ...(stored.education ?? []).slice(1).map(e => ({ id: crypto.randomUUID(), kind: 'school', title: e.school, detail: [e.major, e.period].filter(Boolean).join(' · '),
+        data: { school: e.school, major: e.major ?? '', period: e.period ?? '', gpa: e.gpa ?? '', courses: e.courses ?? '' } })),
+      ...(stored.projects ?? []).slice(1).map(x => ({ id: crypto.randomUUID(), kind: 'project', title: x.title, detail: x.stack ?? '',
+        data: { title: x.title, stack: x.stack ?? '', link: x.link ?? '', description: x.description ?? '' } })),
       ...skills.map(name => ({ id: crypto.randomUUID(), kind: 'skill', title: name, detail: '' })),
       ...(stored.activities ?? []).map(a => ({ id: crypto.randomUUID(), kind: 'award', title: a.title, detail: a.detail })),
     ];
   }
 
   // --- Preview (same markup and styles as the design export) ------------------------------------
-  const extrasHTML = (kind: string) => extras.filter(x => x.kind === kind).map(x => `<div class="demo-cv-entry"><strong>${esc(x.title)}</strong>${x.detail ? `<p>${esc(x.detail)}</p>` : ''}</div>`).join('');
+  const extrasHTML = (kind: string) => extras.filter(x => x.kind === kind).map(x => {
+    if (kind === 'skill') return `<div class="demo-cv-entry"><strong>${esc(x.title)}</strong></div>`;
+    if (kind === 'school') {
+      const e = educationOf(x);
+      return `<div class="demo-cv-entry"><strong>${esc(e.school)}</strong>${e.period ? `<p>${esc(e.period)}</p>` : ''}<p>${esc(e.major)}${e.gpa ? ` · GPA: ${esc(e.gpa)}` : ''}</p>${e.courses ? `<p>${esc(e.courses)}</p>` : ''}</div>`;
+    }
+    if (kind === 'project') {
+      const p = projectOf(x);
+      return `<div class="demo-cv-entry"><strong>${esc(p.title)}</strong>${p.stack ? `<p>${esc(p.stack)}</p>` : ''}${p.link ? `<p>${esc(p.link)}</p>` : ''}${p.description ? `<p class="demo-prewrap">${esc(p.description)}</p>` : ''}</div>`;
+    }
+    const a = activityOf(x);
+    return `<div class="demo-cv-entry"><strong>${esc(a.title)}</strong>${a.detail ? `<p class="demo-prewrap">${esc(a.detail)}</p>` : ''}</div>`;
+  }).join('');
   const skillTags = () => [...skillsSection.querySelectorAll('span')].filter(s => s.isConnected && s.querySelector('button') && s.querySelector('.material-symbols-outlined')?.textContent === 'close').map(s => label(s));
   const certificates = () => [...skillsSection.querySelectorAll<HTMLElement>('.grid > div')].filter(e => e.isConnected).map(e => e.querySelector('h4,p,span')?.textContent?.trim() || '').filter(Boolean);
   const awards = () => removed.includes('awards') ? [] : [...awardSection.querySelectorAll(':scope>div:last-of-type>div')].filter(e => !e.classList.contains('demo-cv-extra-editor')).map(e => e.textContent?.replace(/\s+/g, ' ').trim() || '').filter(Boolean);
@@ -162,14 +207,14 @@ export async function setupCvBuilder() {
       summary: input('summary'),
       education: [
         ...(input('school') ? [{ school: input('school'), major: input('major'), period: schoolSection.querySelectorAll('input')[2]?.value || '', gpa: input('gpa'), courses: input('courses') }] : []),
-        ...extras.filter(x => x.kind === 'school').map(x => ({ school: x.title, major: x.detail, period: '', gpa: '', courses: '' })),
+        ...extras.filter(x => x.kind === 'school').map(educationOf),
       ],
       projects: [
         ...(!projectHidden && pf[0]?.value ? [{ title: pf[0].value, stack: pf[1]?.value || '', link: pf[2]?.value || '', description: pf[3]?.value || '' }] : []),
-        ...extras.filter(x => x.kind === 'project').map(x => ({ title: x.title, stack: '', link: '', description: x.detail })),
+        ...extras.filter(x => x.kind === 'project').map(projectOf),
       ],
       skills: [...skillTags(), ...extras.filter(x => x.kind === 'skill').map(x => x.title), ...certificates()],
-      activities: [...awards().map(a => ({ title: a, detail: '' })), ...extras.filter(x => x.kind === 'award').map(x => ({ title: x.title, detail: x.detail }))],
+      activities: [...awards().map(a => ({ title: a, detail: '' })), ...extras.filter(x => x.kind === 'award').map(activityOf)],
       theme, color, avatar: avatar === DEFAULT_AVATAR ? undefined : avatar,
       editor: { fields: values, extras, removed },
     };
@@ -329,16 +374,133 @@ export async function setupCvBuilder() {
     const places: Record<string, HTMLElement | undefined> = { school: schoolSection, project: projectSection, skill: skillsSection, award: awardSection };
     extras.forEach(x => {
       const row = el('div', { className: `demo-card demo-cv-extra-editor cvb-extra cvb-extra--${x.kind}` }, el('strong', {}, x.title), x.detail ? el('p', {}, x.detail) : null);
-      row.append(button('Sửa', () => edit(x.kind, x)), button('Xóa', () => { extras = extras.filter(e => e.id !== x.id); renderExtras(); changed(); }));
+      const remove = button('Xóa', () => { extras = extras.filter(e => e.id !== x.id); renderExtras(); changed(); });
+      if (x.kind === 'skill') { remove.setAttribute('aria-label', `Xóa kỹ năng ${x.title}`); row.append(remove); }
+      else row.append(button('Sửa', () => edit(x.kind, x)), remove);
       places[x.kind]?.append(row);
     });
   }
+
+  /** Save an added item: one row per item, replacing the one being edited. */
+  function saveExtra(item: Extra) {
+    const at = extras.findIndex(x => x.id === item.id);
+    if (at >= 0) extras[at] = item; else extras.push(item);
+    renderExtras(); changed();
+  }
+  /** Fill a <datalist> once the dialog is open (suggestions are optional: a failed lookup leaves free typing). */
+  function suggest(modal: HTMLElement, id: string, load: () => Promise<string[]>) {
+    const list = modal.querySelector<HTMLDataListElement>(`#${id}`);
+    if (list) void load().then(names => list.replaceChildren(...names.map(n => el('option', { value: n })))).catch(() => { /* free text */ });
+  }
+  const opt = (v: string, text: string, current?: string) => `<option value="${v}"${v === current ? ' selected' : ''}>${text}</option>`;
+  const attr = (v?: string) => esc(v || '');
+
   function edit(kind: string, entry?: Extra) {
-    const names: Record<string, string> = { school: 'trường học', project: 'dự án', skill: 'kỹ năng', award: 'hoạt động / giải thưởng' };
-    dialog((entry ? 'Sửa ' : 'Thêm ') + names[kind], field('title', 'Tên', entry?.title || '') + `<label>Mô tả<textarea name="detail">${esc(entry?.detail || '')}</textarea></label>`, 'Lưu', form => {
-      const item = { id: entry?.id || crypto.randomUUID(), kind, title: value(form, 'title'), detail: value(form, 'detail') };
-      extras = extras.filter(x => x.id !== item.id); extras.push(item); renderExtras(); changed();
+    if (kind === 'skill') return addSkills();
+    const d = extraData(kind, entry);
+    const id = entry?.id || crypto.randomUUID();
+    const verb = entry ? 'Sửa' : 'Thêm';
+    const year = new Date().getFullYear();
+
+    if (kind === 'school') {
+      const modal = dialog(`${verb} trường học`, `
+        <label>Tên trường *<input name="school" required maxlength="160" list="cvb-school-list" autocomplete="off" value="${attr(d.school)}"></label>
+        <datalist id="cvb-school-list"></datalist>
+        <label>Ngành / chuyên ngành<input name="major" maxlength="160" placeholder="VD: Kỹ thuật phần mềm" value="${attr(d.major)}"></label>
+        <div class="cvb-form-row">
+          <label>Năm bắt đầu<input name="from" type="number" min="1990" max="${year + 1}" inputmode="numeric" value="${attr(d.from)}"></label>
+          <label>Năm kết thúc (dự kiến)<input name="to" type="number" min="1990" max="${year + 8}" inputmode="numeric" value="${attr(d.to)}"></label>
+        </div>
+        <div class="cvb-form-row">
+          <label>GPA<input name="gpa" inputmode="decimal" maxlength="5" placeholder="VD: 3.4" value="${attr(d.gpa)}"></label>
+          <label>Thang điểm<select name="scale">${opt('4', 'Thang 4', d.scale || '4')}${opt('10', 'Thang 10', d.scale)}</select></label>
+        </div>
+        <label>Môn học liên quan<input name="courses" maxlength="300" placeholder="VD: Cấu trúc dữ liệu, Cơ sở dữ liệu" value="${attr(d.courses)}"></label>`,
+        'Lưu', form => {
+          const data = { school: value(form, 'school'), major: value(form, 'major'), from: value(form, 'from'), to: value(form, 'to'),
+            gpa: value(form, 'gpa').replace(',', '.'), scale: value(form, 'scale') || '4', courses: value(form, 'courses') };
+          if (data.from && data.to && Number(data.to) < Number(data.from)) throw new Error('Năm kết thúc phải sau năm bắt đầu.');
+          if (data.gpa && !(Number(data.gpa) >= 0 && Number(data.gpa) <= Number(data.scale))) throw new Error(`GPA phải là số từ 0 đến ${data.scale}.`);
+          const row = educationOf({ id, kind, title: data.school, detail: '', data });
+          saveExtra({ id, kind, title: data.school, detail: [row.major, row.period, row.gpa && `GPA ${row.gpa}`].filter(Boolean).join(' · '), data });
+        }, { keepOpen: true });
+      suggest(modal, 'cvb-school-list', async () => (await listUniversities()).map(u => u.name));
+      return;
+    }
+
+    if (kind === 'project') {
+      dialog(`${verb} dự án`, `
+        <label>Tên dự án *<input name="title" required maxlength="160" value="${attr(d.title)}"></label>
+        <label>Vai trò<input name="role" maxlength="80" placeholder="VD: Frontend developer, nhóm 4 người" value="${attr(d.role)}"></label>
+        <label>Công nghệ sử dụng<input name="stack" maxlength="300" placeholder="Cách nhau bằng dấu phẩy, VD: React, Node.js, PostgreSQL" value="${attr(d.stack)}"></label>
+        <label>Link (GitHub, demo)<input name="link" type="url" maxlength="300" placeholder="https://github.com/…" value="${attr(d.link)}"></label>
+        <div class="cvb-form-row">
+          <label>Bắt đầu<input name="from" type="month" value="${attr(d.from)}"></label>
+          <label>Kết thúc (để trống nếu đang làm)<input name="to" type="month" value="${attr(d.to)}"></label>
+        </div>
+        <label>Mô tả đóng góp<textarea name="description" maxlength="1000" rows="4" placeholder="Bạn làm phần nào, giải quyết vấn đề gì, kết quả ra sao (có số liệu càng tốt)">${esc(d.description || '')}</textarea></label>`,
+        'Lưu', form => {
+          const data = { title: value(form, 'title'), role: value(form, 'role'), link: value(form, 'link'), from: value(form, 'from'), to: value(form, 'to'),
+            // Duplicates differing only in case keep the first spelling
+            stack: value(form, 'stack').split(/[,;\n]/).map(t => t.trim()).filter((t, i, all) => t && all.findIndex(o => o.toLowerCase() === t.toLowerCase()) === i).join(', '), description: value(form, 'description') };
+          if (data.from && data.to && data.to < data.from) throw new Error('Thời gian kết thúc phải sau thời gian bắt đầu.');
+          saveExtra({ id, kind, title: data.title, detail: [data.role, data.stack, yearRange(monthLabel(data.from), monthLabel(data.to))].filter(Boolean).join(' · '), data });
+        }, { keepOpen: true });
+      return;
+    }
+
+    dialog(`${verb} hoạt động / giải thưởng`, `
+      <label>Loại<select name="type">${Object.entries(ACTIVITY_TYPES).map(([v, t]) => opt(v, t, d.type || 'activity')).join('')}</select></label>
+      <label>Tên *<input name="name" required maxlength="160" placeholder="VD: Giải Nhì Olympic Tin học sinh viên" value="${attr(d.name)}"></label>
+      <label>Tổ chức / đơn vị cấp<input name="org" maxlength="160" placeholder="VD: Hội Tin học Việt Nam" value="${attr(d.org)}"></label>
+      <label>Thời gian<input name="time" maxlength="40" placeholder="VD: 2025 hoặc 09/2024 – 06/2025" value="${attr(d.time)}"></label>
+      <label>Mô tả<textarea name="description" maxlength="600" rows="3" placeholder="Vai trò, việc bạn làm hoặc thành tích đạt được">${esc(d.description || '')}</textarea></label>`,
+      'Lưu', form => {
+        const data = { type: value(form, 'type') || 'activity', name: value(form, 'name'), org: value(form, 'org'), time: value(form, 'time'), description: value(form, 'description') };
+        saveExtra({ id, kind, title: [data.name, data.org].filter(Boolean).join(' — '), detail: [ACTIVITY_TYPES[data.type], data.time].filter(Boolean).join(' · '), data });
+      }, { keepOpen: true });
+  }
+
+  /** Several skills at once as chips (Enter, comma or a suggestion adds one), from the platform's skill list. */
+  function addSkills() {
+    const picked: string[] = [];
+    const modal = dialog('Thêm kỹ năng', `
+      <label>Kỹ năng<input name="skill" maxlength="60" list="cvb-skill-list" autocomplete="off" placeholder="Gõ tên kỹ năng rồi nhấn Enter"></label>
+      <datalist id="cvb-skill-list"></datalist>
+      <div class="cvb-chip-input" aria-live="polite"></div>
+      <p class="app-muted">Ghi đúng tên công nghệ (VD: React, SQL, Figma) để nhà tuyển dụng và AI đối chiếu được với yêu cầu công việc.</p>`,
+      'Thêm vào CV', () => {
+        take();
+        const have = new Set([...skillTags(), ...extras.filter(x => x.kind === 'skill').map(x => x.title)].map(n => n.trim().toLowerCase()));
+        const fresh = picked.filter(n => !have.has(n.toLowerCase()));
+        if (!picked.length) throw new Error('Nhập ít nhất một kỹ năng.');
+        if (!fresh.length) throw new Error('Các kỹ năng này đã có trong CV.');
+        extras.push(...fresh.map(title => ({ id: crypto.randomUUID(), kind: 'skill', title, detail: '' })));
+        renderExtras(); changed();
+        if (fresh.length < picked.length) toast(`Đã thêm ${fresh.length} kỹ năng, bỏ qua ${picked.length - fresh.length} kỹ năng đã có.`);
+      }, { keepOpen: true });
+    const typed = modal.querySelector<HTMLInputElement>('input[name=skill]')!;
+    const chips = modal.querySelector<HTMLElement>('.cvb-chip-input')!;
+    const draw = () => chips.replaceChildren(...picked.map(name => {
+      const remove = el('button', { type: 'button', 'aria-label': `Bỏ ${name}` }, el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, 'close'));
+      remove.addEventListener('click', () => { picked.splice(picked.indexOf(name), 1); draw(); typed.focus(); });
+      return el('span', { className: 'cvb-chip' }, name, remove);
+    }));
+    /** Move what is typed into chips (several at once when pasted with commas). */
+    function take() {
+      for (const name of typed.value.split(/[,;\n]/).map(n => n.trim().slice(0, 60)).filter(Boolean)) {
+        if (!picked.some(p => p.toLowerCase() === name.toLowerCase())) picked.push(name);
+      }
+      typed.value = '';
+      draw();
+    }
+    typed.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); take(); } });
+    // A suggestion picked from the list arrives without an inputType (or as a replacement): add it right away
+    typed.addEventListener('input', e => {
+      const type = (e as InputEvent).inputType;
+      if (!type || type === 'insertReplacementText' || typed.value.includes(',')) take();
     });
+    suggest(modal, 'cvb-skill-list', skillCatalog);
   }
   if (removed.includes('awards')) awardSection.querySelectorAll(':scope>div:last-of-type>div').forEach(e => e.remove());
   main.addEventListener('input', e => { if (!(e.target as HTMLElement).closest('[data-cv-toolbar-box]')) changed(); });
