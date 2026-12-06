@@ -10,11 +10,12 @@ import { esc, el } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { formatDateTime, relativeTime, formatBytes, localDateTimeInput, presence } from '../../core/format';
 import { reportContent } from '../../core/report';
+import { openInterviewForm } from '../../core/ui/interviewForm';
 import { routes, companyHref, jobHref } from '../../core/navigation';
 import {
   activeConversationCount, lastSeen, listConversations, listMessages, sendMessage, uploadMessageAttachment,
   messageAttachmentUrl, cvSignedUrl, markConversationRead, setConversationPreference,
-  subscribeToMessages, getConversationContext, getInterview, respondInterview, proposeInterviewTimes, INTERVIEW_STATUSES,
+  subscribeToMessages, getConversationContext, getInterview, respondInterview, proposeInterviewTimes, scheduleInterview, updateInterview, INTERVIEW_STATUSES,
   type ConversationItem, type MessageItem, type ConversationContextData
 } from './api';
 
@@ -791,8 +792,9 @@ export async function setupMessages() {
       const when = formatDateTime(iso);
       const item = el('li', { className: `msg-slot${past ? ' is-past' : ''}` });
       if (recruiter && open && !past && app) {
-        const params = new URLSearchParams({ job: app.job_id, application: app.id, schedule: iso });
-        item.append(el('a', { className: 'ui-btn ui-btn--secondary ui-btn--sm', href: `${routes.candidates}?${params}` }, `Lên lịch lúc ${when}`));
+        const pick = button(`Lên lịch lúc ${when}`, () => scheduleFromChat(new Date(iso)));
+        pick.className = 'ui-btn ui-btn--secondary ui-btn--sm';
+        item.append(pick);
       } else {
         item.append(el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, 'schedule'), el('span', {}, past ? `${when} · đã qua` : when));
       }
@@ -804,17 +806,98 @@ export async function setupMessages() {
       : !open
         ? 'Hồ sơ đã chuyển sang bước khác.'
         : recruiter
-          ? 'Chọn một khung giờ để mở form lên lịch phỏng vấn với giờ đã điền sẵn.'
+          ? 'Chọn một khung giờ để lên lịch phỏng vấn với giờ đã điền sẵn.'
           : 'Đã gửi cho nhà tuyển dụng. Bạn sẽ nhận lời mời khi họ chốt giờ.';
   }
 
-  /** "Gửi lịch rảnh" only makes sense while the application can still get an interview and has none scheduled. */
+  /**
+   * The composer's calendar button does what fits the application, for both sides:
+   *   no interview yet → recruiter "Lên lịch phỏng vấn" (form here) · student "Gửi lịch rảnh"
+   *   interview coming → recruiter "Cập nhật lịch phỏng vấn"         · student "Đề xuất đổi lịch phỏng vấn"
+   *   offer / finished / no application → hidden
+   */
   let availabilityButton: HTMLButtonElement | null = null;
+  let calendarVersion = 0;
+  type UpcomingInterview = NonNullable<Awaited<ReturnType<typeof getInterview>>>;
+  /** The interview still to come, from the latest invite card in this thread. */
+  async function upcomingInterview(): Promise<UpcomingInterview | null> {
+    const invites = activeMessages.filter(m => m.kind === 'interview_invite' && m.metadata?.interview_id).reverse();
+    for (const m of invites) {
+      const iv = await getInterview(m.metadata.interview_id);
+      if (iv?.status === 'scheduled' && new Date(iv.scheduled_at).getTime() > Date.now()) return iv;
+    }
+    return null;
+  }
   function syncAvailabilityButton() {
-    if (!availabilityButton || recruiter) return;
+    const b = availabilityButton;
+    if (!b) return;
+    const version = ++calendarVersion;
     const app = activeContext?.application;
-    const scheduled = activeMessages.some(m => m.kind === 'interview_invite') && app?.status === 'interviewing';
-    availabilityButton.hidden = !app || !INTERVIEW_STATUSES.includes(app.status) || scheduled;
+    if (!app || !INTERVIEW_STATUSES.includes(app.status)) { b.hidden = true; return; }
+    void upcomingInterview().catch(() => null).then(iv => {
+      if (version !== calendarVersion) return;
+      const text = recruiter ? (iv ? 'Cập nhật lịch phỏng vấn' : 'Lên lịch phỏng vấn') : (iv ? 'Đề xuất đổi lịch phỏng vấn' : 'Gửi lịch rảnh để phỏng vấn');
+      b.title = text;
+      b.setAttribute('aria-label', text);
+      b.hidden = false;
+    });
+  }
+  async function calendarAction() {
+    const app = activeContext?.application;
+    if (!activeConv || !app) { toast('Cuộc trò chuyện này chưa gắn với hồ sơ ứng tuyển nào.'); return; }
+    if (!INTERVIEW_STATUSES.includes(app.status)) { toast('Hồ sơ đã qua bước phỏng vấn.'); return; }
+    try {
+      const iv = await upcomingInterview();
+      if (recruiter) { if (iv) promptUpdateInterview(iv); else scheduleFromChat(); }
+      else if (iv) promptReschedule(iv.id);
+      else promptAvailability();
+    } catch (e) { showError(e); }
+  }
+
+  /** Reload the thread after an interview change so the cards (invite, "Lịch rảnh") show the new state. */
+  async function refreshThread() {
+    if (!activeConv) return;
+    const conv = activeConv;
+    const [batch, context] = await Promise.all([listMessages(conv.id), getConversationContext(conv)]);
+    if (activeConv?.id !== conv.id) return;
+    activeMessages = batch.messages; hasOlder = batch.hasOlder; activeContext = context;
+    renderStream(); renderContextSidebar(); syncAvailabilityButton();
+  }
+
+  /** Recruiter: schedule from the chat (time pre-filled from a "Lịch rảnh" slot); the invite card lands in this thread. */
+  function scheduleFromChat(at?: Date) {
+    const app = activeContext?.application, conv = activeConv;
+    if (!app || !conv) return;
+    openInterviewForm(`Lên lịch phỏng vấn — ${conv.other_user?.full_name || 'ứng viên'}`, async v => {
+      await scheduleInterview(app.id, v);
+      if (v.notes) await sendMessage(conv.id, `Ghi chú phỏng vấn: ${v.notes}`).catch(() => { /* the invite is sent */ });
+      toast('Đã lên lịch và gửi lời mời phỏng vấn.');
+      await refreshThread().catch(() => { /* realtime still delivers the card */ });
+    }, at);
+  }
+
+  /** Recruiter: move, re-link or cancel the coming interview; a time the student proposed is pre-filled. */
+  function promptUpdateInterview(iv: UpcomingInterview) {
+    const proposed = iv.rsvp === 'reschedule_requested' && iv.proposed_at && new Date(iv.proposed_at).getTime() > Date.now() ? iv.proposed_at : null;
+    const rsvp: Record<string, string> = { pending: 'Chờ ứng viên phản hồi', accepted: 'Ứng viên đã xác nhận', declined: 'Ứng viên đã từ chối', reschedule_requested: 'Ứng viên đề xuất đổi lịch' };
+    dialog('Cập nhật lịch phỏng vấn', `
+      <p>Lịch hiện tại: <strong>${esc(formatDateTime(iv.scheduled_at))}</strong> · ${esc(rsvp[iv.rsvp] || iv.rsvp)}</p>
+      ${proposed ? `<p class="app-muted">Ứng viên đề xuất: <strong>${esc(formatDateTime(proposed))}</strong>${iv.rsvp_note ? ` (${esc(iv.rsvp_note)})` : ''}. Giờ này đã được điền sẵn bên dưới.</p>` : ''}
+      <label>Thời gian mới (để trống nếu giữ nguyên)<input type="datetime-local" name="scheduled_at" min="${localDateTimeInput(new Date())}" value="${proposed ? localDateTimeInput(proposed) : ''}"></label>
+      <label>Link phòng họp<input type="url" name="meeting_url" value="${esc(iv.meeting_url || '')}"></label>
+      <label>Hành động<select name="action"><option value="keep">Cập nhật lịch</option><option value="cancelled">Hủy buổi phỏng vấn này</option></select></label>`,
+      'Lưu', async form => {
+        if (value(form, 'action') === 'cancelled') await updateInterview(iv.id, { status: 'cancelled' });
+        else {
+          const time = value(form, 'scheduled_at'), link = value(form, 'meeting_url');
+          const linkChanged = link !== (iv.meeting_url ?? '');
+          if (!time && !linkChanged) throw new Error('Chọn thời gian mới hoặc đổi link phòng họp.');
+          if (time && new Date(time).getTime() <= Date.now()) throw new Error('Thời gian phỏng vấn phải ở tương lai.');
+          await updateInterview(iv.id, { scheduled_at: time ? new Date(time).toISOString() : undefined, meeting_url: linkChanged ? link : undefined });
+        }
+        toast('Đã cập nhật lịch phỏng vấn.');
+        await refreshThread().catch(() => { /* ignore */ });
+      }, { keepOpen: true });
   }
 
   function promptAvailability() {
@@ -1202,26 +1285,9 @@ export async function setupMessages() {
         }
       });
     } else if (icon === 'event') {
-      bind(b, () => {
-        if (recruiter) {
-          if (activeContext?.application) {
-            location.assign(`/pages/candidates/?job=${activeContext.application.job_id}`);
-          } else {
-            toast('Lên lịch phỏng vấn qua danh sách hồ sơ ứng viên.');
-          }
-        } else {
-          promptAvailability();
-        }
-      });
-      if (recruiter) {
-        b.title = 'Lên lịch phỏng vấn';
-        b.setAttribute('aria-label', 'Lên lịch phỏng vấn');
-      } else {
-        availabilityButton = b;
-        b.title = 'Gửi lịch rảnh để phỏng vấn';
-        b.setAttribute('aria-label', 'Gửi lịch rảnh để phỏng vấn');
-        syncAvailabilityButton();
-      }
+      bind(b, () => void calendarAction());
+      availabilityButton = b;
+      syncAvailabilityButton();
     }
   });
 

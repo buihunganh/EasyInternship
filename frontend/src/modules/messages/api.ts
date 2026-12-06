@@ -318,6 +318,17 @@ export const respondInterview = (interviewId: string, rsvp: Enums<'rsvp_status'>
 export const proposeInterviewTimes = (conversationId: string, slots: string[], note?: string) =>
   rpc<string>('propose_interview_times', { p_conversation: conversationId, p_slots: slots, p_note: note || null });
 
+/** Recruiter schedules an interview from the chat (same RPC as the candidates board; posts the invite card). */
+export const scheduleInterview = (applicationId: string, v: { scheduled_at: string; mode: Enums<'interview_mode'>; meeting_url: string; location: string }) =>
+  rpc<string>('schedule_interview', {
+    p_application: applicationId, p_scheduled_at: v.scheduled_at, p_duration_minutes: 45, p_mode: v.mode,
+    p_meeting_url: v.meeting_url || null, p_location: v.location || null,
+  });
+
+/** Recruiter moves, re-links or cancels a scheduled interview (notifies the student). */
+export const updateInterview = (interviewId: string, v: { status?: Enums<'interview_status'>; scheduled_at?: string; meeting_url?: string }) =>
+  rpc('update_interview', { p_interview: interviewId, p_status: v.status ?? null, p_scheduled_at: v.scheduled_at ?? null, p_meeting_url: v.meeting_url ?? null, p_location: null });
+
 /** Statuses in which the application can still get an interview (schedule_interview / propose_interview_times). */
 export const INTERVIEW_STATUSES: readonly string[] = ['applied', 'cv_viewed', 'shortlisted', 'interviewing'];
 

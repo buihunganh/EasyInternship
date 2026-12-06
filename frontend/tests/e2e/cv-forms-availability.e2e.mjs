@@ -1,12 +1,13 @@
 // Structured "Thêm …" forms in the CV builder and the student's "Lịch rảnh" chat card.
 // CV: school / project / skills / activity forms validate their fields, edit reopens them filled, and the saved
 // cvs.content has the same shape as the builder's main fields (period, GPA, stack, link) so the AI review reads them.
-// Chat: the student sends free slots (propose_interview_times); the recruiter's card opens the candidates board's
-// interview form with the slot filled in; once invited, the card only lists times and the student's button is gone.
+// Chat: the student sends free slots (propose_interview_times); a slot on the recruiter's card opens the interview
+// form in the chat with that time; once invited, the calendar button asks for another time (student) or updates the
+// interview with the proposed time pre-filled (recruiter).
 // Throwaway accounts, deleted in cleanup.
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
-import { APP, cleanup, clientFor, createUser, demo, login, ready, service } from './helpers.mjs';
+import { APP, cleanup, clientFor, createUser, login, ready, service } from './helpers.mjs';
 import { normalizeCv } from '../../../backend/supabase/functions/cv-review/normalize.ts';
 
 const ok = (r, what) => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data; };
@@ -101,7 +102,10 @@ try {
   step('cvs.content uses the main fields (the AI review reads period, GPA, stack, link); reload keeps the items');
 
   // --- "Lịch rảnh" card -----------------------------------------------------------------------
-  const admin = await clientFor(demo('admin'));
+  // A throwaway admin moderates the job, so the test does not depend on the seeded admin account
+  const moderator = await createUser({ full_name: 'Admin E2E Lịch Rảnh' });
+  ok(await service.from('profiles').update({ role: 'admin' }).eq('id', moderator.id), 'make admin');
+  const admin = await clientFor(moderator.email);
   const owner = await createUser({ role: 'employer', full_name: 'NTD Lịch Rảnh' });
   const employer = await clientFor(owner.email);
   const companyId = ok(await employer.rpc('create_company', { p_name: `Công ty Lịch Rảnh ${Date.now() % 1e5}`, p_city: 'Hà Nội' }), 'company');
@@ -130,29 +134,46 @@ try {
   const recruiter = await newPage();
   await login(recruiter, owner.email);
   await recruiter.goto(`${APP}/pages/messages/?workspace=employer&conversation=${conv}`); await ready(recruiter);
-  const slotLinks = recruiter.locator('.msg-ticket--availability a', { hasText: 'Lên lịch lúc' });
-  await expect(slotLinks).toHaveCount(2);
-  await slotLinks.first().click();
-  await recruiter.waitForURL(/\/pages\/candidates\//); await ready(recruiter);
+  const slotButtons = recruiter.locator('.msg-ticket--availability button', { hasText: 'Lên lịch lúc' });
+  await expect(slotButtons).toHaveCount(2);
+  const recruiterCalendar = recruiter.locator('main button:has(.material-symbols-outlined:text-is("event"))').first();
+  await expect(recruiterCalendar).toHaveAttribute('title', 'Lên lịch phỏng vấn');
+  await slotButtons.first().click();
   const scheduledAt = recruiter.locator('dialog[open] input[name=scheduled_at]');
   await expect(scheduledAt).toHaveValue(firstSlot);
-  assert.doesNotMatch(recruiter.url(), /schedule=/, 'the slot is used once');
+  assert.match(new URL(recruiter.url()).pathname, /\/pages\/messages\//, 'scheduling stays in the chat');
   await recruiter.locator('dialog[open] input[name=meeting_url]').fill('https://meet.google.com/abc-defg-hij');
   await recruiter.locator('dialog[open] .app-primary').click();
+  await expect(recruiter.locator('dialog[open]')).toHaveCount(0);
   const interviewTime = async () => {
     const at = (await service.from('interviews').select('scheduled_at').eq('application_id', applicationId)).data?.[0]?.scheduled_at;
     return at ? new Date(at).getTime() : null;
   };
   await expect.poll(interviewTime).toBe(new Date(card.metadata.slots[0]).getTime());
-  step('recruiter: a slot opens the interview form with that time; the interview is created at it');
-
-  await recruiter.goto(`${APP}/pages/messages/?workspace=employer&conversation=${conv}`); await ready(recruiter);
   await expect(recruiter.locator('.msg-ticket--availability')).toContainText('Đã gửi lời mời phỏng vấn');
-  await expect(slotLinks).toHaveCount(0);
+  await expect(slotButtons).toHaveCount(0);
+  await expect(recruiter.locator('.msg-ticket:not(.msg-ticket--availability)')).toHaveCount(1);
+  step('recruiter: a slot opens the interview form in the chat with that time; the invite card follows');
+
   await page.goto(`${APP}/pages/messages/?conversation=${conv}`); await ready(page);
   await expect(page.locator('.msg-ticket--availability')).toContainText('Nhà tuyển dụng đã gửi lời mời');
-  await expect(calendar).toBeHidden();
-  step('after the invite: the card only lists times and the student\'s calendar button is hidden');
+  await expect(calendar).toHaveAttribute('title', 'Đề xuất đổi lịch phỏng vấn');
+  await calendar.click();
+  await expect(dlg).toContainText('Đề xuất thời gian phỏng vấn mới');
+  const proposed = new Date(Date.now() + 4 * 864e5); proposed.setHours(15, 0, 0, 0);
+  const local = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  await dlg.locator('input[name=proposed_at]').fill(local(proposed));
+  await dlg.locator('.app-primary').click();
+  await expect.poll(async () => (await service.from('interviews').select('rsvp').eq('application_id', applicationId).single()).data.rsvp).toBe('reschedule_requested');
+  step('student: with an interview coming, the calendar button asks for another time');
+
+  await recruiter.reload(); await ready(recruiter);
+  await expect(recruiterCalendar).toHaveAttribute('title', 'Cập nhật lịch phỏng vấn');
+  await recruiterCalendar.click();
+  await expect(recruiter.locator('dialog[open] input[name=scheduled_at]')).toHaveValue(local(proposed));
+  await recruiter.locator('dialog[open] .app-primary').click();
+  await expect.poll(interviewTime).toBe(proposed.getTime());
+  step('recruiter: "Cập nhật lịch phỏng vấn" pre-fills the time the student proposed and moves the interview');
 
   assert.deepEqual(errors, [], 'browser runtime errors');
   console.log('CV forms and availability E2E passed.');

@@ -6,6 +6,7 @@ import { TABLE_SIZE } from '../../core/pagination';
 import { flash } from '../../core/auth';
 import { label, routes } from '../../core/navigation';
 import { dialog, toast } from '../../core/ui/feedback';
+import { openInterviewForm } from '../../core/ui/interviewForm';
 import { bind, csv, esc, field, value } from '../../core/ui/actions';
 import { AppError, showError } from '../../core/errors';
 import {
@@ -924,63 +925,18 @@ export async function setupCandidates() {
         const schedulable = ['applied', 'cv_viewed', 'shortlisted', 'interviewing'].includes(app.status);
         scheduleInterviewBtn.disabled = !schedulable;
         scheduleInterviewBtn.title = schedulable ? '' : 'Hồ sơ đã qua bước phỏng vấn';
-        const openSchedule = (prefill?: Date) => {
-          const defaultTime = prefill && prefill.getTime() > Date.now() ? new Date(prefill) : new Date(Date.now() + 86400000 * 2);
-          if (!prefill) defaultTime.setHours(9, 30, 0, 0);
-          const modal = dialog(`Lên lịch phỏng vấn — ${name}`, `
-            <label>Hình thức phỏng vấn
-              <select name="mode">
-                <option value="online">Trực tuyến (Google Meet / Zoom)</option>
-                <option value="onsite">Tại văn phòng công ty</option>
-                <option value="phone">Qua điện thoại</option>
-              </select>
-            </label>
-            <label>Thời gian phỏng vấn
-              <input type="datetime-local" name="scheduled_at" required value="${localDateTimeInput(defaultTime)}">
-            </label>
-            <label>Link phòng họp (nếu trực tuyến)
-              <input type="url" name="meeting_url" placeholder="https://meet.google.com/...">
-            </label>
-            <label>Địa điểm (nếu tại văn phòng)
-              <input type="text" name="location">
-            </label>
-            <label>Ghi chú cho ứng viên
-              <textarea name="notes" placeholder="Nội dung phỏng vấn, hồ sơ cần chuẩn bị..."></textarea>
-            </label>
-          `, 'Gửi lời mời phỏng vấn', async form => {
-            const timeStr = value(form, 'scheduled_at');
-            const mode = value(form, 'mode') as any;
-            const meetingUrl = value(form, 'meeting_url');
-            const loc = value(form, 'location');
-            const notes = value(form, 'notes');
+        const openSchedule = (prefill?: Date) => openInterviewForm(`Lên lịch phỏng vấn — ${name}`, async values => {
+          await scheduleInterview(app.id, { scheduled_at: values.scheduled_at, mode: values.mode, meeting_url: values.meeting_url, location: values.location });
+          if (values.notes) {
             try {
-              await scheduleInterview(app.id, {
-                scheduled_at: new Date(timeStr).toISOString(),
-                mode,
-                meeting_url: meetingUrl,
-                location: loc,
-              });
-              if (notes) {
-                try {
-                  const convId = await startConversation(app.student_id, company?.id);
-                  await sendTextMessage(convId, `Ghi chú phỏng vấn: ${notes}`);
-                } catch { /* ignore */ }
-              }
-              toast('Đã lên lịch và gửi thông báo phỏng vấn.');
-              await load();
-              await openDrawer(app.id);
-            } catch (err) { showError(err); }
-          });
-          const modeSelect = modal.querySelector<HTMLSelectElement>('[name="mode"]')!;
-          const meetingInput = modal.querySelector<HTMLInputElement>('[name="meeting_url"]')!;
-          const locationInput = modal.querySelector<HTMLInputElement>('[name="location"]')!;
-          const syncRequiredFields = () => {
-            meetingInput.required = modeSelect.value === 'online';
-            locationInput.required = modeSelect.value === 'onsite';
-          };
-          modeSelect.addEventListener('change', syncRequiredFields);
-          syncRequiredFields();
-        };
+              const convId = await startConversation(app.student_id, company?.id);
+              await sendTextMessage(convId, `Ghi chú phỏng vấn: ${values.notes}`);
+            } catch { /* the invite is sent; the note is best effort */ }
+          }
+          toast('Đã lên lịch và gửi thông báo phỏng vấn.');
+          await load();
+          await openDrawer(app.id);
+        }, prefill);
         bind(scheduleInterviewBtn, () => openSchedule());
         if (pendingSchedule?.app === app.id) {
           const at = pendingSchedule.at;
