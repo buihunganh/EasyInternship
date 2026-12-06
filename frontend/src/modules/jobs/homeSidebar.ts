@@ -41,8 +41,6 @@ export async function setupFeaturedCompanies() {
   const list = box?.children[1] as HTMLElement | undefined;
   const template = list?.firstElementChild?.cloneNode(true) as HTMLElement | undefined;
   if (!box || !list || !template) return;
-  const all = box.querySelector<HTMLAnchorElement>(':scope > div:first-child a');
-  if (all) all.hidden = true;   // there is no company directory page yet
   list.replaceChildren();
   let companies: Awaited<ReturnType<typeof featuredCompanies>>, followed: Set<string>;
   try { [companies, followed] = await Promise.all([featuredCompanies(), followedCompanyIds()]); }
@@ -173,9 +171,6 @@ async function renderEventActions(e: EventDetail, panel: SidePanel) {
 
 /** LinkedIn-style footer links at the bottom of the right rail (hides the page footer on wide screens). */
 export function setupRailFooter() {
-  // "Cẩm nang & Công cụ thi tuyển" (interview practice, verified skill badges) has no feature behind it yet.
-  const careerPrep = discoveryBox(/Cẩm nang/);
-  if (careerPrep) careerPrep.hidden = true;
   const rail = document.querySelector<HTMLElement>('aside.home-discovery');
   if (rail) renderRailFooter(rail);
 }

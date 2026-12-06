@@ -226,8 +226,6 @@ function renderStats(partners: number, openJobs: number | null, upcoming: number
 function renderPartners(partners: Awaited<ReturnType<typeof api.activePartners>>['rows'], u: api.University) {
   const host = document.getElementById('university-partners');
   if (!host) return;
-  const more = document.getElementById('university-partners-more')?.closest('a');
-  if (more) more.href = '/';
   if (!partners.length) { showState(host, 'empty', `${u.short_name || u.name} chưa có doanh nghiệp đối tác trên Internship.`); return; }
   host.replaceChildren(...partners.map(p => {
     const logo = publicUrl('company-assets', p.logo_path);

@@ -12,10 +12,9 @@ EasyInternshipp/
 │   │   ├── main.ts           bootstrap: renders the shell, runs each module's hooks
 │   │   ├── core/             shared code every module may use (see below)
 │   │   ├── modules/<name>/   one folder per feature module, each owned by one person
-│   │   ├── styles/           global CSS (tokens, design system) + generated per-page Tailwind
-│   │   └── design/           exported design scripts (generated, don't edit by hand)
+│   │   └── styles/           global CSS (tokens, design system) + generated per-page Tailwind
 │   ├── tests/                Playwright scripts (need `npm run dev` running)
-│   └── scripts/              maintenance scripts (inject-footer)
+│   └── scripts/              build helpers (font-links Vite plugin)
 ├── backend/                  see backend/README.md
 │   └── supabase/             Supabase project: config.toml, migrations/, seed.sql
 ├── diagrams/                 UML / DFD / use-case diagrams (draw.io)

@@ -49,7 +49,7 @@ export function skeletonRows(count = 3) {
   });
 }
 
-type Chip = '' | 'urgent' | 'salary' | 'school' | 'graduate' | 'remote';
+type Chip = '' | 'urgent' | 'salary' | 'graduate' | 'remote';
 
 export async function setupJobs() {
   const articles = [...document.querySelectorAll<HTMLElement>('main article')];
@@ -136,7 +136,6 @@ export async function setupJobs() {
       p_schedules: schedules.length ? schedules : undefined,
       p_urgent: chip === 'urgent' || undefined,
       p_final_year: chip === 'graduate' || filters.graduate?.checked || undefined,
-      p_university_codes: chip === 'school' ? ['HCMUT', 'HUST', 'UIT', 'HCMUS', 'DUT'] : undefined,
       p_limit: PAGE_SIZE, p_offset: (page - 1) * PAGE_SIZE,
     };
   }
@@ -298,7 +297,7 @@ export async function setupJobs() {
   range?.addEventListener('input', () => { clearTimeout(debounce); debounce = window.setTimeout(restart, 300); });
   quickButtons.forEach(b => bind(b, () => {
     const text = label(b);
-    chip = /Tuyển gấp/.test(text) ? 'urgent' : /Remote/.test(text) ? 'remote' : /Phụ cấp/.test(text) ? 'salary' : /ĐHQG/.test(text) ? 'school' : /tốt nghiệp/.test(text) ? 'graduate' : '';
+    chip = /Tuyển gấp/.test(text) ? 'urgent' : /Remote/.test(text) ? 'remote' : /Phụ cấp/.test(text) ? 'salary' : /tốt nghiệp/.test(text) ? 'graduate' : '';
     quickButtons.forEach(x => { x.setAttribute('aria-pressed', String(x === b)); x.classList.toggle('demo-selected', x === b); });
     restart();
   }));
