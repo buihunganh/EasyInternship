@@ -469,20 +469,12 @@ export async function setupMessages() {
 
     const videoBtn = [...section.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.includes('Video Call'));
     if (videoBtn) {
-      bind(videoBtn, () => {
-        // Check if there is an active interview with meeting_url
-        const interviewMsg = [...activeMessages].reverse().find(m => m.kind === 'interview_invite');
-        const meetingUrl = interviewMsg?.metadata?.meeting_url;
-        if (meetingUrl) {
-          window.open(meetingUrl, '_blank', 'noopener,noreferrer');
-        } else if (recruiter) {
-          dialog('Phỏng vấn trực tuyến', '<p>Cuộc trò chuyện này chưa có lịch phỏng vấn trực tuyến. Lên lịch phỏng vấn (kèm đường dẫn Google Meet, Zoom…) từ hồ sơ ứng viên; lời mời sẽ xuất hiện ngay trong cuộc trò chuyện.</p>',
-            activeContext?.application ? 'Mở hồ sơ ứng viên' : 'Đã hiểu',
-            activeContext?.application ? () => location.assign(`/pages/candidates/?job=${activeContext!.application!.job_id}`) : undefined);
-        } else {
-          dialog('Phỏng vấn trực tuyến', '<p>Chưa có lịch phỏng vấn trực tuyến. Khi nhà tuyển dụng gửi lời mời, đường dẫn phòng họp sẽ xuất hiện trong cuộc trò chuyện và nút này sẽ mở phòng họp.</p>', 'Đã hiểu');
-        }
-      });
+      // Opens the room of the coming online interview and is hidden otherwise (syncAvailabilityButton): no link to a
+      // cancelled or past interview, no dialog that only explains there is nothing to join
+      videoButton = videoBtn;
+      videoBtn.hidden = !meetingUrl;
+      videoBtn.title = 'Mở phòng họp của buổi phỏng vấn sắp tới';
+      bind(videoBtn, () => { if (meetingUrl) window.open(meetingUrl, '_blank', 'noopener,noreferrer'); });
     }
 
     const moreBtn = section.querySelector<HTMLButtonElement>('button[title="Thêm tuỳ chọn"]') ||
@@ -828,14 +820,22 @@ export async function setupMessages() {
     }
     return null;
   }
+  /** Meeting link of the coming online interview (the header's "Video Call" opens it; hidden when there is none). */
+  let videoButton: HTMLButtonElement | null = null;
+  let meetingUrl: string | null = null;
+  function setMeeting(url: string | null) {
+    meetingUrl = url;
+    if (videoButton) videoButton.hidden = !url;
+  }
   function syncAvailabilityButton() {
     const b = availabilityButton;
-    if (!b) return;
     const version = ++calendarVersion;
     const app = activeContext?.application;
-    if (!app || !INTERVIEW_STATUSES.includes(app.status)) { b.hidden = true; return; }
+    if (!app || !INTERVIEW_STATUSES.includes(app.status)) { if (b) b.hidden = true; setMeeting(null); return; }
     void upcomingInterview().catch(() => null).then(iv => {
       if (version !== calendarVersion) return;
+      setMeeting(iv?.meeting_url || null);
+      if (!b) return;
       const text = recruiter ? (iv ? 'Cập nhật lịch phỏng vấn' : 'Lên lịch phỏng vấn') : (iv ? 'Đề xuất đổi lịch phỏng vấn' : 'Gửi lịch rảnh để phỏng vấn');
       b.title = text;
       b.setAttribute('aria-label', text);

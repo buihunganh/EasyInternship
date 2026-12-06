@@ -23,7 +23,7 @@ import type { Json } from '../../core/database.types';
 import { openReviewModal, scoreSummary } from '../../core/cvReview';
 import { renderCvSheet } from '../../core/cvSheet';
 import {
-  companyJobs, dashboardJobById, createPipelineStage, cvSignedUrl, getApplicationDetail, getJobApplications,
+  addPipelineStage, companyJobs, dashboardJobById, createPipelineStage, cvSignedUrl, deletePipelineStage, getApplicationDetail, getJobApplications,
   getPipelineStages, markApplicationViewed, moveApplicationStage, myCompany, myEvaluation,
   rateIntern, requestApplicationReview, rescoreApplication, saveEvaluation, scheduleInterview, searchCandidates, sendOffer,
   startConversation, updateApplicationStatus, updateInterview, updatePipelineStage,
@@ -605,7 +605,12 @@ export async function setupCandidates() {
 
       const stageApps = filtered.filter(a => a.stage_id === stage.id || (!a.stage_id && stageIdx === 0));
       const countEl = col.firstElementChild?.lastElementChild as HTMLElement | null;
-      if (countEl) countEl.textContent = String(stageApps.length);
+      // The count is the candidates still in play; finished cards (rejected, withdrawn, declined) stay visible, dimmed
+      if (countEl) {
+        const open = stageApps.filter(a => !isClosed(a)).length;
+        countEl.textContent = String(open);
+        countEl.title = open === stageApps.length ? `${open} ứng viên đang xét` : `${open} đang xét · ${stageApps.length - open} đã đóng`;
+      }
 
       // Keep only column header, remove dummy cards
       const children = [...col.children];
@@ -718,6 +723,7 @@ export async function setupCandidates() {
     }
   }
 
+  let primaryButtonClass: string | undefined, secondaryButtonClass: string | undefined;
   async function openDrawer(appId: string) {
     if (!drawerEl || !drawerContent || !drawerStatus) return;
     const request = ++drawerRequest;
@@ -1056,10 +1062,17 @@ export async function setupCandidates() {
         bind(makeOfferBtn, () => {
           const startDate = new Date(Date.now() + 86400000 * 7).toISOString().slice(0, 10);
           const expireDate = new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10);
-          dialog(`Gửi thư mời nhận việc — ${name}`, `
+          // Stipend starts from the job's advertised range (like an ATS offer default) and warns outside it
+          const { stipend_min: min, stipend_max: max } = currentJob;
+          const range = [min, max].filter((v): v is number => v != null).map(v => formatVnd(v)).join(' – ');
+          const rangeText = range ? `Tin đăng: ${range}/tháng` : 'Tin đăng: phụ cấp thoả thuận';
+          const offerModal = dialog(`Gửi thư mời nhận việc — ${name}`, `
             ${field('start_date', 'Ngày bắt đầu thực tập', startDate, 'date')}
             ${field('expires_at', 'Hạn phản hồi thư mời', expireDate, 'date')}
-            ${field('stipend', 'Mức phụ cấp hàng tháng (VNĐ)', '8000000', 'number')}
+            <label>Mức phụ cấp hàng tháng (VNĐ)
+              <input name="stipend" type="number" min="0" step="100000" required value="${max ?? min ?? ''}">
+              <small class="cand-offer-hint" data-stipend-hint>${esc(rangeText)}</small>
+            </label>
             <label>Điều khoản & Cam kết
               <textarea name="terms" placeholder="Thời gian thực tập 3 tháng, hỗ trợ thiết bị làm việc...">Thời gian thực tập 3 tháng, làm việc toàn thời gian.</textarea>
             </label>
@@ -1094,8 +1107,33 @@ export async function setupCandidates() {
               await openDrawer(app.id);
             } catch (err) { showError(err); }
           });
+          const stipendInput = offerModal.querySelector<HTMLInputElement>('input[name=stipend]')!;
+          const hint = offerModal.querySelector<HTMLElement>('[data-stipend-hint]')!;
+          stipendInput.addEventListener('input', () => {
+            const v = Number(stipendInput.value);
+            const outside = stipendInput.value !== '' && ((min != null && v < min) || (max != null && v > max));
+            hint.textContent = outside ? `Mức này nằm ngoài khoảng đã đăng (${range}/tháng). Kiểm tra lại trước khi gửi.` : rangeText;
+            hint.classList.toggle('is-warning', outside);
+          });
         });
       }
+    }
+
+    // The filled button is the next step for this application (an ATS "advance" action): before any interview it is
+    // "Xếp lịch phỏng vấn"; from the interview on it is the offer button (send / withdraw offer, rate the intern).
+    if (makeOfferBtn && scheduleInterviewBtn && rejectBtn) {
+      primaryButtonClass ??= makeOfferBtn.className;
+      secondaryButtonClass ??= `${scheduleInterviewBtn.className} flex items-center justify-center gap-xs`;
+      const interviewFirst = ['applied', 'cv_viewed', 'shortlisted'].includes(app.status) && !scheduleInterviewBtn.disabled
+        && !detail.interviews.some(i => i.status === 'scheduled');
+      const [main, side] = interviewFirst ? [scheduleInterviewBtn, makeOfferBtn] : [makeOfferBtn, scheduleInterviewBtn];
+      main.className = `${primaryButtonClass} cand-action--main`;
+      side.className = secondaryButtonClass;
+      // In the small row the offer button keeps a short label
+      const offerLabel = makeOfferBtn.querySelector('span:last-child');
+      if (interviewFirst && offerLabel) offerLabel.textContent = 'Gửi offer';
+      rejectBtn.parentElement?.parentElement?.prepend(main);
+      rejectBtn.before(side);
     }
   }
 
@@ -1182,30 +1220,33 @@ export async function setupCandidates() {
   bind(document.querySelector('[data-candidate-action="export"]'), () => exportCandidates(getFilteredApplications()));
   bind(document.querySelector('[data-candidate-action="message"]'), () => promptBulkMessage(getFilteredApplications().filter(a => !isClosed(a))));
   bind(document.querySelector('[data-candidate-action="pipeline"]'), () => {
+    // Default columns (kind set) drive the status sync: they can be renamed, not removed. Columns the company added can
+    // be removed while empty (the database enforces both). New rounds go before "Offer".
+    const inUse = (id: string) => applications.some(a => a.stage_id === id);
     dialog('Cấu hình quy trình tuyển chọn (Pipeline)', `
-      <p class="ei-muted">Tùy chỉnh tên các vòng tuyển chọn cho vị trí <strong>${esc(currentJob.title)}</strong>.</p>
-      ${stages.map((st, i) => field(`stage_${st.id}`, `Vòng ${i + 1}`, st.name)).join('')}
+      <p class="ei-muted">Tùy chỉnh các vòng tuyển chọn cho vị trí <strong>${esc(currentJob.title)}</strong>. Vòng mặc định chỉ đổi được tên; vòng bạn thêm có thể xoá khi chưa có ứng viên.</p>
+      ${stages.map((st, i) => `${field(`stage_${st.id}`, `Vòng ${i + 1}${st.kind ? ' (mặc định)' : ''}`, st.name)}${!st.kind ? (inUse(st.id)
+        ? '<p class="ei-muted">Vòng này đang có ứng viên nên chưa xoá được.</p>'
+        : `<label class="cand-stage-delete"><input type="checkbox" name="delete_${st.id}"> Xoá vòng “${esc(st.name)}”</label>`) : ''}`).join('')}
       <div style="margin-top:12px">
-        <label>Thêm vòng mới
-          <input type="text" name="new_stage" placeholder="Nhập tên vòng bổ sung...">
+        <label>Thêm vòng mới (đặt trước bước Offer)
+          <input type="text" name="new_stage" maxlength="60" placeholder="VD: Bài test kỹ thuật, Phỏng vấn vòng 2">
         </label>
       </div>
     `, 'Lưu quy trình', async form => {
-      try {
-        for (const st of stages) {
-          const updatedName = value(form, `stage_${st.id}`);
-          if (updatedName && updatedName !== st.name) {
-            await updatePipelineStage(st.id, updatedName);
-          }
+      for (const st of stages) {
+        if (!st.kind && (form.elements.namedItem(`delete_${st.id}`) as HTMLInputElement | null)?.checked) {
+          await deletePipelineStage(st.id);
+          continue;
         }
-        const newStageName = value(form, 'new_stage');
-        if (newStageName?.trim()) {
-          await createPipelineStage(currentJob.id, newStageName.trim(), stages.length);
-        }
-        toast('Đã cập nhật quy trình tuyển dụng.');
-        await load();
-      } catch (err) { showError(err); }
-    });
+        const updatedName = value(form, `stage_${st.id}`);
+        if (updatedName && updatedName !== st.name) await updatePipelineStage(st.id, updatedName);
+      }
+      const newStageName = value(form, 'new_stage');
+      if (newStageName) await addPipelineStage(currentJob.id, newStageName, await getPipelineStages(currentJob.id));
+      toast('Đã cập nhật quy trình tuyển dụng.');
+      await load();
+    }, { keepOpen: true });
   });
 
   // Wire Drawer close button

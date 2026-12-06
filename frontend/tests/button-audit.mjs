@@ -67,7 +67,13 @@ try {
     const path = slug === 'jobs' ? '/' : `/pages/${slug}/${query[slug] ?? ''}`;
     const page = await pageFor(roleFor(slug));
     const visit = async () => {
-      await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+      // A control may navigate after a slow request (e.g. start a conversation, then open it); when that lands during
+      // this reload, load the page again
+      await page.goto(base + path, { waitUntil: 'domcontentloaded' }).catch(async e => {
+        if (!/interrupted by another navigation/.test(e.message)) throw e;
+        await page.waitForLoadState('domcontentloaded');
+        await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+      });
       await ready(page);
       assert.equal(new URL(page.url()).pathname, new URL(base + path).pathname, `Expected to audit ${slug}`);
     };

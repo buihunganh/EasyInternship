@@ -5,6 +5,9 @@ import { label, routes } from '../navigation';
 /** Recruiter-workspace link rewriting, the "related pages" trail, and cross-page shortcuts. */
 export function setupWorkflow(page: string) {
   const recruiter = isRecruiterWorkspace();
+  // On a job page the candidates board opens on that job (without ?job= it shows the company's first job)
+  const jobId = page === 'job-detail' ? new URLSearchParams(location.search).get('id') : null;
+  const candidatesHref = jobId ? `${routes.candidates}?job=${encodeURIComponent(jobId)}` : routes.candidates;
   if (recruiter) {
 
     if (page === 'job-detail') {
@@ -12,7 +15,7 @@ export function setupWorkflow(page: string) {
         if (/Ứng tuyển ngay|Nộp đơn ứng tuyển/i.test(label(button))) {
           button.textContent = 'Quản lý ứng viên';
           button.dataset.appControl = 'manage-applicants';
-          button.addEventListener('click', () => location.assign(routes.candidates));
+          button.addEventListener('click', () => location.assign(candidatesHref));
         }
       });
     }
@@ -26,7 +29,7 @@ export function setupWorkflow(page: string) {
     const trail = document.createElement('nav');
     trail.className = 'workflow-trail'; trail.setAttribute('aria-label', 'Điều hướng liên quan');
     const links = recruiter
-      ? [['Tổng quan tuyển dụng', routes.employer], ['Quản lý ứng viên', routes.candidates], ['Tin nhắn', workspaceHref(routes.messages)]]
+      ? [['Tổng quan tuyển dụng', routes.employer], ['Quản lý ứng viên', candidatesHref], ['Tin nhắn', workspaceHref(routes.messages)]]
       : [['Tìm việc', routes.jobs], ['Hồ sơ cá nhân', routes.profile], ['Chỉnh sửa CV', routes['cv-builder']], ['Tin nhắn', routes.messages]];
     for (const [name, href] of links) {
       if (!isSignedIn() && [routes.profile, routes['cv-builder'], routes.messages].includes(href)) continue;

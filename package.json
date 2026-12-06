@@ -14,7 +14,7 @@
     "test:admin": "node frontend/tests/admin-test.mjs",
     "test:design": "node frontend/tests/design-system-test.mjs",
     "test:buttons": "node frontend/tests/button-audit.mjs",
-    "test:e2e": "node frontend/tests/e2e/accounts.e2e.mjs && node frontend/tests/e2e/discovery.e2e.mjs && node frontend/tests/e2e/posting.e2e.mjs && node frontend/tests/e2e/apply.e2e.mjs && node frontend/tests/e2e/hiring.e2e.mjs && node frontend/tests/e2e/hiring-loop.e2e.mjs && node frontend/tests/e2e/messaging.e2e.mjs && node frontend/tests/e2e/billing.e2e.mjs && node frontend/tests/e2e/cv-forms-availability.e2e.mjs",
+    "test:e2e": "node frontend/tests/e2e/accounts.e2e.mjs && node frontend/tests/e2e/discovery.e2e.mjs && node frontend/tests/e2e/posting.e2e.mjs && node frontend/tests/e2e/apply.e2e.mjs && node frontend/tests/e2e/hiring.e2e.mjs && node frontend/tests/e2e/hiring-loop.e2e.mjs && node frontend/tests/e2e/messaging.e2e.mjs && node frontend/tests/e2e/billing.e2e.mjs && node frontend/tests/e2e/cv-forms-availability.e2e.mjs && node frontend/tests/e2e/employer-flow.e2e.mjs",
     "test:db": "node --test \"backend/supabase/tests/*.test.mjs\"",
     "test:functions": "node --test \"backend/supabase/functions/**/*.test.ts\"",
     "db:types": "npx supabase gen types typescript --project-id rzawsonjjqdpcoqfxbir --schema public > frontend/src/core/database.types.ts",

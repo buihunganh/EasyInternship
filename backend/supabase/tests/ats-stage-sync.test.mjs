@@ -109,3 +109,23 @@ test('an offer or the end of an application closes open interviews', async () =>
     await second.db.raw.close();
   } finally { await db.raw.close(); }
 });
+
+test('only an empty column the company added can be deleted; deleting a draft job still works', async () => {
+  const { db, owner, job, app, stages } = await setup();
+  try {
+    await rejects(db.q(owner, 'delete from public.pipeline_stages where id = $1', [stages.offer.id]), /mặc định/);
+    await db.q(owner, 'insert into public.pipeline_stages (job_id, name, position) values ($1, $2, 3)', [job, 'Bài test kỹ thuật']);
+    const [{ id: custom }] = await db.sql(`select id from public.pipeline_stages where job_id = $1 and name = 'Bài test kỹ thuật'`, [job]);
+    await db.rpc(owner, 'move_application_stage', { p_application: app, p_stage: custom });
+    await rejects(db.q(owner, 'delete from public.pipeline_stages where id = $1', [custom]), /đang có ứng viên/);
+    await db.rpc(owner, 'move_application_stage', { p_application: app, p_stage: stages.screening.id });
+    await db.q(owner, 'delete from public.pipeline_stages where id = $1', [custom]);
+    assert.equal((await db.sql('select 1 from public.pipeline_stages where id = $1', [custom])).length, 0);
+
+    // A draft job with its default columns can still be deleted
+    const [{ id: draft }] = await db.sql(`insert into public.jobs (company_id, title, description, deadline) select company_id, 'Nháp xoá', 'Mô tả công việc đủ dài cho bản nháp.', current_date + 10 from public.jobs where id = $1 returning id`, [job]);
+    await db.sql(`insert into public.pipeline_stages (job_id, name, position) values ($1, 'Ứng tuyển mới', 0), ($1, 'Offer', 1)`, [draft]);
+    await db.sql('delete from public.jobs where id = $1', [draft]);
+    assert.equal((await db.sql('select 1 from public.pipeline_stages where job_id = $1', [draft])).length, 0);
+  } finally { await db.raw.close(); }
+});
