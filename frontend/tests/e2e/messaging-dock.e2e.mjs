@@ -21,7 +21,7 @@ try {
 
   // A live job the student applied to, so the recruiter's chat can link to the applicant
   const { data: job, error: je } = await employer.from('jobs').insert({ company_id: companyId, title: `Thực tập Dock ${Date.now() % 1e5}`,
-    description: 'Mô tả công việc kiểm thử cửa sổ chat trong dock tin nhắn của Internships.io.', deadline: new Date(Date.now() + 20 * 864e5).toISOString() }).select('id').single();
+    description: 'Mô tả công việc kiểm thử cửa sổ chat trong dock tin nhắn của Internship.', deadline: new Date(Date.now() + 20 * 864e5).toISOString() }).select('id').single();
   assert.ifError(je);
   assert.ifError((await employer.rpc('submit_job', { p_job: job.id })).error);
   assert.ifError((await (await clientFor(demo('admin'))).rpc('moderate_job', { p_job: job.id, p_approve: true })).error);

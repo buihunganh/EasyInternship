@@ -23,7 +23,7 @@ try {
 
   await page.goto(base + '/pages/admin/');
   await page.waitForURL('**/pages/admin-login/');
-  await page.locator('#admin-email').fill('admin@demo.internships.io');
+  await page.locator('#admin-email').fill('admin@demo.internship.site');
   await page.locator('#admin-password').fill('wrong-password');
   await page.locator('button[type=submit]').click();
   await expect(page.locator('#admin-login-error')).toBeVisible();
@@ -59,8 +59,8 @@ try {
   await page.locator('#admin-search').fill('TechNova');
   await expect(page.locator('#admin-panel')).toContainText('TechNova Solutions');
   await page.locator('[data-tab=users]').click();
-  await page.locator('#admin-search').fill('student@demo.internships.io');
-  await expect(page.locator('#admin-panel')).toContainText('student@demo.internships.io');
+  await page.locator('#admin-search').fill('student@demo.internship.site');
+  await expect(page.locator('#admin-panel')).toContainText('student@demo.internship.site');
 
   // Reports: user text is escaped, never rendered as HTML
   await page.locator('[data-tab=reports]').click();

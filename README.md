@@ -1,4 +1,4 @@
-# Internships.io (EasyInternshipp)
+# Internship (EasyInternshipp)
 
 A Vietnamese internship platform for students, recruiters, universities and admins.
 
@@ -29,11 +29,11 @@ npm install
 cp .env.example .env.local   # fill in the Supabase URL, anon key and service-role key
 npm run dev          # http://127.0.0.1:5173
 npm run build        # type-check + production build (the gate before every PR)
-npm run db:seed      # demo accounts (password Demo@2026): admin@, employer@, student@, officer@… demo.internships.io
+npm run db:seed      # demo accounts (password Demo@2026): admin@, employer@, student@, officer@… demo.internship.site
 npm run db:seed:internship   # a hired intern with a certified internship report (anon key only)
 ```
 
-### Demo accounts (password `Demo@2026`, domain `@demo.internships.io`)
+### Demo accounts (password `Demo@2026`, domain `@demo.internship.site`)
 
 | Role | Account | Lands on | Try |
 |---|---|---|---|

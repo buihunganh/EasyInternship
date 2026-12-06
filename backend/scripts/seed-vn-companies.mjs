@@ -15,7 +15,7 @@ import { loadEnv } from './env.mjs';
 
 const { url, anonKey } = loadEnv();
 const PASSWORD = 'Demo@2026';
-const DOMAIN = 'demo.internships.io';
+const DOMAIN = 'demo.internship.site';
 const log = (...a) => console.log('  ·', ...a);
 const check = (r, what) => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data; };
 const client = () => createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });

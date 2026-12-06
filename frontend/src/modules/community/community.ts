@@ -238,7 +238,7 @@ export function setupCommunity() {
 
   function copyLink(id: string) {
     const url = postLink(id);
-    if (navigator.share) { navigator.share({ title: 'Bài viết cộng đồng Internships.io', url }).catch(() => undefined); return; }
+    if (navigator.share) { navigator.share({ title: 'Bài viết cộng đồng Internship', url }).catch(() => undefined); return; }
     navigator.clipboard?.writeText(url).then(() => toast('Đã sao chép liên kết bài viết.')).catch(() => toast(url));
   }
 

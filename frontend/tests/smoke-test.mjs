@@ -64,7 +64,7 @@ try {
   assert.match(await page.textContent('main'), /không tồn tại/);
   await setSession(page, null);
   await page.goto(base + '/pages/login/'); await ready(page);
-  await page.locator('#email').fill('student@demo.internships.io');
+  await page.locator('#email').fill('student@demo.internship.site');
   await page.locator('#password').fill('Demo@2026');
   await Promise.all([page.waitForURL(base + '/'), page.locator('form button[type=submit]').click()]);
   assert.deepEqual(errors, [], 'interaction runtime errors');

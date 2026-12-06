@@ -2,6 +2,7 @@
 import { supabase } from '../../core/supabase';
 import { currentRole, initSession, refreshProfile, signOut } from '../../core/session';
 import { toAppError } from '../../core/errors';
+import { renderSiteFooter } from '../../core/layout/siteFooter';
 import '../../styles/platform.css';
 
 const form = document.getElementById('admin-login-form') as HTMLFormElement;
@@ -43,4 +44,5 @@ form.addEventListener('submit', async event => {
   }
 });
 
+renderSiteFooter();
 initSession().then(() => { if (currentRole() === 'admin') location.replace('/pages/admin/'); });

@@ -55,7 +55,7 @@ try {
   assert.ifError(ce);
   await service.from('companies').update({ verification_status: 'verified' }).eq('id', companyId);
   const { data: job, error: je } = await employer.from('jobs').insert({ company_id: companyId, title: `Thực tập sinh Frontend CVR ${Date.now() % 1e5}`,
-    description: 'Phát triển giao diện web bằng React cho sản phẩm thật trên Internships.io.', requirements: '- Biết React\n- Biết Git', deadline: inDays(20) }).select('id').single();
+    description: 'Phát triển giao diện web bằng React cho sản phẩm thật trên Internship.', requirements: '- Biết React\n- Biết Git', deadline: inDays(20) }).select('id').single();
   assert.ifError(je);
   for (const [name, required] of [['React', true], ['Git', false]]) {
     const { data: skillId } = await employer.rpc('ensure_skill', { p_name: name });

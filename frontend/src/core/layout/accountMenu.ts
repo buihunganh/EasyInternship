@@ -1,6 +1,7 @@
 import { pagedList } from '../ui/pager';
 import { isRecruiterWorkspace, workspaceHref } from '../workspace';
 import { attachMenu, type MenuItem } from '../ui/menu';
+import { changePassword } from '../ui/changePassword';
 import { dialog, toast } from '../ui/feedback';
 import { applications, jobHref, routes } from '../navigation';
 import { flash } from '../auth';
@@ -15,7 +16,7 @@ import {
 } from '../accountApi';
 
 function logout() {
-  const modal=dialog('Đăng xuất tài khoản','<div class="app-modal-icon"><span class="material-symbols-outlined">logout</span></div><p>Bạn có chắc muốn đăng xuất khỏi Internships.io?</p><p class="app-muted">Bản nháp đang soạn trên trình duyệt này vẫn được giữ lại.</p>','Đăng xuất',async ()=>{
+  const modal=dialog('Đăng xuất tài khoản','<div class="app-modal-icon"><span class="material-symbols-outlined">logout</span></div><p>Bạn có chắc muốn đăng xuất khỏi Internship?</p><p class="app-muted">Bản nháp đang soạn trên trình duyệt này vẫn được giữ lại.</p>','Đăng xuất',async ()=>{
     await signOut();
     flash('Bạn đã đăng xuất.');
     location.assign(routes.login);
@@ -41,7 +42,7 @@ export async function savedJobs() {
 }
 
 const prefRows: [keyof NotificationPrefs, string, string][] = [
-  ['in_app', 'Thông báo trong ứng dụng', 'Chuông thông báo trên Internships.io'],
+  ['in_app', 'Thông báo trong ứng dụng', 'Chuông thông báo trên Internship'],
   ['email_application_updates', 'Email về đơn ứng tuyển', 'Trạng thái hồ sơ, lịch phỏng vấn, offer'],
   ['email_messages', 'Email tin nhắn', 'Khi có tin nhắn tuyển dụng mới'],
   ['email_job_alerts', 'Email việc làm phù hợp', 'Cơ hội thực tập mới theo bộ lọc của bạn'],
@@ -100,6 +101,7 @@ function menuItems(): MenuItem[] {
     {label:'Trang trường công khai',icon:'school',action:()=>location.assign(routes.university)});
   else if (role === 'admin') items.push({label:'Bảng quản trị',icon:'admin_panel_settings',action:()=>location.assign('/pages/admin/')});
   items.push({label:'Cài đặt thông báo',icon:'settings',action:()=>{void settings();},divider:true});
+  if (role) items.push({label:'Đổi mật khẩu',icon:'lock',action:changePassword});
   items.push({label:'Đăng xuất',icon:'logout',action:logout,danger:true,divider:true});
   return items;
 }

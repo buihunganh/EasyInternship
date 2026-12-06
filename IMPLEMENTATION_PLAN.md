@@ -28,7 +28,7 @@
 | AI CV review | ✅ Done on dev (2026-12-06) | Plan and decisions in `AI_CV_REVIEW_PLAN.md`. Migrations `…06040000_ai_cv_review` and `…06050000_ai_cv_review_freshness` (pushed to dev): `cv_job_reviews`, `store_cv_review`, `application_reviews`, per-feature AI quotas, company cap, applications trigger. Edge Function `cv-review` (preview / application / rescore, builder + PDF CVs, Gemini verdicts → "% phù hợp" computed in code). Job page card + apply dialog (students), "% phù hợp" + "Đánh giá AI" drawer section (recruiters). Tests: `cv-review.test.mjs` (PGlite), `npm run test:functions`, `cv-review.e2e.mjs` (mocked function). |
 | P14 Deployment & CI | 🟡 CI added | `.github/workflows/ci.yml` (npm ci → build → test:db → service-role scan), `vercel.json` (static `frontend/dist`, security headers). Production Supabase project and hosting account not created yet. |
 
-Demo accounts (all with password `Demo@2026`): `admin@`, `employer@`, `hr.vng@`, `design@`, `newco@`, `officer@`, `student@demo.internships.io`.
+Demo accounts (all with password `Demo@2026`): `admin@`, `employer@`, `hr.vng@`, `design@`, `newco@`, `officer@`, `student@demo.internship.site`.
 
 ---
 

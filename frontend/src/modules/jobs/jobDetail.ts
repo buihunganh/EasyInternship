@@ -48,13 +48,13 @@ function notFound(main: HTMLElement) {
   main.replaceChildren(el('div', { className: 'ei-page ei-page-narrow' },
     stateBlock('empty', 'Tin tuyển dụng không tồn tại, đã đóng hoặc bạn không có quyền xem.'),
     el('a', { className: 'ei-button ei-button-primary', href: routes.jobs }, 'Xem các vị trí đang tuyển')));
-  document.title = 'Không tìm thấy tin tuyển dụng | Internships.io';
+  document.title = 'Không tìm thấy tin tuyển dụng | Internship';
 }
 
 function fillHeader(job: JobDetail) {
   const h1 = document.querySelector('main h1')!;
   h1.textContent = job.title;
-  document.title = `${job.title} | Internships.io`;
+  document.title = `${job.title} | Internship`;
   const company = job.company;
   const headerImg = document.querySelector<HTMLImageElement>('.jobs-topcard__logo');
   if (headerImg && company) { headerImg.src = publicUrl('company-assets', company.logo_path) || initialsAvatar(company.name); headerImg.alt = company.name; }

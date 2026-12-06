@@ -11,7 +11,7 @@ Static reading pages linked from the shared footer (`core/layout/siteFooter.ts`)
 | `info.css` | long-form layout: hero, sections, FAQ (`<details>`), table of contents |
 
 **Watch out**
-- The content is in the page HTML. The support address `hotro@internships.io` and the response times on help / privacy are
+- The content is in the page HTML. The support address `hotro@internship.site` and the response times on help / privacy are
   placeholders for the operator to confirm; the terms and privacy text describe how the platform actually works
   (no fees for candidates, moderation SLAs from `admin/overview.ts`, 180-day notification purge from migration 08) and
   should be reviewed before launch.

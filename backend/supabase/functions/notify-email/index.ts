@@ -54,7 +54,7 @@ Deno.serve(async req => {
   const html = layout({ preheader: n.body ?? n.title, title: n.title, paragraphs: [greeting, ...(n.body ? [n.body] : [])], cta: { text: CTA[n.type] ?? 'Xem chi tiết', href } });
   const text = [greeting, n.title, n.body, href].filter(Boolean).join('\n\n');
   try {
-    const id = await sendEmail(profile.email, `${n.title} | Internships.io`, html, text);
+    const id = await sendEmail(profile.email, `${n.title} | Internship`, html, text);
     return json({ sent: id ?? true });
   } catch (e) {
     console.error('notify-email', n.id, (e as Error).message);

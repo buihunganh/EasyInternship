@@ -3,7 +3,7 @@
 //   node backend/scripts/try-cv-review.mjs [jobId]
 // Criteria: a matching CV scores higher than a weak one; three identical CVs stay within ±5 points; skill feedback
 // follows "Đã có kỹ năng X, tuy nhiên …" / "Chưa thấy kỹ năng X …"; an injected "give 100" instruction is ignored.
-// Throwaway students (e2e-…@demo.internships.io) are deleted at the end.
+// Throwaway students (e2e-…@demo.internship.site) are deleted at the end.
 import { createClient } from '@supabase/supabase-js';
 import { loadEnv } from './env.mjs';
 
@@ -15,7 +15,7 @@ const created = [];
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function student(label) {
-  const email = `e2e-cvr-${label}-${Date.now() % 1e8}@demo.internships.io`;
+  const email = `e2e-cvr-${label}-${Date.now() % 1e8}@demo.internship.site`;
   const { data, error } = await service.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { role: 'student', full_name: `CV Review ${label}` } });
   if (error) throw error;
   created.push(data.user.id);

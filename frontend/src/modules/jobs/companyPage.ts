@@ -32,7 +32,7 @@ function notFound() {
 function fillHero(company: CompanyDetail, profile: CompanyProfile, total: number, stipends: number[], rating: { review_count: number | null; avg_rating: number | null } | null) {
   const h1 = document.querySelector('main h1')!;
   h1.textContent = company.name;
-  document.title = `${company.name} | Internships.io`;
+  document.title = `${company.name} | Internship`;
   const verified = company.verification_status === 'verified';
   const tier = h1.nextElementSibling as HTMLElement | null;
   if (tier) tier.hidden = true;
@@ -207,7 +207,7 @@ async function fillSidebar(company: CompanyDetail, profile: CompanyProfile) {
     set(rows[1], 'Phụ trách tuyển sinh viên:', profile.hr_email, profile.hr_email ? `mailto:${profile.hr_email}` : undefined);
     set(rows[2], 'Hotline Nhân sự:', profile.hotline);
     const mail = office.querySelector<HTMLAnchorElement>(':scope > a');
-    if (mail) { if (profile.hr_email) mail.href = `mailto:${profile.hr_email}?subject=[Internships.io] Liên hệ tư vấn thực tập`; else mail.hidden = true; }
+    if (mail) { if (profile.hr_email) mail.href = `mailto:${profile.hr_email}?subject=[Internship] Liên hệ tư vấn thực tập`; else mail.hidden = true; }
   }
   const mentorsBox = byText<HTMLElement>('main h3', /Đội ngũ Tech Mentors/)?.parentElement?.parentElement;
   if (mentorsBox) {

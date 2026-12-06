@@ -10,7 +10,7 @@
         <mxCell id="title_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8eaf6;strokeColor=#3f51b5;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="450" y="20" width="900" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="title_text" value="&lt;b style=&quot;font-size: 18px; color: #1a237e;&quot;&gt;SƠ ĐỒ USE CASE TỔNG QUÁT TOÀN HỆ THỐNG (SUMMARY / MACRO USE CASES)&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size: 13px; color: #283593;&quot;&gt;Nền tảng Tuyển dụng Thực tập &amp; Quản trị Tuyển dụng ATS EasyInternshipp (Internships.io)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+        <mxCell id="title_text" value="&lt;b style=&quot;font-size: 18px; color: #1a237e;&quot;&gt;SƠ ĐỒ USE CASE TỔNG QUÁT TOÀN HỆ THỐNG (SUMMARY / MACRO USE CASES)&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size: 13px; color: #283593;&quot;&gt;Nền tảng Tuyển dụng Thực tập &amp; Quản trị Tuyển dụng ATS EasyInternshipp (Internship)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="470" y="25" width="860" height="50" as="geometry"/>
         </mxCell>
 

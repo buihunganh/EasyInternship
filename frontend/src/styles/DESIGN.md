@@ -1,4 +1,4 @@
-# Internships.io: hệ thiết kế "Giấy & Mực"
+# Internship: hệ thiết kế "Giấy & Mực"
 
 The design spec every UI change follows. The structure comes from LinkedIn: a quiet global nav, a warm canvas,
 white hairline cards, a 3-column shell, pill buttons and dense lists. About 20% is ours, so the product

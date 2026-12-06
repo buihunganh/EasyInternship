@@ -24,7 +24,7 @@ async function employerWithJobs() {
   const admin = await clientFor(demo('admin'));
   const jobs = {};
   for (const [key, title, question] of [['main', `Thực tập sinh P6 Chính ${Date.now() % 1e5}`, true], ['spare', `Thực tập sinh P6 Phụ ${Date.now() % 1e5}`, false]]) {
-    const { data: job, error: e } = await employer.from('jobs').insert({ company_id: companyId, title, description: 'Mô tả công việc kiểm thử luồng ứng tuyển của sinh viên trên Internships.io.', deadline: inDays(20) }).select('id').single();
+    const { data: job, error: e } = await employer.from('jobs').insert({ company_id: companyId, title, description: 'Mô tả công việc kiểm thử luồng ứng tuyển của sinh viên trên Internship.', deadline: inDays(20) }).select('id').single();
     if (e) throw e;
     if (question) {
       const { data: q } = await employer.from('screening_questions').insert({ job_id: job.id, question: 'Bạn có thể làm 4 buổi mỗi tuần?', kind: 'yes_no', is_required: true, is_knockout: true }).select('id').single();

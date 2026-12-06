@@ -15,7 +15,10 @@ if (!serviceKey) {
 }
 
 export const DEMO_PASSWORD = 'Demo@2026';
-const DOMAIN = 'demo.internships.io';
+const DOMAIN = 'demo.internship.site';
+// One-time rename from the old demo domains. Reuse the existing auth user (and everything it owns)
+// instead of creating a second account, which would collide on the unique company tax codes.
+const LEGACY_DOMAINS = ['demo.internships.io', 'demo.internships.site'];
 const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const log = (...args) => console.log('  ·', ...args);
@@ -44,6 +47,15 @@ async function findUser(email) {
 async function account(local, metadata) {
   const email = `${local}@${DOMAIN}`;
   let user = await findUser(email);
+  if (!user) {
+    for (const domain of LEGACY_DOMAINS) {
+      const legacy = await findUser(`${local}@${domain}`);
+      if (!legacy) continue;
+      user = check(await service.auth.admin.updateUserById(legacy.id, { email, email_confirm: true }), `rename ${legacy.email}`).user;
+      log('renamed', legacy.email, '→', email);
+      break;
+    }
+  }
   if (!user) {
     user = check(await service.auth.admin.createUser({ email, password: DEMO_PASSWORD, email_confirm: true, user_metadata: metadata }), `create ${email}`).user;
     log('created', email);

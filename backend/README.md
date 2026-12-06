@@ -49,7 +49,7 @@ Both only accept requests carrying `x-webhook-secret` (`verify_jwt = false` in `
 
 ```bash
 # 1. secrets for the functions (SUPABASE_URL / SERVICE_ROLE_KEY are provided by the runtime)
-npx supabase --workdir backend secrets set RESEND_API_KEY=re_xxx EMAIL_FROM="Internships.io <noreply@your-domain>" \
+npx supabase --workdir backend secrets set RESEND_API_KEY=re_xxx EMAIL_FROM="Internship <noreply@your-domain>" \
   SITE_URL=https://your-site EI_WEBHOOK_SECRET=<long random string>
 # 2. deploy
 npm run fn:deploy

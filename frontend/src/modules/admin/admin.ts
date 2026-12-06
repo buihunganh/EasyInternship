@@ -4,7 +4,9 @@ import { allPages } from '../../core/pagination';
 // reports and the audit log, all on live data through the admin RPCs.
 import { currentProfile, currentRole, initSession, signOut } from '../../core/session';
 import { dialog, toast } from '../../core/ui/feedback';
+import { changePassword } from '../../core/ui/changePassword';
 import { esc } from '../../core/ui/actions';
+import { el } from '../../core/render';
 import { downloadExcelReport, excelDate, excelFormats, excelReportDate } from '../../core/ui/excelReport';
 import { renderAnalytics, renderSettings } from './analytics';
 import { showError } from '../../core/errors';
@@ -510,6 +512,14 @@ function setupMobileHeader() {
   trigger.className = 'admin-shortcut-toggle';
   trigger.setAttribute('aria-label', shortcuts.getAttribute('aria-label')!);
   const mobile = matchMedia('(max-width: 767px)');
+  const password = el('button', { type: 'button', className: 'admin-top__link' },
+    el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, 'lock'),
+    'Đổi mật khẩu');
+  password.addEventListener('click', () => {
+    if (mobile.matches) { top.hidePopover(); trigger.focus(); }
+    changePassword();
+  });
+  shortcuts.insertBefore(password, shortcuts.querySelector('.admin-top__divider'));
   function arrange() {
     if (mobile.matches) {
       top.popover = 'auto';

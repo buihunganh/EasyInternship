@@ -1,15 +1,15 @@
 // Account menu on every signed-in page, notification preferences and saved jobs (real data, throwaway
 // student), mobile menu, logout keeps local drafts, contextual menus on pages still on demo data.
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { STORAGE_KEY, cleanup, demoSession, ready, roleFor, setSession, throwawayStudent } from './session.mjs';
-import { createUser, service } from './e2e/helpers.mjs';
+import { STORAGE_KEY, cleanup, demoSession, ready, roleFor, sessionFor, setSession, throwawayStudent } from './session.mjs';
+import { createUser, DEMO_PASSWORD, service } from './e2e/helpers.mjs';
 
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const errors = []; page.on('pageerror', e => errors.push(e.message));
-const base = 'http://127.0.0.1:5173';
+const base = process.env.APP_URL || 'http://127.0.0.1:5173';
 const manifest = JSON.parse(await fs.readFile(new URL('../src/design-manifest.json', import.meta.url), 'utf8'));
 const menu = () => page.getByRole('button', { name: 'Mở menu tài khoản', exact: true });
 try {
@@ -37,6 +37,24 @@ try {
   await page.mouse.click(300, 400); assert.equal(await page.getByRole('menu').count(), 0);
   await menu().click(); await page.getByRole('menuitem', { name: 'Xem hồ sơ cá nhân' }).click(); await page.waitForURL(base + '/pages/profile/'); await ready(page);
   await menu().click(); await page.getByRole('menuitem', { name: 'Chỉnh sửa hồ sơ / CV' }).click(); await page.waitForURL(base + '/pages/cv-builder/'); await ready(page);
+
+  // A signed-in password change checks the existing password on the server.
+  await menu().click(); await page.getByRole('menuitem', { name: 'Đổi mật khẩu', exact: true }).click();
+  const changePassword = page.getByRole('dialog', { name: 'Đổi mật khẩu' });
+  const newPassword = 'NewPassword@2026';
+  await changePassword.getByLabel('Mật khẩu hiện tại', { exact: true }).fill('WrongPassword@2026');
+  await changePassword.getByLabel('Mật khẩu mới', { exact: true }).fill(newPassword);
+  await changePassword.getByLabel('Nhập lại mật khẩu mới', { exact: true }).fill(newPassword);
+  await changePassword.getByRole('button', { name: 'Lưu mật khẩu mới' }).click();
+  await expect(changePassword.getByRole('alert')).toHaveText('Mật khẩu hiện tại không đúng.');
+  await changePassword.getByLabel('Mật khẩu hiện tại', { exact: true }).fill(DEMO_PASSWORD);
+  await changePassword.getByRole('button', { name: 'Lưu mật khẩu mới' }).click();
+  await expect(changePassword).toBeHidden();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã đổi mật khẩu.' })).toBeVisible();
+  const studentEmail = JSON.parse(sessions.student).user.email;
+  await assert.rejects(sessionFor(studentEmail, DEMO_PASSWORD), /Invalid login credentials/i);
+  sessions.student = await sessionFor(studentEmail, newPassword);
+  console.log('Password change rejects the wrong current password and accepts the new password for sign-in.');
 
   // Notification preferences are stored in notification_preferences
   await menu().click(); await page.getByRole('menuitem', { name: 'Cài đặt thông báo' }).click();

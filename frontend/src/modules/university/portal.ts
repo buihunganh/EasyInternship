@@ -57,7 +57,7 @@ export async function setupUniversityPortal() {
   let mine: Awaited<ReturnType<typeof api.myOfficerUniversity>>;
   try { mine = await api.myOfficerUniversity(); } catch (error) { showState(panel, 'error', toAppError(error).message, () => location.reload()); return; }
   if (!mine) {
-    showState(panel, 'error', 'Tài khoản chưa được gắn với trường nào. Vui lòng liên hệ quản trị viên Internships.io.');
+    showState(panel, 'error', 'Tài khoản chưa được gắn với trường nào. Vui lòng liên hệ quản trị viên Internship.');
     return;
   }
   const uniId = mine.university_id;
@@ -65,7 +65,7 @@ export async function setupUniversityPortal() {
   document.getElementById('up-university')!.textContent = uni?.name || 'Trường của bạn';
   document.getElementById('up-officer')!.textContent = [currentProfile()?.full_name, mine.title, mine.department].filter(Boolean).join(' · ');
   (document.getElementById('up-public-link') as HTMLAnchorElement).href = `/pages/university/?id=${encodeURIComponent(uniId)}`;
-  document.title = `Cổng quản lý ${uni?.short_name || ''} | Internships.io`.replace('  ', ' ');
+  document.title = `Cổng quản lý ${uni?.short_name || ''} | Internship`.replace('  ', ' ');
 
   const setCount = (key: string, n: number) => {
     const badge = nav.querySelector<HTMLElement>(`[data-count="${key}"]`);

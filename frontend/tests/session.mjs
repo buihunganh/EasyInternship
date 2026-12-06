@@ -21,7 +21,7 @@ export async function sessionFor(email, password = DEMO_PASSWORD) {
 }
 
 /** Seeded demo account: 'student' | 'employer' | 'officer' | 'admin' (read-only use only). */
-export const demoSession = role => sessionFor(`${role}@demo.internships.io`);
+export const demoSession = role => sessionFor(`${role}@demo.internship.site`);
 
 /** A throwaway student (deleted by cleanup()). */
 export async function throwawayStudent() {
@@ -46,7 +46,7 @@ export function roleFor(slug) {
   if (guestPages.includes(slug)) return null;
   if (['employer', 'candidates', 'post-job', 'company-settings'].includes(slug)) return 'employer';
   if (slug === 'admin') return 'admin';
-  if (slug === 'university-portal') return 'officer';   // officer@demo.internships.io (seeded, active)
+  if (slug === 'university-portal') return 'officer';   // officer@demo.internship.site (seeded, active)
   return 'student';
 }
 

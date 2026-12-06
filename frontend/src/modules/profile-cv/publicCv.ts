@@ -20,7 +20,7 @@ export async function setupPublicCv() {
   try { cv = await publicCv(slug); } catch (error) { showError(error); }
   if (!cv) { notFound(); return; }
   const content = cv.content as unknown as CvContent;
-  document.title = `${content.personal?.name || cv.title} — CV | Internships.io`;
+  document.title = `${content.personal?.name || cv.title} — CV | Internship`;
   document.getElementById('cv-title')!.textContent = content.personal?.name || cv.title;
   document.getElementById('cv-updated')!.textContent = `Cập nhật ${formatDate(cv.updated_at)}`;
   renderCvSheet(sheet, content);

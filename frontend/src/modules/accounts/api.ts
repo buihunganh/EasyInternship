@@ -34,11 +34,6 @@ export async function sendPasswordReset(email: string) {
   if (error) throw toAppError(error);
 }
 
-export async function updatePassword(password: string) {
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) throw toAppError(error);
-}
-
 export async function employerHasCompany() {
   const { count } = await supabase.from('company_members').select('company_id', { count: 'exact', head: true });
   return (count ?? 0) > 0;

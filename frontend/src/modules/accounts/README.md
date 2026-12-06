@@ -5,7 +5,7 @@
 | File | What it does |
 |---|---|
 | `index.ts` | `forms` → auth forms / reset password, `controls` → `setupAuthPage` |
-| `api.ts` | `signUp` (role in metadata), `signIn`, `sendPasswordReset`, `updatePassword`, `listUniversities`, `employerHasCompany` |
+| `api.ts` | `signUp` (role in metadata), `signIn`, `sendPasswordReset`, `listUniversities`, `employerHasCompany` |
 | `authForms.ts` | register (role buttons → `student` / `employer` / `university_officer`, universities from the DB, optional MSSV), login with status checks, `?next=` redirect, forgot password, social sign-in placeholders, reset-password page |
 | `accounts.css` | styles for minimal auth header, paper canvas, centered auth cards, role switcher, fields |
 
@@ -18,4 +18,5 @@
 - Pending or suspended accounts are signed out again with a clear message (BR-02, BR-03).
 - No social or SSO sign-in: no provider is configured in Supabase Auth, so login and register only offer e-mail + password. Add the buttons back (markup + a handler) when a provider is enabled.
 - Supabase Auth settings (password length, redirect URLs) live in `backend/supabase/config.toml` → `npx supabase --workdir backend config push`.
+- Signed-in users change their own password from the account menu using `core/ui/changePassword.ts` and `core/session.ts`. Enable **Require current password** in hosted Supabase Auth (`security_update_password_require_current_password`) before deploying this UI. Local Supabase uses `auth.email.require_current_password`. The reset page uses the recovery session from the emailed link.
 - Login has no "remember me" control (the checkbox was removed); the password visibility buttons are handled in `setupAuthPage`, which keeps the icon and `aria-label` in sync ("Hiện mật khẩu" / "Ẩn mật khẩu").

@@ -11,7 +11,7 @@ import { loadEnv } from './env.mjs';
 
 const { url, anonKey } = loadEnv();
 const PASSWORD = 'Demo@2026';
-const STUDENT_EMAIL = 'intern@demo.internships.io';
+const STUDENT_EMAIL = 'intern@demo.internship.site';
 const log = (...a) => console.log('  ·', ...a);
 const check = (r, what) => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data; };
 const client = () => createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -23,8 +23,8 @@ async function signIn(email) {
   return { c, id: data.user.id };
 }
 
-const officer = await signIn('officer@demo.internships.io');
-const employer = await signIn('employer@demo.internships.io');
+const officer = await signIn('officer@demo.internship.site');
+const employer = await signIn('employer@demo.internship.site');
 const { university_id: hcmut } = check(await officer.c.from('university_officers').select('university_id').eq('user_id', officer.id).single(), 'officer university');
 
 // 1. The intern account (sign up once)

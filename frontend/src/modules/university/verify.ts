@@ -51,7 +51,7 @@ export function setupVerifyPage() {
           el('div', {}, el('strong', {}, 'Chứng nhận hợp lệ'), el('p', {}, `Được nhà trường chứng thực ngày ${formatDate(cert.certified_at)}.`))),
         el('article', { className: 'verify-cert' },
           el('header', { className: 'verify-cert__head' },
-            el('div', {}, el('span', { className: 'verify-eyebrow' }, 'Internships.io · Chứng nhận thực tập'), el('h2', {}, cert.student_name),
+            el('div', {}, el('span', { className: 'verify-eyebrow' }, 'Internship · Chứng nhận thực tập'), el('h2', {}, cert.student_name),
               el('p', {}, [cert.student_code && `MSSV ${cert.student_code}`, cert.university].filter(Boolean).join(' · '))),
             qr),
           el('dl', { className: 'verify-fields' },

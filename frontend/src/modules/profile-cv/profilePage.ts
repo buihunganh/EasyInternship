@@ -212,7 +212,7 @@ export async function setupProfilePage() {
       const name = attachment.querySelector('div > div:last-child > span:first-child');
       const meta = name?.nextElementSibling;
       if (name) name.textContent = cv ? `${cv.title}${cv.is_default ? ' (mặc định)' : ''}` : 'Bạn chưa có CV';
-      if (meta) meta.textContent = cv ? `${cv.file_path ? 'Có tệp PDF đính kèm' : 'CV tạo trên Internships.io'}${cv.is_public ? ' • Công khai' : ''}` : 'Tạo CV để ứng tuyển nhanh hơn';
+      if (meta) meta.textContent = cv ? `${cv.file_path ? 'Có tệp PDF đính kèm' : 'CV tạo trên Internship'}${cv.is_public ? ' • Công khai' : ''}` : 'Tạo CV để ứng tuyển nhanh hơn';
       const [preview, download] = [...attachment.querySelectorAll<HTMLButtonElement>('button')];
       if (preview) { preview.lastElementChild!.textContent = cv ? 'Mở CV' : 'Tạo CV'; bind(preview, () => location.assign(cv ? `${routes['cv-builder']}?id=${cv.id}` : `${routes['cv-builder']}?id=new`)); }
       if (download) {

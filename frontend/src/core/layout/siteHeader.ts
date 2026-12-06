@@ -45,12 +45,12 @@ export function renderSiteHeader(page: string) {
     : '';
 
   header.className = `site-header${guest ? ' site-header-guest' : ''}${recruiter ? ' site-header-recruiter' : ''}`;
-  header.setAttribute('aria-label', recruiter ? 'Không gian nhà tuyển dụng' : 'Điều hướng Internships.io');
+  header.setAttribute('aria-label', recruiter ? 'Không gian nhà tuyển dụng' : 'Điều hướng Internship');
   header.innerHTML = `
     <div class="site-header-inner">
       <div class="site-header-start">
-        <a class="site-header-brand" href="${recruiter ? '/pages/employer/' : '/'}" aria-label="${recruiter ? 'Tổng quan tuyển dụng' : 'Internships.io — Trang chủ'}">
-          <span class="site-header-mark" aria-hidden="true">${BRAND_MARK_SVG}</span><span class="site-header-wordmark">Internships.io</span>
+        <a class="site-header-brand" href="${recruiter ? '/pages/employer/' : '/'}" aria-label="${recruiter ? 'Tổng quan tuyển dụng' : 'Internship — Trang chủ'}">
+          <span class="site-header-mark" aria-hidden="true">${BRAND_MARK_SVG}</span><span class="site-header-wordmark">Internship</span>
         </a>
         ${recruiter ? '' : `<div class="site-header-search" role="search">
           <span class="material-symbols-outlined" aria-hidden="true">search</span>

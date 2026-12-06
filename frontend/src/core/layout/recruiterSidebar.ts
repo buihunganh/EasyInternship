@@ -24,9 +24,9 @@ export function renderRecruiterSidebar(page: string) {
   sidebar.setAttribute('aria-label', 'Không gian nhà tuyển dụng');
   sidebar.innerHTML = `
     <div>
-      <a class="recruiter-brand" href="/pages/employer/" aria-label="Internships.io — Tổng quan tuyển dụng">
+      <a class="recruiter-brand" href="/pages/employer/" aria-label="Internship — Tổng quan tuyển dụng">
         <span class="recruiter-mark" aria-hidden="true">${BRAND_MARK_SVG}</span>
-        <span><strong>Internships.io</strong><small>Recruiter Hub</small></span>
+        <span><strong>Internship</strong><small>Recruiter Hub</small></span>
       </a>
       <p class="recruiter-nav-label">Tuyển dụng & nhân sự</p>
       <nav id="recruiter-navigation" aria-label="Điều hướng tuyển dụng">

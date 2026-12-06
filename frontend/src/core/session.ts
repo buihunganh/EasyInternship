@@ -1,6 +1,7 @@
 // Auth session + the signed-in user's profile, restored once per page load (initSession).
 import type { Session } from '@supabase/supabase-js';
 import { supabase, type Enums } from './supabase';
+import { toAppError } from './errors';
 
 export type Role = Enums<'user_role'>;
 export interface Profile {
@@ -74,6 +75,12 @@ export async function signOut() {
   await supabase.auth.signOut();
   session = null;
   profile = null;
+}
+
+/** A normal session supplies the current password. Supabase accepts a recovery session without it. */
+export async function updatePassword(password: string, currentPassword?: string) {
+  const { error } = await supabase.auth.updateUser({ password, current_password: currentPassword });
+  if (error) throw toAppError(error);
 }
 
 /** Where each role lands after signing in (and when it opens a page meant for another role). */

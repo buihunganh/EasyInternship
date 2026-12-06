@@ -225,6 +225,8 @@ enable_signup = true
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
 enable_confirmations = false
+# Require the current password for signed-in changes. Recovery links use a recovery session.
+require_current_password = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
@@ -246,23 +248,23 @@ otp_expiry = 3600
 
 # Vietnamese auth e-mails (Phase 0 / 14). Apply to the hosted project with: npx supabase --workdir backend config push
 [auth.email.template.confirmation]
-subject = "Xác nhận email đăng ký Internships.io"
+subject = "Xác nhận email đăng ký Internship"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Đặt lại mật khẩu Internships.io"
+subject = "Đặt lại mật khẩu Internship"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.email_change]
-subject = "Xác nhận đổi email Internships.io"
+subject = "Xác nhận đổi email Internship"
 content_path = "./supabase/templates/email_change.html"
 
 [auth.email.template.magic_link]
-subject = "Đường dẫn đăng nhập Internships.io"
+subject = "Đường dẫn đăng nhập Internship"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.invite]
-subject = "Lời mời tham gia Internships.io"
+subject = "Lời mời tham gia Internship"
 content_path = "./supabase/templates/invite.html"
 
 # Uncomment to customize notification email template

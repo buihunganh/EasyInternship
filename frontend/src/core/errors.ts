@@ -14,6 +14,9 @@ export function toAppError(error: unknown): AppError {
   if (error instanceof TypeError || /Failed to fetch|NetworkError|fetch failed/i.test(e.message || '')) {
     return new AppError('Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.', 'network', error);
   }
+  if (code === 'current_password_invalid') return new AppError('Mật khẩu hiện tại không đúng.', code, error);
+  if (code === 'current_password_required') return new AppError('Vui lòng nhập mật khẩu hiện tại.', code, error);
+  if (code === 'same_password') return new AppError('Mật khẩu mới phải khác mật khẩu hiện tại.', code, error);
   // Business-rule errors raised by the database are already written in Vietnamese
   if (code === 'P0001' || code === 'P0002') return new AppError(e.message || 'Thao tác không hợp lệ', code, error);
   if (code === '42501' || e.status === 401 || e.status === 403) {

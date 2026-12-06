@@ -2,10 +2,10 @@ import { safeReturnPath, flash } from '../../core/auth';
 import { label, routes } from '../../core/navigation';
 import { dialog, toast } from '../../core/ui/feedback';
 import { bind, field, value } from '../../core/ui/actions';
-import { currentRole, isActive, refreshProfile, roleHome, signOut, type Role } from '../../core/session';
+import { currentRole, isActive, refreshProfile, roleHome, signOut, updatePassword, type Role } from '../../core/session';
 import { showError, toAppError } from '../../core/errors';
 import { el } from '../../core/render';
-import { employerHasCompany, listUniversities, sendPasswordReset, signIn, signUp, updatePassword } from './api';
+import { employerHasCompany, listUniversities, sendPasswordReset, signIn, signUp } from './api';
 
 /** Register page role buttons → database role. */
 const registerRoles: Record<string, Exclude<Role, 'admin'>> = { student: 'student', employer: 'employer', university: 'university_officer' };
@@ -247,7 +247,7 @@ async function setupRegister(form: HTMLFormElement) {
         return;
       }
       await refreshProfile();
-      flash(role === 'employer' ? 'Tạo tài khoản thành công! Hãy thiết lập hồ sơ doanh nghiệp để bắt đầu đăng tin.' : 'Chào mừng bạn đến với Internships.io!');
+      flash(role === 'employer' ? 'Tạo tài khoản thành công! Hãy thiết lập hồ sơ doanh nghiệp để bắt đầu đăng tin.' : 'Chào mừng bạn đến với Internship!');
       location.assign(role === 'employer' ? routes['company-settings'] : nextParam() || routes.jobs);
     } catch (error) { showError(error, box); }
     finally { busy(submit, false); }

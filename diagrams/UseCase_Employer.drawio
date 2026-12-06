@@ -7,7 +7,7 @@
         <mxCell id="1" parent="0"/>
 
         <!-- Title -->
-        <mxCell id="title" value="Use Case Diagram — Phân hệ Nhà tuyển dụng &amp; Doanh nghiệp (Employer ATS Module)&#xa;Hệ thống Tuyển dụng Thực tập EasyInternshipp (Internships.io)" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontStyle=1;fontColor=#1b5e20;" vertex="1" parent="1">
+        <mxCell id="title" value="Use Case Diagram — Phân hệ Nhà tuyển dụng &amp; Doanh nghiệp (Employer ATS Module)&#xa;Hệ thống Tuyển dụng Thực tập EasyInternshipp (Internship)" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontStyle=1;fontColor=#1b5e20;" vertex="1" parent="1">
           <mxGeometry x="380" y="20" width="700" height="45" as="geometry"/>
         </mxCell>
 

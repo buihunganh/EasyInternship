@@ -1,11 +1,11 @@
 // Shared helpers for the end-to-end checks that run against the dev Supabase project.
-// Throwaway accounts use unique e-mails (e2e-<id>@demo.internships.io) and are deleted in cleanup().
+// Throwaway accounts use unique e-mails (e2e-<id>@demo.internship.site) and are deleted in cleanup().
 import { createClient } from '@supabase/supabase-js';
 import { loadEnv } from '../../../backend/scripts/env.mjs';
 
 export const APP = process.env.APP_URL || 'http://127.0.0.1:5173';
 export const DEMO_PASSWORD = 'Demo@2026';
-export const demo = local => `${local}@demo.internships.io`;
+export const demo = local => `${local}@demo.internship.site`;
 
 const env = loadEnv();
 export const service = env.serviceKey
@@ -14,7 +14,7 @@ export const service = env.serviceKey
 const created = [];
 
 export function uniqueEmail(prefix = 'e2e') {
-  return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}@demo.internships.io`;
+  return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}@demo.internship.site`;
 }
 
 /** Track an account created through the UI so cleanup() removes it. */

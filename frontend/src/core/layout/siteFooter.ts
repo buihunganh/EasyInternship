@@ -39,7 +39,7 @@ function linkRow(className: string) {
 function copyright() {
   const p = document.createElement('p');
   p.className = 'site-footer-copy';
-  p.innerHTML = `<span class="site-footer-brand" aria-hidden="true">${BRAND_MARK_SVG}</span><span>Internships.io © ${new Date().getFullYear()}</span>`;
+  p.innerHTML = `<span class="site-footer-brand" aria-hidden="true">${BRAND_MARK_SVG}</span><span>Internship © ${new Date().getFullYear()}</span>`;
   return p;
 }
 
@@ -52,7 +52,7 @@ export function renderSiteFooter() {
   const footer = document.createElement('footer');
   if (workspacePages.includes(document.body.dataset.page || '')) {
     footer.className = 'workspace-footer';
-    footer.innerHTML = `<a href="/" aria-label="Internships.io — Trang chủ">Internships.io</a><span>© ${new Date().getFullYear()} Internships.io</span><a href="/pages/help/#lien-he">Liên hệ hỗ trợ</a>`;
+    footer.innerHTML = `<a href="/" aria-label="Internship — Trang chủ">Internship</a><span>© ${new Date().getFullYear()} Internship</span><a href="/pages/help/#lien-he">Liên hệ hỗ trợ</a>`;
   } else {
     footer.className = 'site-footer';
     footer.append(linkRow('site-footer-links'), copyright());

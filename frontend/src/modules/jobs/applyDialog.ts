@@ -38,7 +38,7 @@ export async function openApplyDialog(jobId: string, onApplied?: () => void) {
     }
     const back = encodeURIComponent(location.pathname + location.search);
     if (!cvs.length) {
-      dialog('Bạn cần có CV trước khi ứng tuyển', '<p>Tạo CV trên Internships.io (hoặc đính kèm PDF có sẵn), sau đó quay lại để nộp đơn.</p>', 'Tạo CV ngay', () => location.assign(`${routes['cv-builder']}?id=new&return=${back}`));
+      dialog('Bạn cần có CV trước khi ứng tuyển', '<p>Tạo CV trên Internship (hoặc đính kèm PDF có sẵn), sau đó quay lại để nộp đơn.</p>', 'Tạo CV ngay', () => location.assign(`${routes['cv-builder']}?id=new&return=${back}`));
       return;
     }
     const questions = ((job.questions ?? []) as Question[]).sort((a, b) => a.position - b.position);

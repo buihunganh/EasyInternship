@@ -31,7 +31,7 @@ try {
   const { data: companyId, error: ce } = await employer.rpc('create_company', { p_name: `Công ty Hiring ${Date.now() % 1e6}`, p_city: 'TP. Hồ Chí Minh' });
   assert.ifError(ce);
   await service.from('companies').update({ verification_status: 'verified' }).eq('id', companyId);
-  const { data: job, error: je } = await employer.from('jobs').insert({ company_id: companyId, title: `Hiring Intern ${Date.now() % 1e5}`, description: 'Mô tả công việc kiểm thử luồng tuyển dụng đầy đủ trên Internships.io.', deadline: inDays(20) }).select('id').single();
+  const { data: job, error: je } = await employer.from('jobs').insert({ company_id: companyId, title: `Hiring Intern ${Date.now() % 1e5}`, description: 'Mô tả công việc kiểm thử luồng tuyển dụng đầy đủ trên Internship.', deadline: inDays(20) }).select('id').single();
   assert.ifError(je);
   assert.ifError((await employer.rpc('submit_job', { p_job: job.id })).error);
   assert.ifError((await (await clientFor(demo('admin'))).rpc('moderate_job', { p_job: job.id, p_approve: true })).error);

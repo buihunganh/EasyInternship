@@ -46,10 +46,10 @@ Deno.serve(async req => {
       preheader: top[0].title, title,
       paragraphs: [`Chào ${student.full_name || 'bạn'},`, 'Đây là các tin thực tập mới phù hợp với thông báo việc làm của bạn:', ...lines, ...(jobs.length > top.length ? [`… và ${jobs.length - top.length} tin khác.`] : [])],
       cta: { text: 'Xem việc làm', href: `${SITE_URL}/pages/job-detail/?id=${encodeURIComponent(top[0].id)}` },
-      footer: 'Bạn nhận email này vì đã tạo thông báo việc làm trên Internships.io. Tạm dừng hoặc xóa trong Đơn ứng tuyển → Thông báo việc làm.',
+      footer: 'Bạn nhận email này vì đã tạo thông báo việc làm trên Internship. Tạm dừng hoặc xóa trong Đơn ứng tuyển → Thông báo việc làm.',
     });
     try {
-      await sendEmail(student.email, `${title} | Internships.io`, html, [title, ...lines, `${SITE_URL}/pages/applications/?tab=alerts`].join('\n'));
+      await sendEmail(student.email, `${title} | Internship`, html, [title, ...lines, `${SITE_URL}/pages/applications/?tab=alerts`].join('\n'));
       await db.from('job_alerts').update({ last_sent_at: now.toISOString() }).eq('id', alert.id);
       result.sent++;
     } catch (e) {

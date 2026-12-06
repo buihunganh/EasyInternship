@@ -233,7 +233,7 @@ export async function setupCandidates() {
     const students = [...new Map(apps.filter(a => a.student_id).map(a => [a.student_id, a])).values()];
     if (!students.length) { toast('Chưa chọn ứng viên nào.'); return; }
     dialog(`Nhắn tin tới ${students.length} ứng viên`, `
-      <p>Mỗi ứng viên nhận một tin nhắn riêng trong mục Tin nhắn của Internships.io (không ai thấy danh sách người nhận khác).</p>
+      <p>Mỗi ứng viên nhận một tin nhắn riêng trong mục Tin nhắn của Internship (không ai thấy danh sách người nhận khác).</p>
       <label>Nội dung
         <textarea name="body" required rows="5" placeholder="Chào {ten}, cảm ơn bạn đã ứng tuyển vị trí ${esc(currentJob.title)}..."></textarea>
       </label>

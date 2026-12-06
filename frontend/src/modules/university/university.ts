@@ -112,7 +112,7 @@ export async function setupUniversityPage() {
 
 function renderIdentity(u: api.University, showcase: boolean) {
   const name = u.short_name ? `${u.name} (${u.short_name})` : u.name;
-  document.title = `${u.name} | Internships.io`;
+  document.title = `${u.name} | Internship`;
   const h1 = document.getElementById('university-name');
   if (h1) h1.textContent = name;
   const logo = document.getElementById('university-logo') as HTMLImageElement | null;
@@ -124,7 +124,7 @@ function renderIdentity(u: api.University, showcase: boolean) {
   }
   const badges = document.getElementById('university-badges');
   if (badges) badges.replaceChildren(...[u.short_name, u.city].filter(Boolean).map(t => el('span', { className: 'ui-chip ui-chip--neutral' }, t!)),
-    el('span', { className: 'ui-chip ui-chip--neutral' }, el('span', { className: 'material-symbols-outlined text-[14px]', 'aria-hidden': 'true' }, 'verified'), 'Trường liên kết Internships.io'));
+    el('span', { className: 'ui-chip ui-chip--neutral' }, el('span', { className: 'material-symbols-outlined text-[14px]', 'aria-hidden': 'true' }, 'verified'), 'Trường liên kết Internship'));
   const meta = document.getElementById('university-meta');
   if (meta) {
     const item = (icon: string, child: Node | string) => el('div', { className: 'flex items-center gap-xs' }, el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, icon), child);
@@ -182,7 +182,7 @@ function renderPartners(partners: Awaited<ReturnType<typeof api.activePartners>>
   if (!host) return;
   const more = document.getElementById('university-partners-more')?.closest('a');
   if (more) more.href = '/';
-  if (!partners.length) { showState(host, 'empty', `${u.short_name || u.name} chưa có doanh nghiệp đối tác trên Internships.io.`); return; }
+  if (!partners.length) { showState(host, 'empty', `${u.short_name || u.name} chưa có doanh nghiệp đối tác trên Internship.`); return; }
   host.replaceChildren(...partners.map(p => {
     const logo = publicUrl('company-assets', p.logo_path);
     return el('a', { className: 'university-company university-partner', href: `/pages/company/?id=${encodeURIComponent(p.id)}` },

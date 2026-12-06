@@ -39,7 +39,7 @@ export function destination(text: string): string | undefined {
   if (/quản lý tuyển dụng|tổng quan|dashboard/i.test(text)) return routes.employer;
   if (/hồ sơ công ty|trang tuyển dụng công ty|technova|về công ty/i.test(text)) return routes.company;
   if (/bách khoa|hcmut|cổng đối tác trường/i.test(text)) return routes.university;
-  if (/internships.io|^việc làm$|tìm việc|tất cả việc làm/i.test(text)) return routes.jobs;
+  if (/internship(?:\.site)?|^việc làm$|tìm việc|tất cả việc làm/i.test(text)) return routes.jobs;
   if (/intern|chi tiết công việc|xem chi tiết/i.test(text)) return routes['job-detail'];
   if (/thông báo|tất cả thông báo/i.test(text)) return routes.notifications;
 }

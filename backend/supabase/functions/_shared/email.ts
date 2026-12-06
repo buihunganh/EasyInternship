@@ -1,5 +1,5 @@
 // Shared helpers for the e-mail Edge Functions (Phase 12, decision D5: Resend).
-// Env (supabase secrets set …): RESEND_API_KEY, EMAIL_FROM ("Internships.io <noreply@your-domain>"),
+// Env (supabase secrets set …): RESEND_API_KEY, EMAIL_FROM ("Internship <noreply@your-domain>"),
 // SITE_URL (https://your-site), EI_WEBHOOK_SECRET (same value as the Vault secret ei_webhook_secret).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the Edge runtime.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
@@ -38,10 +38,10 @@ export function layout(opts: { preheader: string; title: string; paragraphs: str
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ea;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px">
 <tr><td>
-<p style="margin:0 0 20px;font-weight:700;font-size:16px;color:#b5361c">Internships.io</p>
+<p style="margin:0 0 20px;font-weight:700;font-size:16px;color:#b5361c">Internship</p>
 <h1 style="margin:0 0 16px;font-size:20px;line-height:1.35;color:#1d1c1a">${escapeHtml(opts.title)}</h1>
 ${p}${cta}
-<p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #e6e1d6;font-size:12px;line-height:1.5;color:#7a766d">${escapeHtml(opts.footer ?? 'Bạn nhận email này vì đã bật thông báo qua email trên Internships.io. Tắt trong menu Tôi → Cài đặt thông báo.')}</p>
+<p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #e6e1d6;font-size:12px;line-height:1.5;color:#7a766d">${escapeHtml(opts.footer ?? 'Bạn nhận email này vì đã bật thông báo qua email trên Internship. Tắt trong menu Tôi → Cài đặt thông báo.')}</p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -52,7 +52,7 @@ export async function sendEmail(to: string, subject: string, html: string, text:
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: Deno.env.get('EMAIL_FROM') ?? 'Internships.io <onboarding@resend.dev>', to: [to], subject, html, text }),
+    body: JSON.stringify({ from: Deno.env.get('EMAIL_FROM') ?? 'Internship <onboarding@resend.dev>', to: [to], subject, html, text }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`Resend ${res.status}: ${body?.message ?? 'error'}`);

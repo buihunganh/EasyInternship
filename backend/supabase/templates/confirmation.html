@@ -1,12 +1,60 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Xác nhận email đăng ký</title></head>
-<body style="margin:0;background:#f4f1ea;font-family:Inter,Segoe UI,Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ea;padding:24px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px"><tr><td>
-<p style="margin:0 0 20px;font-weight:700;font-size:16px;color:#b5361c">Internships.io</p>
-<h1 style="margin:0 0 16px;font-size:20px;line-height:1.35;color:#1d1c1a">Xác nhận email đăng ký</h1>
-<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#2b2a27">Chào bạn,</p><p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#2b2a27">Cảm ơn bạn đã đăng ký Internships.io bằng email <strong>{{ .Email }}</strong>. Bấm nút bên dưới để xác nhận email và kích hoạt tài khoản.</p>
-<p style="margin:20px 0 8px"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#b5361c;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:8px">Xác nhận email</a></p>
-<p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:#7a766d">Nếu nút không hoạt động, sao chép đường dẫn sau vào trình duyệt:<br><span style="word-break:break-all;color:#2b2a27">{{ .ConfirmationURL }}</span></p>
-<p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #e6e1d6;font-size:12px;line-height:1.5;color:#7a766d">Nếu bạn không đăng ký tài khoản, hãy bỏ qua email này. Đường dẫn hết hạn sau 1 giờ.</p>
-</td></tr></table></td></tr></table></body></html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Xác nhận email đăng ký</title>
+  <style>
+    @media only screen and (max-width: 480px) {
+      .frame { padding-top: 20px !important; padding-bottom: 20px !important; }
+      .gutter { padding-left: 24px !important; padding-right: 24px !important; }
+      .heading { font-size: 28px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f2ee;font-family:'Segoe UI',Arial,sans-serif;">
+  <div style="display:none;max-width:0;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">Xác nhận địa chỉ email bạn dùng để đăng ký Internship.</div>
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#f4f2ee">
+    <tr>
+      <td class="frame" align="center" style="padding:48px 12px;">
+        <!--[if mso]><table role="presentation" width="560" align="center" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+        <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="width:100%;max-width:560px;table-layout:fixed;border:1px solid #e3e0da;border-radius:10px;">
+          <tr>
+            <td class="gutter" style="padding:24px 40px;border-bottom:1px solid #e3e0da;">
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td aria-hidden="true" width="24" height="24" align="center" valign="middle" bgcolor="#b93b1d" style="border-radius:4px;color:#ffffff;font-family:Georgia,serif;font-size:17px;line-height:24px;font-weight:600;">I</td>
+                  <td style="padding-left:10px;font-family:'Segoe UI',Arial,sans-serif;font-size:18px;line-height:24px;font-weight:600;color:#1c1f23;">Internship</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td class="gutter" style="padding:32px 40px 28px;font-family:'Segoe UI',Arial,sans-serif;">
+              <h1 class="heading" style="margin:0 0 16px;color:#1c1f23;font-size:32px;line-height:1.25;font-weight:600;letter-spacing:-0.02em;">Xác nhận email đăng ký</h1>
+              <p style="margin:0 0 24px;color:#1c1f23;font-size:16px;line-height:1.6;">Cảm ơn bạn đã đăng ký Internship. Bấm nút bên dưới để xác nhận địa chỉ email <strong style="font-weight:600;overflow-wrap:anywhere;word-break:break-word;">{{ .Email }}</strong>.</p>
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" bgcolor="#b93b1d" style="border-radius:999px;mso-padding-alt:12px 22px;">
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:12px 22px;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:20px;font-weight:600;text-decoration:none;mso-padding-alt:0;">Xác nhận email</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:12px 0 0;color:#5b6168;font-size:13px;line-height:1.55;">Liên kết có hiệu lực trong 1 giờ.</p>
+            </td>
+          </tr>
+          <tr>
+            <td class="gutter" bgcolor="#f8f7f5" style="padding:20px 40px 24px;border-top:1px solid #e3e0da;border-radius:0 0 10px 10px;font-family:'Segoe UI',Arial,sans-serif;">
+              <p style="margin:0 0 12px;color:#5b6168;font-size:13px;line-height:1.55;">Nếu bạn không đăng ký tài khoản, bạn có thể bỏ qua email này.</p>
+              <p style="margin:0 0 4px;color:#5b6168;font-size:13px;line-height:1.55;">Nếu nút không hoạt động, hãy sao chép liên kết sau vào trình duyệt.</p>
+              <p style="margin:0;color:#1c1f23;font-size:12px;line-height:1.5;overflow-wrap:anywhere;word-break:break-all;">{{ .ConfirmationURL }}</p>
+            </td>
+          </tr>
+        </table>
+        <!--[if mso]></td></tr></table><![endif]-->
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
