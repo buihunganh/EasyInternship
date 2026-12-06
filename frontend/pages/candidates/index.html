@@ -4,50 +4,38 @@
 - Mode: light
 - Roundness: rounded-md
 . The logo should be visually consistent with these brand tokens." class="h-8 w-auto object-contain" src="/assets/images/a06f0f33c8f6a3ab.png"><div class="flex flex-col"><span class="font-headline-md text-headline-md tracking-tight leading-none text-on-surface">ATS Portal</span><span class="font-label-sm text-label-sm text-secondary font-medium">Recruiter Console</span></div></div><nav class="flex flex-col gap-xs px-sm" data-active-classes="bg-primary-container text-on-primary-container font-label-md rounded-lg"><a class="flex items-center gap-sm px-sm py-xs rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" data-path="recruiter-ats-portal" href="#"><span class="material-symbols-outlined text-[20px]">dashboard</span>Tổng quan</a><a class="flex items-center gap-sm px-sm py-xs rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" data-path="post-job" href="#"><span class="material-symbols-outlined text-[20px]">post_add</span>Đăng tin tuyển dụng</a><a aria-current="page" class="flex items-center gap-sm px-sm py-xs transition-colors bg-primary-container text-on-primary-container font-label-md rounded-lg" data-path="candidate-pipeline" href="#"><span class="material-symbols-outlined text-[20px]">group</span>Quản lý ứng viên</a><a class="flex items-center gap-sm px-sm py-xs rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" data-path="university-partnerships" href="#"><span class="material-symbols-outlined text-[20px]">school</span>Kết nối trường học</a><a class="flex items-center gap-sm px-sm py-xs rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" data-path="recruiter-settings" href="#"><span class="material-symbols-outlined text-[20px]">settings</span>Cài đặt</a></nav></div><div class="px-sm pt-md"><a class="flex items-center justify-between p-sm rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" data-path="find-jobs" href="#"><div class="flex items-center gap-xs font-label-sm text-label-sm"><span class="material-symbols-outlined text-[18px]">arrow_back</span><span>Về trang sinh viên</span></div></a></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-gutter"><div class="flex items-center gap-sm"><span class="font-label-md text-label-md text-on-surface-variant">Không gian tuyển dụng</span></div><div class="flex items-center gap-md"><button aria-label="Notifications" class="p-xs rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">notifications</span></button><a class="rounded-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2" data-path="profile-and-account" href="#"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="/assets/images/b9998a7b65909586.png"></a></div></header><main class="relative pt-16 bg-surface min-h-screen"><div class="candidate-workspace flex flex-col w-full px-gutter py-md gap-lg">
-<!-- Top Management Header & Job Switcher -->
-<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-md bg-surface-container-lowest p-lg rounded-xl shadow-sm">
-<div class="flex flex-col gap-xs">
-<div class="flex items-center gap-xs text-on-surface-variant font-label-sm text-label-sm">
-<span class="inline-flex items-center gap-1 text-tertiary font-semibold bg-tertiary-container/30 px-2 py-0.5 rounded-full">
-<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
-          Đang tuyển hoạt động
-        </span>
-<span>•</span>
-<span>TechNova Solutions HR Hub</span>
+<section class="cand-header" aria-labelledby="candidatePageTitle">
+<div class="cand-header__intro">
+<h1 id="candidatePageTitle">Quản lý ứng viên</h1>
+<div class="cand-header__meta"><span id="candidateCompany"></span><span id="candidateUpdated"></span></div>
 </div>
-<h1 class="font-headline-lg text-headline-md lg:text-headline-lg text-on-surface tracking-tight">
-        Quản lý ứng viên
-      </h1>
-<div class="flex flex-wrap items-center gap-sm mt-1">
-<!-- Job Campaign Selector Dropdown -->
-<div class="relative inline-block">
-<button class="flex items-center gap-sm bg-surface-container-low hover:bg-surface-container px-md py-xs rounded-lg text-on-surface font-label-md text-label-md transition-colors shadow-sm" id="jobSelectorBtn">
-<span class="material-symbols-outlined text-primary text-[20px]">code</span>
-<span class="font-semibold text-on-surface">Software Engineering Intern (Frontend/Backend)</span>
-<span class="text-on-surface-variant text-label-sm font-normal">TN-2024-FE</span>
-<span class="material-symbols-outlined text-on-surface-variant text-[18px]">expand_more</span>
+<div class="cand-header__toolbar">
+<div class="cand-position">
+<button class="ui-btn ui-btn--primary" id="jobSelectorBtn" type="button" aria-haspopup="dialog">
+<span class="material-symbols-outlined" aria-hidden="true">work</span>
+<span id="candidatePositionTitle">Chọn vị trí tuyển dụng</span>
+<span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
 </button>
+<span id="candidatePositionStatus"></span>
+<span class="ui-meta" id="candidatePositionLocation"></span>
 </div>
-<span class="text-on-surface-variant text-label-sm">Cập nhật 15 phút trước bởi Mai Phương (HR Lead)</span>
-</div>
-</div>
-<!-- Quick ATS Action Buttons -->
-<div class="flex flex-wrap items-center gap-sm">
-<button class="inline-flex items-center gap-xs px-md py-xs rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-colors shadow-sm" title="Xuất CSV/Excel">
-<span class="material-symbols-outlined text-[18px] text-secondary">file_download</span>
+<div class="cand-header__actions" role="group" aria-label="Thao tác với ứng viên">
+<button type="button" class="ui-btn ui-btn--tertiary" data-candidate-action="export">
+<span class="material-symbols-outlined" aria-hidden="true">file_download</span>
 <span>Xuất Excel</span>
 </button>
-<button class="inline-flex items-center gap-xs px-md py-xs rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-colors shadow-sm" title="Email tự động gửi hàng loạt">
-<span class="material-symbols-outlined text-[18px] text-primary">mail</span>
-<span>Gửi mail loạt</span>
+<button type="button" class="ui-btn ui-btn--tertiary" data-candidate-action="message">
+<span class="material-symbols-outlined" aria-hidden="true">forum</span>
+<span>Nhắn tin loạt</span>
 </button>
-<button class="inline-flex items-center gap-xs px-md py-xs rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-colors shadow-sm" title="Cấu hình rubric và các vòng tuyển chọn">
-<span class="material-symbols-outlined text-[18px]">tune</span>
+<button type="button" class="ui-btn ui-btn--tertiary" data-candidate-action="pipeline">
+<span class="material-symbols-outlined" aria-hidden="true">tune</span>
 <span>Quy trình</span>
 </button>
 
 </div>
 </div>
+</section>
 <!-- 4 Performance Metric Cards -->
 <div class="candidate-metrics grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
 <!-- Stat 1 -->
@@ -254,7 +242,7 @@
 </div>
 <div class="flex items-center gap-xs pt-xs">
 <button class="flex-1 py-1.5 px-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors text-center">
-              Xem CV
+              Xem chi tiết
             </button>
 <button class="flex-1 py-1.5 px-sm rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-label-sm text-label-sm transition-colors text-center font-medium">
               Chuyển vòng
@@ -284,7 +272,7 @@
 </div>
 <div class="flex items-center gap-xs pt-xs">
 <button class="flex-1 py-1.5 px-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors text-center">
-              Xem CV
+              Xem chi tiết
             </button>
 <button class="flex-1 py-1.5 px-sm rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-label-sm text-label-sm transition-colors text-center font-medium">
               Chuyển vòng
@@ -492,7 +480,7 @@
               Đang chờ sinh viên ký
             </span>
 <button class="px-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors">
-              Chi tiết
+              Xem chi tiết
             </button>
 </div>
 </div>
@@ -530,25 +518,13 @@
 <div class="flex items-center gap-sm mt-1"></div>
 </div>
 </div>
-<!-- Mini CV Preview Card -->
+<!-- Submitted CV -->
 <div class="flex flex-col gap-xs" id="candidateDrawerCv">
 <div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
-<span class="font-semibold text-on-surface">Bản xem trước CV (A4):</span>
+<span class="font-semibold text-on-surface">CV đã nộp</span>
 <button type="button" class="text-primary hover:underline flex items-center gap-0.5" data-app-control="candidate-cv">
-<span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span> Toàn màn hình
+<span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility</span> Xem CV
 </button>
-</div>
-<div class="h-32 w-full bg-surface-container-low rounded-lg p-sm flex items-center gap-md relative overflow-hidden group">
-<div class="w-20 h-full bg-surface-container-lowest shadow-sm rounded p-1 flex flex-col gap-1 pointer-events-none">
-<div class="w-8 h-1 bg-primary rounded"></div>
-<div class="w-full h-0.5 bg-outline-variant rounded"></div>
-<div class="w-3/4 h-0.5 bg-outline-variant rounded"></div>
-<div class="w-full h-0.5 bg-outline-variant rounded"></div>
-<div class="w-1/2 h-0.5 bg-outline-variant rounded"></div>
-</div>
-<div class="flex flex-col gap-0.5">
-<span class="font-label-md text-label-md text-on-surface font-semibold" data-cv-name></span>
-</div>
 </div>
 </div>
 <!-- Live Interview Scorecard -->

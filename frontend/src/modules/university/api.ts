@@ -34,9 +34,11 @@ export async function activePartners(universityId: string, page = 1) {
     openJobs: await exactCount(supabase.from('jobs').select('id', head).eq('status', 'active').eq('company_id', company.id)) })));
   return { ...result, rows };
 }
-export function partnerJobCount(id: string) {
-  return exactCount(supabase.from('jobs').select('id, companies!inner(university_partnerships!inner(university_id,status))', head)
-    .eq('status', 'active').eq('companies.university_partnerships.status', 'active').eq('companies.university_partnerships.university_id', id));
+export function recentPartnerJobs(id: string) {
+  return readPage(supabase.from('jobs').select('id, title, companies!inner(name, university_partnerships!inner(university_id,status))', exact)
+    .eq('status', 'active').or(`deadline.is.null,deadline.gt.${new Date().toISOString()}`)
+    .eq('companies.university_partnerships.status', 'active').eq('companies.university_partnerships.university_id', id)
+    .order('published_at', { ascending: false, nullsFirst: false }).order('id'), 1, 3);
 }
 
 const eventColumns = 'id, title, description, organizer_university_id, starts_at, ends_at, location, is_virtual, capacity, status, cover_path, created_at';
@@ -107,7 +109,8 @@ export function studentCount(id: string, status = 'all') {
   return exactCount(q);
 }
 export function placementStudentCount(id: string, statuses: Enums<'application_status'>[] = []) {
-  let q = supabase.from('profiles').select('id, student_profiles!student_profiles_user_id_fkey!inner(university_id), applications!applications_student_id_fkey!inner(status)', head)
+  let q = supabase.from('profiles')
+    .select('id, student_profiles!student_profiles_user_id_fkey!inner(university_id), applications!applications_student_id_fkey!inner(status)', head)
     .eq('student_profiles.university_id', id);
   if (statuses.length) q = q.in('applications.status', statuses);
   return exactCount(q);

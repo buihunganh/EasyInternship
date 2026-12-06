@@ -11,6 +11,7 @@ import { formatDateTime } from '../../core/format';
 import { publicUrl } from '../../core/supabase';
 import { el } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
+import { renderCvSheet } from '../../core/cvSheet';
 import type { CvContent } from '../../core/models';
 import {
   cvFileUrl, deleteCv, generateCvFields, generateCvSummary, getMyProfile, listUniversities, myCvs, saveCv, skillCatalog,
@@ -121,19 +122,6 @@ export async function setupCvBuilder() {
   }
 
   // --- Preview (same markup and styles as the design export) ------------------------------------
-  const extrasHTML = (kind: string) => extras.filter(x => x.kind === kind).map(x => {
-    if (kind === 'skill') return `<div class="demo-cv-entry"><strong>${esc(x.title)}</strong></div>`;
-    if (kind === 'school') {
-      const e = educationOf(x);
-      return `<div class="demo-cv-entry"><strong>${esc(e.school)}</strong>${e.period ? `<p>${esc(e.period)}</p>` : ''}<p>${esc(e.major)}${e.gpa ? ` · GPA: ${esc(e.gpa)}` : ''}</p>${e.courses ? `<p>${esc(e.courses)}</p>` : ''}</div>`;
-    }
-    if (kind === 'project') {
-      const p = projectOf(x);
-      return `<div class="demo-cv-entry"><strong>${esc(p.title)}</strong>${p.stack ? `<p>${esc(p.stack)}</p>` : ''}${p.link ? `<p>${esc(p.link)}</p>` : ''}${p.description ? `<p class="demo-prewrap">${esc(p.description)}</p>` : ''}</div>`;
-    }
-    const a = activityOf(x);
-    return `<div class="demo-cv-entry"><strong>${esc(a.title)}</strong>${a.detail ? `<p class="demo-prewrap">${esc(a.detail)}</p>` : ''}</div>`;
-  }).join('');
   const skillTags = () => [...skillsSection.querySelectorAll('span')].filter(s => s.isConnected && s.querySelector('button') && s.querySelector('.material-symbols-outlined')?.textContent === 'close').map(s => label(s));
   const certificates = () => [...skillsSection.querySelectorAll<HTMLElement>('.grid > div')].filter(e => e.isConnected).map(e => e.querySelector('h4,p,span')?.textContent?.trim() || '').filter(Boolean);
   const awards = () => removed.includes('awards') ? [] : [...awardSection.querySelectorAll(':scope>div:last-of-type>div')].filter(e => !e.classList.contains('demo-cv-extra-editor')).map(e => e.textContent?.replace(/\s+/g, ' ').trim() || '').filter(Boolean);
@@ -182,17 +170,9 @@ export async function setupCvBuilder() {
 
   function sync() {
     renderMeter();
-    const pf = projectFields();
-    const projectHidden = removed.includes('project');
-    if (project) project.hidden = projectHidden;
-    sheet.style.setProperty('--cv-accent', color); sheet.dataset.template = theme;
+    if (project) project.hidden = removed.includes('project');
     swatches.forEach(s => s.setAttribute('aria-pressed', String(colors[s.title] === color)));
-    sheet.innerHTML = `<div class="demo-cv-header"><div><h3 id="preview-name">${esc(input('fullname').toUpperCase())}</h3><p id="preview-target">${esc(input('title'))}</p><p><span id="preview-email">${esc(input('email'))}</span> · <span id="preview-phone">${esc(input('phone'))}</span></p><p id="preview-location">${esc(input('location'))}</p><p id="preview-links">${esc([input('github'), input('linkedin')].filter(Boolean).join(' · '))}</p></div><img src="${esc(avatar)}" alt="Ảnh CV" width="64" height="64"></div>
-    <section><h4>Mục tiêu nghề nghiệp</h4><p id="preview-summary">${esc(input('summary'))}</p></section>
-    <section><h4>Học vấn</h4><strong>${esc(input('school'))}</strong><p>${esc(schoolSection.querySelectorAll('input')[2]?.value || '')}</p><p>${esc(input('major'))}${input('gpa') ? ` · GPA: ${esc(input('gpa'))}` : ''}</p><p>${esc(input('courses'))}</p>${extrasHTML('school')}</section>
-    <section><h4>Dự án</h4>${projectHidden ? '' : `<strong>${esc(pf[0]?.value || '')}</strong><p>${esc(pf[1]?.value || '')}</p><p>${esc(pf[2]?.value || '')}</p><p class="demo-prewrap">${esc(pf[3]?.value || '')}</p>`}${extrasHTML('project')}</section>
-    <section><h4>Kỹ năng & chứng chỉ</h4><p>${esc(skillTags().join(' · '))}</p>${extrasHTML('skill')}<p>${esc(certificates().join(' · '))}</p></section>
-    <section><h4>Hoạt động & giải thưởng</h4>${awards().map(a => `<p>${esc(a)}</p>`).join('')}${extrasHTML('award')}</section>`;
+    renderCvSheet(sheet, collect());
   }
 
   /** Typed content saved to cvs.content (and frozen into applications.cv_snapshot on apply). */
@@ -206,11 +186,11 @@ export async function setupCvBuilder() {
       personal: { name: input('fullname'), title: input('title'), email: input('email'), phone: input('phone'), location: input('location'), github: input('github'), linkedin: input('linkedin') },
       summary: input('summary'),
       education: [
-        ...(input('school') ? [{ school: input('school'), major: input('major'), period: schoolSection.querySelectorAll('input')[2]?.value || '', gpa: input('gpa'), courses: input('courses') }] : []),
+        ...([input('school'), input('major'), input('gpa'), input('courses'), schoolSection.querySelectorAll('input')[2]?.value].some(Boolean) ? [{ school: input('school'), major: input('major'), period: schoolSection.querySelectorAll('input')[2]?.value || '', gpa: input('gpa'), courses: input('courses') }] : []),
         ...extras.filter(x => x.kind === 'school').map(educationOf),
       ],
       projects: [
-        ...(!projectHidden && pf[0]?.value ? [{ title: pf[0].value, stack: pf[1]?.value || '', link: pf[2]?.value || '', description: pf[3]?.value || '' }] : []),
+        ...(!projectHidden && pf.some(field => field.value) ? [{ title: pf[0].value, stack: pf[1]?.value || '', link: pf[2]?.value || '', description: pf[3]?.value || '' }] : []),
         ...extras.filter(x => x.kind === 'project').map(projectOf),
       ],
       skills: [...skillTags(), ...extras.filter(x => x.kind === 'skill').map(x => x.title), ...certificates()],

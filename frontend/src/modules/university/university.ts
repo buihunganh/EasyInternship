@@ -2,7 +2,7 @@ import { pagedList } from '../../core/ui/pager';
 // Public university page (/pages/university/?id=): identity, live stats, published events (register / booth
 // request), active MoU partners, and the partner inquiry form (partner_inquiries).
 import { dialog, toast } from '../../core/ui/feedback';
-import { label } from '../../core/navigation';
+import { jobHref, label } from '../../core/navigation';
 import { bind } from '../../core/ui/actions';
 import { renderRailFooter } from '../../core/layout/siteFooter';
 import { requireSignIn } from '../../core/auth';
@@ -16,7 +16,7 @@ import * as api from './api';
 /** Inline style for el(): the DOM accepts a string for `style` (it sets cssText). */
 const css = (text: string) => ({ style: text }) as Record<string, unknown>;
 
-const HCMUT_DOMAIN = 'hcmut.edu.vn';   // the design's showcase content (faculties, map, salary widget) is HCMUT's
+const HCMUT_DOMAIN = 'hcmut.edu.vn';
 
 async function pickUniversity(): Promise<api.University | null> {
   const id = new URLSearchParams(location.search).get('id');
@@ -70,8 +70,16 @@ export async function setupUniversityPage() {
   const loadEvents = pagedList(eventList, 'sự kiện', page => api.universityEvents(university.id, true, page),
     result => renderEvents(result.rows, university, officer?.university_id === university.id, result.total), error => showError(error, eventList));
   const eventId = location.hash.match(/^#event-([a-f0-9-]{36})$/i)?.[1];
+  const jobList = document.getElementById('university-jobs')!;
+  const jobTotal = api.recentPartnerJobs(university.id).then(({ rows, total }) => {
+    if (rows.length) jobList.replaceChildren(...rows.map(job => el('div', { className: 'ui-row' },
+      el('a', { className: 'ui-link', href: jobHref(job.id) }, job.title),
+      el('span', { className: 'ui-meta' }, job.companies.name))));
+    else showState(jobList, 'empty', 'Các doanh nghiệp đối tác chưa có tin đang tuyển.');
+    return total;
+  }).catch(error => { showError(error, jobList); return null; });
   await Promise.all([loadPartners(), loadEvents(eventId ? await api.publicEventPage(university.id, eventId) : 1),
-    Promise.all([api.activePartnerCount(university.id), api.partnerJobCount(university.id), api.upcomingCount(university.id)])
+    Promise.all([api.activePartnerCount(university.id), jobTotal, api.upcomingCount(university.id)])
       .then(([partners, jobs, events]) => renderStats(partners, jobs, events)).catch(error => showError(error))]);
 
   // Rail CTA and any "Gửi đề xuất" button open the inquiry modal. The form is a partnership inquiry for companies
@@ -107,8 +115,6 @@ function renderIdentity(u: api.University, showcase: boolean) {
   document.title = `${u.name} | Internships.io`;
   const h1 = document.getElementById('university-name');
   if (h1) h1.textContent = name;
-  const tagline = document.getElementById('university-tagline');
-  if (tagline && !showcase) tagline.textContent = `Cổng kết nối thực tập giữa ${u.short_name || u.name} và doanh nghiệp trên Internships.io`;
   const logo = document.getElementById('university-logo') as HTMLImageElement | null;
   if (logo) {
     logo.alt = `Logo ${u.name}`;
@@ -159,7 +165,7 @@ function renderIdentity(u: api.University, showcase: boolean) {
   }
 }
 
-function renderStats(partners: number, openJobs: number, upcoming: number) {
+function renderStats(partners: number, openJobs: number | null, upcoming: number) {
   const host = document.getElementById('university-stats');
   if (!host) return;
   const stat = (label: string, icon: string, value: string, note: string) => el('div', { className: 'ui-card university-stat' },
@@ -167,7 +173,7 @@ function renderStats(partners: number, openJobs: number, upcoming: number) {
     el('div', { className: 'university-stat__value' }, value), el('p', { className: 'university-stat__note', ...css('margin:0') }, note));
   host.replaceChildren(
     stat('Doanh nghiệp đối tác', 'domain', String(partners), 'Thỏa thuận hợp tác (MoU) đang hiệu lực'),
-    stat('Vị trí đang tuyển', 'work', String(openJobs), 'Từ các doanh nghiệp đối tác của trường'),
+    stat('Vị trí đang tuyển', 'work', openJobs?.toString() ?? '—', 'Từ các doanh nghiệp đối tác của trường'),
     stat('Sự kiện sắp tới', 'event', String(upcoming), 'Ngày hội việc làm, hội thảo hướng nghiệp'));
 }
 

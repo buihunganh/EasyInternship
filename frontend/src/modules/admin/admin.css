@@ -491,6 +491,15 @@ body .admin-ov-skel{display:flex;flex-direction:column}
 .admin-kpi-table thead th{white-space:normal;vertical-align:bottom}
 .admin-kpi-table tbody :is(td,th){white-space:nowrap}
 .admin-kpi-table th:first-child { text-align: left; }
+.admin-packages{overflow:hidden;background:var(--ui-surface);border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow-card)}
+.admin-packages__toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--ui-space-3);padding:var(--ui-space-4)}
+.admin-packages__toolbar p{margin:0}
+.admin-package-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--ui-space-3)}
+.admin-package-fields input{min-width:0}
+@media (max-width:767px){
+  body[data-page=admin] .admin-packages button{min-height:44px}
+}
+
 .admin-settings { background:var(--ui-surface);border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow-card) }
 body .admin-settings .admin-setting{border:0;box-shadow:none;border-radius:0;background:transparent;padding:var(--ui-space-5)}
 body .admin-settings .admin-setting+.admin-setting{border-top:1px solid var(--ui-border)}
@@ -519,6 +528,60 @@ body .admin-settings .admin-setting>p:not([hidden]){margin-block:var(--ui-space-
 .admin-export { display: flex; justify-content: flex-end; padding: var(--ui-space-2) var(--ui-space-4); }
 .admin-export .ei-button { display: inline-flex; align-items: center; gap: 4px; }
 .admin-export .material-symbols-outlined { font-size: 18px; }
+.admin-order-revenue {
+  display: grid;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-4);
+  background: var(--ui-subtle);
+  border-block: 1px solid var(--ui-border);
+}
+.admin-order-revenue :is(h2,p) { margin: 0; }
+.admin-order-revenue h2 { font-size: var(--ui-text-sm); font-weight: 600; }
+.admin-order-revenue strong {
+  color: var(--ui-text);
+  font-size: var(--ui-text-xl);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.admin-transfer-filters {
+  flex: 1 0 100%;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,175px),1fr));
+  gap: var(--ui-space-2);
+}
+.admin-transfer-filters[hidden] { display: none; }
+.admin-transfer-filters label {
+  display: grid;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+.admin-transfer-filters :is(select,input) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--ui-space-2);
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: var(--ui-text-sm);
+}
+.admin-transfer-filters :is(select,input):focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
+.admin-transfer-link { color: var(--ui-text); text-decoration: underline; text-underline-offset: 3px; }
+.admin-transfer-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr));
+  gap: var(--ui-space-3);
+  margin: 0;
+  padding: var(--ui-space-4);
+  background: var(--ui-subtle);
+  border-radius: var(--ui-radius-control);
+}
+.admin-transfer-detail dt { color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.admin-transfer-detail dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
 /* Analytics tab: two headline charts, then the other metrics as a stat row with sparklines */
 .admin-ov-trend__total{margin:0;font-size:var(--ui-text-sm);color:var(--ui-muted)}

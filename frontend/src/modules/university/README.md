@@ -7,7 +7,7 @@
 | `index.ts` | `controls` → one setup per page |
 | `api.ts` | universities, active partners (+ open job counts), events, registrations (`register_for_event`), booths, partner inquiries; officer portal queries and RPCs (`verify_student`, `review_exclusive_job`, `certify_internship_report`, `check_in_event`, `review_event_booth`, `get_university_placement`), events / partnerships CRUD; `verify_internship_certificate` |
 | `university.ts` | public page `?id=` (defaults: officer's / student's university, else HCMUT): identity (logo from `company-assets/universities/<code>.png`, founding year), introduction (`universities.description`, blank lines = paragraphs, `#university-about`), contact card (`address`, website, e-mail domain, `#university-contact`), live stats, events (student register + ticket, employer booth request, organizer link), partners grid, contact modal → `partner_inquiries` |
-| `portal.ts` | officer portal, hash tabs: `#overview` (KPI tiles, funnel, to-do, warehouse table, CSV), `#students` (verify / reject / revoke, applications, CSV), `#jobs` (exclusive job approval), `#reports` (certify / request changes, CSV), `#events` (CRUD, publish / cancel, registrations + check-in by ticket, booth review), `#partners` (MoU CRUD), `#inquiries` (status) |
+| `portal.ts` | officer portal, hash tabs: `#overview` (KPI tiles, funnel, to-do, warehouse table), `#students` (verify / reject / revoke, applications), `#jobs` (exclusive job approval), `#reports` (certify / request changes), `#events` (CRUD, publish / cancel, registrations + check-in by ticket, booth review), `#partners` (MoU CRUD), `#inquiries` (status) |
 | `verify.ts` | `/pages/verify/?code=`: certificate lookup, QR code (`qrcode` package) pointing back to the page, print |
 | `university.css` | public page styles |
 | `portal.css` | portal (`up-`) and certificate (`verify-`) styles |
@@ -17,12 +17,13 @@
 **Other modules' side of Phase 10:** students submit the internship report from My Applications (`applications` module, hired roles); employers request booths on this page and post exclusive jobs from post-job (`recruiting` module, partner universities from `university_partnerships`).
 
 **Watch out**
-- Sections marked `data-hcmut-only` (the two programme cards under the introduction, faculties, salary widget, campus map) are the design's HCMUT showcase; they are hidden for other universities. The schema has no fields for them yet. The introduction and contact card come from the database for every university (migration `…06060000_university_profile`).
+- The profile shows the latest three open partner vacancies and upcoming events before the introduction. The vacancy count includes all matches. The faculty list and campus map are specific to HCMUT.
 - Demo data for the 16 universities (profiles, logos, officers `officer.<code>@demo.internships.io`, students, MoUs, events, reports) lives in the dev database only; there is no seed script for it. Logo sources: see "Logo sources" below.
 - `placementStudentCount` embeds `student_profiles!student_profiles_user_id_fkey`: `student_profiles` has two foreign keys to `profiles` (`user_id`, `verified_by`), so an unnamed embed is ambiguous (PostgREST 300) and broke the portal overview.
 - The partnership inquiry form is for companies and guests: students and officers don't get "Liên hệ P. CTSV & Hướng nghiệp" / "Gửi đề xuất" (the contact card keeps address and website).
 - The contact modal markup (`#contact-modal`, `#btn-contact-career`, `#close-modal`, `#cancel-modal`) is kept from the design; `university.ts` now drives it (the design script was removed). Core's generic button handling still skips those ids.
 - Placement KPIs come from the analytics warehouse (refreshed nightly); the portal shows live counts next to them.
+- Excel exports cover placement KPIs (academic-year and live sheets), students, internship reports, and event registrations.
 - Partner inquiries cannot be deleted by clients (no delete grant); officers close them instead.
 
 ## Logo sources

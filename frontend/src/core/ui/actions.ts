@@ -33,9 +33,6 @@ export function download(name: string, text: string, type = 'text/plain;charset=
   const a = document.createElement('a'); a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function csv(name: string, rows: string[][]) {
-  download(name, '\uFEFF' + rows.map(r=>r.map(s=>'"'+s.replaceAll('"','""')+'"').join(',')).join('\r\n'), 'text/csv;charset=utf-8');
-}
 export function share(title = 'Chia sẻ', url = location.href) {
   const modal = dialog(title, field('url','Đường dẫn',url), 'Sao chép', () => {
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(()=>toast('Đã sao chép liên kết.')).catch(()=>toast('Hãy chọn và sao chép đường dẫn trong ô liên kết.'));

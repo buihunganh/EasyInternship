@@ -46,12 +46,6 @@
   letter-spacing: -0.01em;
   color: var(--ui-text);
 }
-.university-tagline {
-  margin: var(--ui-space-1) 0 0;
-  font-size: var(--ui-text-sm);
-  color: var(--ui-muted);
-  font-style: italic;
-}
 .university-meta {
   display: flex;
   flex-wrap: wrap;
@@ -146,29 +140,9 @@
 }
 .university-section-title .material-symbols-outlined { color: var(--ui-primary); }
 
-/* ── Faculty cards ───────────────────────────────────────────────── */
-.university-faculty {
-  padding: var(--ui-space-4);
-  background: var(--ui-subtle);
-  border-radius: var(--ui-radius-card);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  transition: background var(--ui-fast) var(--ui-ease);
-}
-.university-faculty:hover { background: var(--ui-sunken); }
-.university-faculty__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: var(--ui-space-4);
-  margin-top: var(--ui-space-4);
-  border-top: 1px solid var(--ui-border);
-  font-size: var(--ui-text-xs);
-  font-weight: 500;
-  color: var(--ui-muted);
-}
-
+.university-faculties { margin: var(--ui-space-3) 0 0; padding-inline-start: var(--ui-space-5); list-style: disc; }
+.university-faculties li + li { margin-top: var(--ui-space-1); }
+#university-jobs .ui-row { flex-direction: column; gap: var(--ui-space-1); padding-inline: 0; overflow-wrap: anywhere; }
 /* ── Event rows ──────────────────────────────────────────────────── */
 .university-event {
   display: flex;
@@ -252,18 +226,6 @@
 }
 
 /* ── Salary bar chart ────────────────────────────────────────────── */
-.university-salary-bar-track {
-  width: 100%;
-  height: 10px;
-  background: var(--ui-sunken);
-  border-radius: var(--ui-radius-pill);
-  overflow: hidden;
-}
-.university-salary-bar-fill {
-  height: 100%;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-primary);
-}
 
 /* ── Modal adjustments ───────────────────────────────────────────── */
 #contact-modal.flex { display: flex !important; }

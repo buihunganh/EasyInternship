@@ -21,7 +21,7 @@
 **Watch out**
 - Home pagination exposes the buttons "Trang trước" and "Trang sau" to assistive technology.
 - Test contracts: `#job-results article h3` (title text), `main h2 span` (count), `form input` / `form button[type=submit]` (first form = search), `section button` (quick pills; text matched by regex in `jobSearch.ts`), `aside label … input` (filters), `button[title="Lưu công việc"]`; job detail `main h1`, `main button` "Ứng Tuyển Ngay", `main aside a` "Xem hồ sơ công ty" (the about-company card is an `<aside>` in the main column); company `main h1`, `#jobs-section h3`.
-- `search_jobs` is defined in migration `…10`; changing its arguments means dropping and recreating it (one function name only).
+- `search_jobs` returns `is_featured` for a public job selected under an active paid package. Default relevance and skill-match views prioritize featured results within the same filters. The explicit sorts still order by date, stipend or views.
 - `job-detail` / `company` also render in the recruiter workspace (`?workspace=employer`); `core/layout/workflow.ts` swaps the apply button there.
 - The apply action is registered with `registerApply()` so core's generic "Ứng tuyển ngay" handling opens this dialog.
 - Home extras: the empty search state keeps the design sentence and adds "Xóa từ khóa và bộ lọc" (the same reset as "Thiết lập lại") plus "Thử tìm:" chips (Frontend / Marketing / Data); the fake "Cẩm nang & Công cụ thi tuyển" rail card is hidden in `homeSidebar.ts` because its links have no feature.

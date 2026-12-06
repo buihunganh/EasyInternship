@@ -10,8 +10,10 @@ import { formatStipend, jobStatusLabel, workTypeLabel } from '../../core/format'
 import { el } from '../../core/render';
 import { publicUrl } from '../../core/supabase';
 import { initialsAvatar } from '../../core/layout/siteHeader';
+import { showPostingQuotaError } from './billing';
 import {
-  getJobForEdit, listIndustries, myCompany, partnerUniversities, replaceQuestions, saveJob, submitJob, syncSkills,
+  generateJobDescription, getJobForEdit, listIndustries, myCompany, partnerUniversities,
+  replaceQuestions, saveJob, submitJob, syncSkills,
   type EditableJob, type JobFields, type QuestionInput,
 } from './api';
 
@@ -46,6 +48,30 @@ export async function setupPosting() {
   const salaryMin = document.querySelector<HTMLInputElement>('#salary-min')!;
   const salaryMax = document.querySelector<HTMLInputElement>('#salary-max')!;
   const editor = document.querySelector<HTMLElement>('div.min-h-\\[220px\\]')!;
+  const stepButtons = [...document.querySelectorAll<HTMLButtonElement>('.rc-steps button')];
+  const panels = [...form.querySelectorAll<HTMLElement>('[data-panel]')];
+  const next = document.getElementById('posting-next')!;
+  const back = document.getElementById('posting-back')!;
+  const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+  let step = 1;
+  let description = '';
+  function showStep(selected: number) {
+    if (step === 2) description = editor.innerText;
+    step = selected;
+    stepButtons.forEach(b => {
+      if (Number(b.dataset.step) === step) b.setAttribute('aria-current', 'step');
+      else b.removeAttribute('aria-current');
+    });
+    panels.forEach(panel => { panel.hidden = Number(panel.dataset.panel) !== step; });
+    back.hidden = step === 1;
+    next.hidden = step === stepButtons.length;
+    submit.hidden = !next.hidden;
+    const heading = panels.find(panel => !panel.hidden)?.querySelector('h2');
+    if (heading) { heading.tabIndex = -1; heading.focus(); }
+  }
+  stepButtons.forEach(b => bind(b, () => showStep(Number(b.dataset.step))));
+  bind(next, () => showStep(step + 1));
+  bind(back, () => showStep(step - 1));
   editor.contentEditable = 'true'; editor.setAttribute('role', 'textbox'); editor.setAttribute('aria-label', 'Mô tả công việc'); editor.setAttribute('aria-multiline', 'true');
   const preview = document.querySelector<HTMLElement>('.post-job-preview');
   const status = [...document.querySelectorAll<HTMLElement>('main span')].find(s => /Bản nháp tự lưu/.test(s.textContent || ''));
@@ -173,7 +199,8 @@ export async function setupPosting() {
     paid.checked = !!(j.stipend_min || j.stipend_max);
     salaryMin.value = formatMoney(j.stipend_min); salaryMax.value = formatMoney(j.stipend_max);
     perkBoxes.forEach(box => { box.checked = j.perks.includes(box.closest('label')?.querySelector('span:last-child')?.textContent?.trim() || ''); });
-    editor.innerText = j.description;
+    description = j.description;
+    editor.innerText = description;
     if (j.university_id && ![...universitySelect.options].some(o => o.value === j.university_id)) {
       universitySelect.append(el('option', { value: j.university_id }, 'Trường đối tác (MoU không còn hiệu lực)'));
       universitySelect.disabled = false;
@@ -195,7 +222,7 @@ export async function setupPosting() {
     const deptText = department.selectedOptions[0]?.text.trim() || null;
     const industrySlug = departmentIndustry[department.value];
     return {
-      title: title.value.trim(), description: editor.innerText.trim(), department: deptText,
+      title: title.value.trim(), description: (step === 2 ? editor.innerText : description).trim(), department: deptText,
       openings: Math.max(1, Math.min(50, Number(headcount.value) || 1)), ...workModes[mode],
       address: addr || null, city: addr ? addr.split(',').pop()!.trim() : null,
       target_study_years: yearBoxes.filter(b => b.checked).map(b => yearValues.find(([re]) => re.test(b.closest('label')?.textContent || ''))?.[1]).filter((y): y is number => !!y),
@@ -255,7 +282,7 @@ export async function setupPosting() {
       if (rank) rank.textContent = score >= 85 ? 'Hạng Tốt' : score >= 55 ? 'Hạng Khá' : 'Cần bổ sung';
       const summary = scoreWidget.children[1]?.lastElementChild?.children;
       if (summary?.length === 2) {
-        summary[0].textContent = done === checks.length ? 'Tin đã sẵn sàng hút ứng viên' : `Còn ${checks.length - done} mục nên bổ sung`;
+        summary[0].textContent = done === checks.length ? 'Đã điền đủ các mục gợi ý' : `Còn ${checks.length - done} mục nên bổ sung`;
         summary[1].textContent = 'Gợi ý tham khảo, không ảnh hưởng đến kiểm duyệt';
       }
       const tips = scoreWidget.children[2] as HTMLElement | undefined;
@@ -272,11 +299,59 @@ export async function setupPosting() {
     }
   }
 
+  function openJobWriting() {
+    const jobTitle = title.value.trim().slice(0, 200);
+    dialog('Hỗ trợ viết bằng AI', `
+      <label for="recruiting-job-ai-prompt">Yêu cầu cho AI</label>
+      <textarea id="recruiting-job-ai-prompt" name="prompt" maxlength="2000" required
+        placeholder="Viết mô tả cho thực tập sinh Frontend, nêu 3 nhiệm vụ với React và yêu cầu kiến thức HTML, CSS."></textarea>
+      <p class="app-muted">Chức danh và yêu cầu này sẽ được gửi đến Google Gemini.</p>
+    `, 'Tạo mô tả', async dialogForm => {
+      const draft = dialogForm.querySelector<HTMLTextAreaElement>('[name=description]');
+      if (draft) {
+        const description = draft.value.trim();
+        if (!description) throw new Error('Vui lòng nhập mô tả trước khi áp dụng.');
+        editor.innerText = description;
+        refresh();
+        toast('Đã áp dụng mô tả. Bạn có thể chỉnh sửa trước khi lưu tin.');
+        return;
+      }
+
+      const promptField = dialogForm.querySelector<HTMLTextAreaElement>('[name=prompt]')!;
+      const prompt = promptField.value.trim();
+      if (!prompt) throw new Error('Vui lòng nhập yêu cầu cho AI.');
+      const submit = dialogForm.querySelector<HTMLButtonElement>('button[type=submit]')!;
+      promptField.disabled = true;
+      submit.textContent = 'Đang tạo mô tả…';
+      try {
+        const description = await generateJobDescription(jobTitle, prompt);
+        if (!dialogForm.closest('dialog')?.open) return false;
+        const output = el('textarea', {
+          id: 'recruiting-job-ai-description', name: 'description', rows: 9,
+          maxLength: 4000, required: true, value: description,
+        });
+        dialogForm.querySelector('.app-dialog-content')!.replaceChildren(
+          el('label', { htmlFor: output.id }, 'Mô tả đề xuất'),
+          output,
+          el('p', { className: 'app-muted' }, 'Bạn có thể chỉnh sửa tại đây. Áp dụng sẽ thay phần mô tả hiện tại.'),
+        );
+        output.focus();
+        submit.textContent = 'Áp dụng mô tả';
+        return false;
+      } finally {
+        if (promptField.isConnected) {
+          promptField.disabled = false;
+          submit.textContent = 'Tạo mô tả';
+        }
+      }
+    }, { keepOpen: true });
+  }
+
   // --- Save / submit ------------------------------------------------------------------------
   function validate(f: JobFields, forSubmit: boolean) {
-    if (f.title.length < 3) { title.focus(); throw toAppError({ code: 'P0001', message: 'Vui lòng nhập chức danh tuyển dụng (tối thiểu 3 ký tự).' }); }
-    if (f.stipend_min && f.stipend_max && f.stipend_max < f.stipend_min) throw toAppError({ code: 'P0001', message: 'Mức phụ cấp tối đa phải lớn hơn hoặc bằng mức tối thiểu.' });
-    if (forSubmit && (f.description ?? "").length < 50) { editor.focus(); throw toAppError({ code: 'P0001', message: 'Mô tả công việc quá ngắn (tối thiểu 50 ký tự).' }); }
+    if (f.title.length < 3) { showStep(1); title.focus(); throw toAppError({ code: 'P0001', message: 'Vui lòng nhập chức danh tuyển dụng (tối thiểu 3 ký tự).' }); }
+    if (f.stipend_min && f.stipend_max && f.stipend_max < f.stipend_min) { showStep(3); salaryMax.focus(); throw toAppError({ code: 'P0001', message: 'Mức phụ cấp tối đa phải lớn hơn hoặc bằng mức tối thiểu.' }); }
+    if (forSubmit && (f.description ?? '').length < 50) { showStep(2); editor.focus(); throw toAppError({ code: 'P0001', message: 'Mô tả công việc quá ngắn (tối thiểu 50 ký tự).' }); }
   }
 
   let saving = false;
@@ -291,8 +366,8 @@ export async function setupPosting() {
       jobId = await saveJob(company!.id, jobId, f);
       await syncSkills(jobId, tagTexts(skillsHost));
       if (!questionsLocked) await replaceQuestions(jobId, questions);
-      if (submitting) await submitJob(jobId);
       history.replaceState(null, '', `${location.pathname}?id=${jobId}`);
+      if (submitting) await submitJob(jobId);
       job = await getJobForEdit(jobId);
       if (job) { renderBanner(job); fill(job); renderQuestions(); refresh(); }
       if (status) status.textContent = `Đã lưu lúc ${new Date().toLocaleTimeString('vi-VN')} · ${jobStatusLabel[job?.status ?? 'draft']}`;
@@ -302,7 +377,7 @@ export async function setupPosting() {
         toast('Đã lưu. Tin được gửi duyệt lại do có thay đổi nội dung quan trọng.');
       } else toast(submit ? 'Đã cập nhật tin tuyển dụng.' : 'Đã lưu bản nháp.');
     } catch (error) {
-      showError(error);
+      if (!showPostingQuotaError(error, company!)) showError(error);
     } finally { saving = false; }
   }
 
@@ -310,7 +385,7 @@ export async function setupPosting() {
   function renderBanner(j: EditableJob) {
     document.getElementById('post-job-banner')?.remove();
     const messages: Record<string, [string, string]> = {
-      rejected: ['ei-banner-danger', `Tin bị từ chối: ${j.rejection_reason ?? 'không có lý do'}. Chỉnh sửa rồi bấm "Đăng tin tuyển dụng ngay" để gửi duyệt lại.`],
+      rejected: ['ei-banner-danger', `Tin bị từ chối: ${j.rejection_reason ?? 'không có lý do'}. Chỉnh sửa rồi bấm "Gửi duyệt" để gửi duyệt lại.`],
       active: ['ei-banner-warning', 'Tin đang hiển thị. Thay đổi tiêu đề, mô tả, quyền lợi hoặc mức phụ cấp sẽ đưa tin về trạng thái chờ duyệt.'],
       pending_approval: ['ei-banner', 'Tin đang chờ quản trị viên duyệt. Bạn vẫn có thể chỉnh sửa nội dung.'],
       paused: ['ei-banner', 'Tin đang tạm dừng nhận đơn. Mở lại từ trang quản lý tin.'],
@@ -325,7 +400,7 @@ export async function setupPosting() {
     if (j.status === 'active') banner.append(' ', el('a', { href: jobHref(j.id) }, 'Xem tin'));
     document.querySelector('main section')?.append(banner);
     const submitButton = form.querySelector<HTMLButtonElement>('button[type=submit] span');
-    if (submitButton) submitButton.textContent = ['draft', 'rejected'].includes(j.status) ? 'Đăng tin tuyển dụng ngay' : 'Lưu thay đổi';
+    if (submitButton) submitButton.textContent = ['draft', 'rejected'].includes(j.status) ? 'Gửi duyệt' : 'Lưu thay đổi';
   }
 
   if (jobId) {
@@ -350,14 +425,14 @@ export async function setupPosting() {
   editor.addEventListener('input', refresh);
   salaryMin.addEventListener('blur', () => { salaryMin.value = formatMoney(money(salaryMin.value)); });
   salaryMax.addEventListener('blur', () => { salaryMax.value = formatMoney(money(salaryMax.value)); });
-  form.addEventListener('submit', e => { e.preventDefault(); void save(true); });
+  form.addEventListener('submit', e => { e.preventDefault(); if (step === stepButtons.length) void save(true); else showStep(step + 1); });
 
   document.querySelectorAll<HTMLButtonElement>('main button').forEach(b => {
     const text = label(b), icon = b.querySelector('.material-symbols-outlined')?.textContent?.trim() || b.textContent?.trim() || '';
     if (b.type === 'submit') return;
-    if (/Lưu.*nháp/.test(text)) bind(b, () => void save(false));
-    else if (/Xem trước/.test(text)) bind(b, () => dialog('Xem trước tin tuyển dụng', `<h3>${esc(title.value || 'Tên vị trí')}</h3><p class="app-muted">${esc(company!.name)} · ${esc(collect().city ?? '')}</p><p class="demo-prewrap">${esc(editor.innerText)}</p>`, 'Đóng'));
-    else if (/Tiếp tục sang/.test(text)) bind(b, () => form.querySelectorAll('h2')[3]?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    if (b.id === 'recruiting-job-ai') bind(b, openJobWriting);
+    else if (/Lưu.*nháp/.test(text)) bind(b, () => void save(false));
+    else if (/Xem trước/.test(text)) bind(b, () => dialog('Xem trước tin tuyển dụng', `<h3>${esc(title.value || 'Tên vị trí')}</h3><p class="app-muted">${esc(company!.name)} · ${esc(collect().city ?? '')}</p><p class="demo-prewrap">${esc(collect().description ?? '')}</p>`, 'Đóng'));
     else if (/Hủy bỏ/.test(text)) bind(b, () => dialog('Hủy thay đổi?', '<p>Các thay đổi chưa lưu sẽ bị bỏ.</p>', 'Hủy thay đổi', () => location.assign(jobId ? `${location.pathname}?id=${jobId}` : routes.employer)));
     else if (/Thêm câu hỏi/.test(text)) bind(b, questionDialog);
     else if (/Khung chuẩn|Đồ án tốt nghiệp|Chuyển đổi ngành/.test(text)) bind(b, () => {

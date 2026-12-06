@@ -1,6 +1,6 @@
 // Table view of the candidates board (/pages/candidates/): the default once a job has more applicants than fit on
 // the kanban. Works like the common ATS list view: "Đang xét" / per-stage / "Đã loại" tabs with counts, sortable
-// columns, row selection with bulk actions (move, message, CSV, reject), 25 rows a page. A row opens the same drawer
+// columns, row selection with bulk actions (move, message, export, reject), 25 rows a page. A row opens the same drawer
 // as a kanban card, and order() gives the drawer its Trước / Sau sequence. State (tab, sort, page, selection)
 // survives re-renders after load().
 import { el } from '../../core/render';
@@ -102,7 +102,7 @@ export function createCandidateTable(host: HTMLElement, actions: CandidateTableA
       ? el('span', { className: `ui-chip ${chip}` }, applicationStatusLabel[app.status] ?? app.status)
       : el('span', { className: 'cand-stage' }, stageName);
 
-    const view = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm' }, 'Xem hồ sơ');
+    const view = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm' }, 'Xem chi tiết');
     view.addEventListener('click', () => actions.open(app.id));
     const move = el('button', { type: 'button', className: 'ui-btn ui-btn--sm cand-outline', disabled: isClosed(app) }, 'Chuyển vòng');
     move.addEventListener('click', () => actions.move(app));
@@ -156,7 +156,7 @@ export function createCandidateTable(host: HTMLElement, actions: CandidateTableA
       el('span', {}, `Đã chọn ${chosen.length} ứng viên`),
       bulkButton('Chuyển vòng', 'move_item', actions.bulkMove, 'cand-outline'),
       bulkButton('Nhắn tin', 'chat', actions.bulkMessage),
-      bulkButton('Xuất CSV', 'download', actions.bulkExport),
+      bulkButton('Xuất Excel', 'download', actions.bulkExport),
       bulkButton('Từ chối', 'block', actions.bulkReject, 'cand-danger'),
       clear);
 

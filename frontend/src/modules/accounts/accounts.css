@@ -322,3 +322,4 @@ body .accounts-field__input-wrap button .material-symbols-outlined {
 }
 /* Login: wide enough for the three role tabs without truncation. */
 body[data-page="login"] .accounts-card { max-width: 440px; }
+

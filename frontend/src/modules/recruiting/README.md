@@ -6,15 +6,34 @@
 |---|---|
 | `index.ts` | `shortcuts`; `controls` → dashboard / posting / company settings / candidates |
 | `api.ts` | company (create, update, logo/cover, documents, verification, members), jobs (list, stats, lifecycle RPCs, save, skills, questions), today's interviews, AI reviews (`applicationReviews` → RPC `application_reviews`, `rescoreApplication` → `cv-review` mode `rescore`) |
-| `dashboard.ts` | employer dashboard (own markup, ids `employer-*`): stat strip, 30-day applications chart (`#employer-charts`, `applicationsByDay` in `api.ts`), "Ứng viên phù hợp" card, pill filters, job table rows (`[data-job-id]`) with pause / resume / close / duplicate / delete / submit, CSV export, today's interviews |
+| `dashboard.ts` | employer dashboard (own markup, ids `employer-*`): stat strip, 30-day applications chart (`#employer-charts`, `applicationsByDay` in `api.ts`), "Ứng viên phù hợp" card, pill filters, job table rows (`[data-job-id]`) with pause / resume / close / duplicate / delete / submit, Excel export, today's interviews |
 | `posting.ts` | post-job form → draft insert/update, `ensure_skill` skills, screening questions + answer keys, `submit_job`, rejection reason, live-edit warning, live preview, quality score |
 | `companySettings.ts` + `company-settings.css` | create/edit company, page content (`companies.profile`), GPKD upload + `submit_company_verification`, team members |
-| `pipeline.ts` + `candidates.css` | candidate board — real ATS pipeline (Phase 7): KPI tiles count by kanban column name, drawer actions, scorecards, offers, talent search, CSV export, search box and the Bảng / Kanban toggle |
-| `candidateTable.ts` | table view of the board: "Đang xét" / per-stage / "Đã loại" tabs with counts, sortable columns (name, match, GPA, scorecard score, applied), row selection with bulk Chuyển vòng / Nhắn tin / Xuất CSV / Từ chối, 25 rows a page; a row opens the same drawer, `order()` feeds the drawer's Trước / Sau |
+| `pipeline.ts` + `candidates.css` | candidate board — company and selected job status in the header, KPI tiles by kanban column, drawer actions, scorecards, offers, talent search, Excel export, search box and the Bảng / Kanban toggle |
+| `candidateTable.ts` | table view of the board: "Đang xét" / per-stage / "Đã loại" tabs with counts, sortable columns (name, match, GPA, scorecard score, applied), row selection with bulk Chuyển vòng / Nhắn tin / Xuất Excel / Từ chối, 25 rows a page; a row opens the same drawer, `order()` feeds the drawer's Trước / Sau |
 | `recruiting.css` | UI refresh styles: employer dashboard (`rc-*` classes, stat strip, job table) and post-job restyle; linked from employer and post-job |
 | `shortcuts.ts` | dashboard design links about applicants → candidates board |
 
 **Data:** `companies`, `company_members`, `company_documents` (+ storage `company-documents/<company_id>/`, `company-assets/<company_id>/`), `jobs`, `job_skills`, `screening_questions` / `screening_question_keys`, `applications` (counts), RPC `company_interviews`.
+
+**AI description:** `posting.ts` asks for a prompt and sends it with the job title through `api.ts` to
+`job-description`. The employer can edit the suggestion in the preview before applying it to the
+unsaved description. See [Gemini deployment](../../../../backend/README.md#writing-with-gemini).
+
+The job form supports moving between four steps and submitting from the last step. For vacancies with no applications the candidate board shows one empty state with a link to the listing.
+**Xem chi tiết** opens the recruiting drawer with the AI review and scorecard. **Xem CV** opens the submitted PDF or shows the CV snapshot in the builder's A4 layout.
+
+**Gói đăng tin:** `billing.ts` opens **Thanh toán** from the employer dashboard for company owners and managers.
+The overview shows the current package, quota, pending checkout and recent transactions. **Chọn gói đăng tin**
+compares plans and shows how many additional listings each allows at the current usage before checkout.
+Checkouts and history details open in their own views.
+At the active-listing limit, database publishing and resuming are blocked. The dashboard and post form
+show how many listings to pause. Free-tier managers can choose a plan with room for another listing.
+Managers on a paid plan see when they can buy again. Other members are directed to their manager.
+It uses `posting-billing` through `api.ts` for package prices, checkout and recent orders.
+Supabase activates packages after SePay confirms the transfer. While a paid package is active,
+managers can select one public, open job using **Đưa lên nổi bật** in the dashboard and remove the
+selection in **Gói đăng tin**. See [SePay setup](../../../../backend/README.md#sepay-posting-packages).
 
 **Watch out**
 - Kanban column and status stay in step (migration `…070000_ats_stage_sync`): every column has a role (`pipeline_stages.kind`: new / screening / interview / offer / hired, from its name; custom columns have none). A status change moves the card forward to the column of that status — shortlisted → screening, interviewing → interview, offered → offer, hired → hired (always) — never backwards. "Chuyển vòng" calls `move_application_stage(p_application, p_stage, p_note)`: the note goes to the status history, and a card still `applied` / `cv_viewed` moved to a later column becomes `shortlisted`. When an application reaches an offer or ends (offered, hired, offer declined, rejected, withdrawn), interviews still "scheduled" are closed: past ones "completed", future ones "cancelled" (migration `…120000_ats_close_interviews`), so the student no longer sees RSVP buttons. `?schedule=<iso>` (from the student's "Lịch rảnh" chat card) opens that application's interview form with the time filled in, once; "Xếp lịch phỏng vấn" is disabled after an offer or the end of the application. Finished cards keep their column with a status chip (hired green; rejected / withdrawn / declined dimmed, `.cand-card--closed`).

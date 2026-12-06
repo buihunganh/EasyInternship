@@ -8,7 +8,7 @@
 | `api.ts` | profile + student profile + skills, avatar upload, verification request, recent applications, CVs (list, save, default, public, PDF upload, delete), public CV by slug |
 | `profilePage.ts` | profile: header, contact links, about, education, projects & activities (from the default CV), skills (add/remove), completeness meter, default CV attachment, recent applications, edit dialog, verification request |
 | `cvBuilder.ts` | the design's editor + live A4 preview saved as typed `CvContent` (`core/models.ts`) in `cvs.content`; toolbar for several CVs (`?id=`, `?id=new`), default, public link, PDF upload, delete; local draft per CV; `?return=` goes back to the job after creating a CV |
-| `publicCv.ts` | `/pages/cv/?slug=`: renders a public CV (`cvSheetHTML`) and prints it |
+| `publicCv.ts` | `/pages/cv/?slug=`: renders and prints the public CV using the same `core/cvSheet.ts` A4 renderer as the editor and application viewer |
 | `profile-cv.css` | UI refresh: profile "Thẻ sinh viên" top card (`prof-*`), CV builder restyle (Tailwind markup; selectors hook structure, so don't add/remove builder buttons), public CV sheet/bar |
 
 **Data:** `profiles`, `student_profiles` (incl. `is_discoverable`), `student_skills` (+ `ensure_skill`), `cvs`; storage `avatars/<uid>/`, `cvs/<uid>/`. Applying freezes `cvs.content` into `applications.cv_snapshot`, which recruiters read in Phase 7, so keep `CvContent` backward compatible.

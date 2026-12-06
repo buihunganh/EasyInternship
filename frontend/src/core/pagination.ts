@@ -26,7 +26,7 @@ export async function exactCount(query: PromiseLike<{ count: number | null; erro
   return count ?? 0;
 }
 
-/** Fetch successive batches only for operations requiring the complete result, such as CSV. */
+/** Fetch successive batches only for operations requiring the complete result, such as report exports. */
 export async function allPages<T>(fetch: (page: number, size: number) => Promise<Page<T>>) {
   const rows: T[] = [];
   const size = 200;

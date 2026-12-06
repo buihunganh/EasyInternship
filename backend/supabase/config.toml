@@ -413,6 +413,16 @@ verify_jwt = false
 [functions.job-description]
 verify_jwt = false
 
+# Checkout verifies the employer JWT. The webhook verifies SePay's HMAC over the original body.
+[functions.posting-billing]
+verify_jwt = false
+
+[functions.sepay-webhook]
+verify_jwt = false
+
+[functions.sepay-reconcile]
+verify_jwt = false
+
 [functions.cv-review]
 verify_jwt = false
 

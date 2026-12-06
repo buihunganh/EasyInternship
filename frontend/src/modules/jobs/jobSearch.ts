@@ -154,6 +154,7 @@ export async function setupJobs() {
         : item(`${score}% kỹ năng`, score >= 70 ? 'jobs-row__match' : 'jobs-row__match jobs-row__match--mid');
       if (match) match.title = 'Tỉ lệ kỹ năng trong hồ sơ của bạn khớp với tin. Mở tin để AI đánh giá CV.';
       meta.replaceChildren(
+        ...(job.is_featured ? [item('Nổi bật', 'jobs-row__featured')] : []),
         item(formatStipend(job.stipend_min, job.stipend_max), 'jobs-row__stipend'),
         ...(match && currentRole() === 'student' ? [match] : []),
         item(`Đăng ${relativeTime(job.published_at)}`),

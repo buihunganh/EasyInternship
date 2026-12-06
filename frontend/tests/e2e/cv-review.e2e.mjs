@@ -212,9 +212,14 @@ try {
   await board.getByText('Sinh Viên CV Review').first().waitFor();
   await expect(board).toContainText('72% phù hợp');
   await expect(board.locator('.cvr-ai').first()).toHaveText('AI');
-  await board.getByText('Sinh Viên CV Review').first().click();
+  await board.getByRole('button', { name: 'Xem chi tiết', exact: true }).first().click();
   const section = recruiter.locator('#candidateDrawer .drawer-ai-review');
   await expect(section.getByRole('heading', { name: 'Đánh giá AI' })).toBeVisible();
+  await expect(recruiter.locator('#a4-cv-sheet')).toHaveCount(0);
+  await recruiter.locator('#candidateDrawer').getByRole('button', { name: 'Xem CV', exact: true }).click();
+  await expect(recruiter.locator('dialog[open] #a4-cv-sheet')).toBeVisible();
+  await recruiter.keyboard.press('Escape');
+  await expect(section).toBeVisible();
   await expect(section).toContainText('Ứng viên có nền tảng React tốt, còn thiếu Git.');
   await section.getByRole('button', { name: 'Xem chi tiết' }).click();
   const recruiterModal = recruiter.locator('dialog[open].cvr-dialog');
