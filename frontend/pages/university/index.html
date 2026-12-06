@@ -25,7 +25,6 @@
 </span>
 </div>
 <h1 class="university-name" id="university-name">Trường Đại học Bách Khoa - ĐHQG-HCM (HCMUT)</h1>
-<p class="university-tagline" id="university-tagline">"Đơn vị đào tạo kỹ thuật, công nghệ hàng đầu Việt Nam"</p>
 <!-- Quick metadata (filled by university.ts) -->
 <div class="university-meta" id="university-meta"></div>
 </div>
@@ -53,6 +52,22 @@
 <div class="ui-shell--main-right">
 <!-- LEFT CONTENT COLUMN -->
 <div class="ui-main">
+<article class="ui-card">
+<h2 class="university-section-title">Việc đang tuyển tại doanh nghiệp đối tác</h2>
+<div id="university-jobs"></div>
+</article>
+<!-- Section: Upcoming Career Events Timeline -->
+<article class="ui-card">
+<div class="university-section-head">
+<h2 class="university-section-title">
+<span class="material-symbols-outlined">event</span>
+<span>Sự kiện sắp tới</span>
+</h2>
+<span class="ui-chip ui-chip--neutral" id="university-events-count"></span>
+</div>
+<div class="flex flex-col gap-md" id="university-events"></div>
+</article>
+
 <!-- Section: Overview & Career Support Center -->
 <article class="ui-card" id="university-about" hidden>
 <div class="university-section-head">
@@ -62,118 +77,16 @@
 </h2>
 </div>
 <div id="university-about-text" style="font-size:var(--ui-text-md);line-height:1.6;color:var(--ui-text);display:flex;flex-direction:column;gap:var(--ui-space-3)"></div>
-<!-- Feature Highlight Cards Inside Overview (HCMUT showcase) -->
-<div data-hcmut-only style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--ui-space-3);margin-top:var(--ui-space-4)">
-<div style="padding:var(--ui-space-3);background:var(--ui-subtle);border-radius:var(--ui-radius-media);display:flex;align-items:flex-start;gap:var(--ui-space-3)">
-<span class="material-symbols-outlined" style="color:var(--ui-primary);font-size:24px;flex-shrink:0;margin-top:2px">handshake</span>
-<div>
-<h4 style="margin:0;font-size:var(--ui-text-sm);font-weight:600;color:var(--ui-text)">Chương trình Doanh nghiệp Đồng hành</h4>
-<p style="margin:4px 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted)">Học bổng doanh nghiệp, phòng lab nghiên cứu chung và dự án R&amp;D thực tế.</p>
-</div>
-</div>
-<div style="padding:var(--ui-space-3);background:var(--ui-subtle);border-radius:var(--ui-radius-media);display:flex;align-items:flex-start;gap:var(--ui-space-3)">
-<span class="material-symbols-outlined" style="color:var(--ui-primary);font-size:24px;flex-shrink:0;margin-top:2px">psychology</span>
-<div>
-<h4 style="margin:0;font-size:var(--ui-text-sm);font-weight:600;color:var(--ui-text)">Chương trình Cố vấn Hướng nghiệp</h4>
-<p style="margin:4px 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted)">Mô hình 1-on-1 cùng Cựu sinh viên thành đạt tại Thung lũng Silicon và các tập đoàn lớn.</p>
-</div>
-</div>
-</div>
 </article>
-
-<!-- Section: Key Academic Faculties Linked with Internships -->
-<article class="ui-card" data-hcmut-only>
-<div class="university-section-head">
-<h2 class="university-section-title">
-<span class="material-symbols-outlined">account_tree</span>
-<span>Khoa &amp; Ngành Đào tạo Trọng điểm</span>
-</h2>
-<span style="font-size:var(--ui-text-xs);color:var(--ui-muted)">Liên kết tuyển dụng mạnh mẽ</span>
-</div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--ui-space-3)">
-<!-- Faculty 1 -->
-<div class="university-faculty">
-<div>
-<div class="flex items-center justify-between">
-<span class="ui-chip ui-chip--neutral">Công nghệ Số</span>
-<span style="font-size:var(--ui-text-xs);color:var(--ui-muted);font-weight:500">99% Có việc làm</span>
-</div>
-<h3 style="margin:var(--ui-space-2) 0 0;font-size:var(--ui-text-md);font-weight:600;color:var(--ui-text)">Khoa Khoa học &amp; Kỹ thuật Máy tính</h3>
-<p style="margin:var(--ui-space-1) 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted);line-height:1.4">
-          Khoa học Máy tính, Kỹ thuật Phần mềm, Trí tuệ Nhân tạo (AI), An ninh Mạng, Hệ thống Nhúng &amp; IoT.
-        </p>
-</div>
-<div class="university-faculty__footer">
-<span>1.400+ Lượt thực tập/năm</span>
-<span class="material-symbols-outlined" style="font-size:18px;color:var(--ui-primary)">arrow_forward</span>
-</div>
-</div>
-<!-- Faculty 2 -->
-<div class="university-faculty">
-<div>
-<div class="flex items-center justify-between">
-<span class="ui-chip ui-chip--neutral">Phần cứng &amp; Vi mạch</span>
-<span style="font-size:var(--ui-text-xs);color:var(--ui-muted);font-weight:500">98.5% Có việc làm</span>
-</div>
-<h3 style="margin:var(--ui-space-2) 0 0;font-size:var(--ui-text-md);font-weight:600;color:var(--ui-text)">Khoa Điện - Điện tử</h3>
-<p style="margin:var(--ui-space-1) 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted);line-height:1.4">
-          Kỹ thuật Điện, Điện tử - Viễn thông, Tự động hóa, Thiết kế Vi mạch &amp; Bán dẫn chuyên sâu.
-        </p>
-</div>
-<div class="university-faculty__footer">
-<span>950+ Lượt thực tập/năm</span>
-<span class="material-symbols-outlined" style="font-size:18px;color:var(--ui-primary)">arrow_forward</span>
-</div>
-</div>
-<!-- Faculty 3 -->
-<div class="university-faculty">
-<div>
-<div class="flex items-center justify-between">
-<span class="ui-chip ui-chip--neutral">Chế tạo &amp; Cơ điện</span>
-<span style="font-size:var(--ui-text-xs);color:var(--ui-muted);font-weight:500">97.8% Có việc làm</span>
-</div>
-<h3 style="margin:var(--ui-space-2) 0 0;font-size:var(--ui-text-md);font-weight:600;color:var(--ui-text)">Khoa Cơ khí</h3>
-<p style="margin:var(--ui-space-1) 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted);line-height:1.4">
-          Kỹ thuật Cơ khí, Cơ điện tử, Kỹ thuật Ô tô, Công nghệ Nhiệt - Lạnh, Kỹ thuật Hàng không.
-        </p>
-</div>
-<div class="university-faculty__footer">
-<span>800+ Lượt thực tập/năm</span>
-<span class="material-symbols-outlined" style="font-size:18px;color:var(--ui-primary)">arrow_forward</span>
-</div>
-</div>
-<!-- Faculty 4 -->
-<div class="university-faculty">
-<div>
-<div class="flex items-center justify-between">
-<span class="ui-chip ui-chip--neutral">Vận hành &amp; Chuỗi cung ứng</span>
-<span style="font-size:var(--ui-text-xs);color:var(--ui-muted);font-weight:500">98.9% Có việc làm</span>
-</div>
-<h3 style="margin:var(--ui-space-2) 0 0;font-size:var(--ui-text-md);font-weight:600;color:var(--ui-text)">Khoa Quản lý Công nghiệp</h3>
-<p style="margin:var(--ui-space-1) 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted);line-height:1.4">
-          Quản lý Công nghiệp, Logistics &amp; Chuỗi cung ứng, Quản trị Kinh doanh Công nghệ.
-        </p>
-</div>
-<div class="university-faculty__footer">
-<span>550+ Lượt thực tập/năm</span>
-<span class="material-symbols-outlined" style="font-size:18px;color:var(--ui-primary)">arrow_forward</span>
-</div>
-</div>
-</div>
+<article class="ui-card" data-hcmut-only hidden>
+<h2 class="university-section-title">Khoa và ngành đào tạo</h2>
+<ul class="university-faculties">
+<li>Khoa Khoa học &amp; Kỹ thuật Máy tính</li>
+<li>Khoa Điện - Điện tử</li>
+<li>Khoa Cơ khí</li>
+<li>Khoa Quản lý Công nghiệp</li>
+</ul>
 </article>
-
-<!-- Section: Upcoming Career Events Timeline -->
-<article class="ui-card">
-<div class="university-section-head">
-<h2 class="university-section-title">
-<span class="material-symbols-outlined">event</span>
-<span>Lịch Sự kiện Tuyển dụng &amp; Hướng nghiệp Sắp tới</span>
-</h2>
-<span class="ui-chip ui-chip--neutral" id="university-events-count"></span>
-</div>
-<div class="flex flex-col gap-md" id="university-events"></div>
-</article>
-
 <!-- Section: Top Strategic Corporate Partners -->
 <article class="ui-card">
 <div class="university-section-head">
@@ -239,67 +152,6 @@
 </li>
 </ol>
 <a class="ui-btn ui-btn--tertiary ui-btn--sm ui-btn--block" style="margin-top:var(--ui-space-3);text-align:center;text-decoration:none" href="/pages/help/#doanh-nghiep"> Xem hướng dẫn cho doanh nghiệp </a>
-</div>
-
-<!-- Widget 3: Data Visualization / Salary Benchmark Report -->
-<div class="ui-card" data-hcmut-only>
-<div class="ui-card__header">
-<h3 style="margin:0;font-size:var(--ui-text-sm);font-weight:600;color:var(--ui-text);display:flex;align-items:center;gap:var(--ui-space-2)">
-<span class="material-symbols-outlined text-[20px]" style="color:var(--ui-primary)">analytics</span>
-<span>Mức Lương Khởi Điểm Khảo Sát</span>
-</h3>
-<span style="font-size:11px;color:var(--ui-muted)">2023 - 2024</span>
-</div>
-<p style="font-size:var(--ui-text-xs);color:var(--ui-muted);margin:var(--ui-space-1) 0 var(--ui-space-3)">
-  Mức lương khởi điểm trung bình hàng tháng của sinh viên Bách Khoa sau tốt nghiệp:
-</p>
-<div style="display:flex;flex-direction:column;gap:var(--ui-space-3)">
-<!-- Item 1: CS / IT -->
-<div>
-<div class="flex justify-between" style="font-size:var(--ui-text-xs);margin-bottom:4px">
-<span style="font-weight:500;color:var(--ui-text)">Khoa học &amp; Kỹ thuật Máy tính</span>
-<span style="font-weight:600;color:var(--ui-primary)">18 - 32 triệu VNĐ</span>
-</div>
-<div class="university-salary-bar-track">
-<div class="university-salary-bar-fill" style="width:95%"></div>
-</div>
-</div>
-<!-- Item 2: Electrical & Electronics -->
-<div>
-<div class="flex justify-between" style="font-size:var(--ui-text-xs);margin-bottom:4px">
-<span style="font-weight:500;color:var(--ui-text)">Điện - Điện tử &amp; Vi mạch</span>
-<span style="font-weight:600;color:var(--ui-text)">16 - 28 triệu VNĐ</span>
-</div>
-<div class="university-salary-bar-track">
-<div class="university-salary-bar-fill" style="width:82%;background:var(--ui-muted)"></div>
-</div>
-</div>
-<!-- Item 3: Industrial Management -->
-<div>
-<div class="flex justify-between" style="font-size:var(--ui-text-xs);margin-bottom:4px">
-<span style="font-weight:500;color:var(--ui-text)">Quản lý CN &amp; Logistics</span>
-<span style="font-weight:600;color:var(--ui-text)">14 - 24 triệu VNĐ</span>
-</div>
-<div class="university-salary-bar-track">
-<div class="university-salary-bar-fill" style="width:72%;background:var(--ui-muted)"></div>
-</div>
-</div>
-<!-- Item 4: Mechanical Engineering -->
-<div>
-<div class="flex justify-between" style="font-size:var(--ui-text-xs);margin-bottom:4px">
-<span style="font-weight:500;color:var(--ui-text)">Cơ khí &amp; Cơ điện tử</span>
-<span style="font-weight:600;color:var(--ui-text)">13 - 22 triệu VNĐ</span>
-</div>
-<div class="university-salary-bar-track">
-<div class="university-salary-bar-fill" style="width:65%;background:var(--ui-border-strong)"></div>
-</div>
-</div>
-</div>
-<div style="margin-top:var(--ui-space-3);padding-top:var(--ui-space-2);border-top:1px solid var(--ui-border);text-align:center">
-<span style="font-size:11px;color:var(--ui-muted)">
-    * Dữ liệu khảo sát từ Trung tâm CTSV &amp; 3.200 cựu sinh viên K19.
-  </span>
-</div>
 </div>
 
 <!-- Widget 4: Campus Map Snapshot -->

@@ -13,6 +13,8 @@
 
 **Storage:** messages, files and per-conversation flags are in Supabase; conversation reports go to the `reports` table (read by admin). `localStorage` only keeps `messages:dock-open` and `messages:dock-chat`.
 
+The employer's conversation context links to the recruiting drawer for that conversation's application, including the CV and AI review.
+
 **Watch out**
 - When the dock is visible, the workspace footer reserves room for it so the support link remains clickable.
 - Core's "…" button handling skips this page on purpose (`prepareOptionButtons`). The conversation menu is yours.

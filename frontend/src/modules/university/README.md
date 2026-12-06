@@ -17,7 +17,7 @@
 **Other modules' side of Phase 10:** students submit the internship report from My Applications (`applications` module, hired roles); employers request booths on this page and post exclusive jobs from post-job (`recruiting` module, partner universities from `university_partnerships`).
 
 **Watch out**
-- Sections marked `data-hcmut-only` (the two programme cards under the introduction, faculties, salary widget, campus map) are the design's HCMUT showcase; they are hidden for other universities. The schema has no fields for them yet. The introduction and contact card come from the database for every university (migration `…06060000_university_profile`).
+- The profile shows the latest three open partner vacancies and upcoming events before the introduction. The vacancy count includes all matches. The faculty list and campus map are specific to HCMUT.
 - Demo data for the 16 universities (profiles, logos, officers `officer.<code>@demo.internships.io`, students, MoUs, events, reports) lives in the dev database only; there is no seed script for it. Logo sources: see "Logo sources" below.
 - `placementStudentCount` embeds `student_profiles!student_profiles_user_id_fkey`: `student_profiles` has two foreign keys to `profiles` (`user_id`, `verified_by`), so an unnamed embed is ambiguous (PostgREST 300) and broke the portal overview.
 - The contact modal markup (`#contact-modal`, `#btn-contact-career`, `#close-modal`, `#cancel-modal`) is kept from the design; `university.ts` now drives it (the design script was removed). Core's generic button handling still skips those ids.

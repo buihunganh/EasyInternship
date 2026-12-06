@@ -10,10 +10,10 @@
 <div class="flex items-center gap-xs font-label-sm text-label-sm text-on-surface-variant">
 <span class="">Quản trị tuyển dụng</span>
 <span class="material-symbols-outlined text-xs">chevron_right</span>
-<span class="text-primary font-semibold">Tạo chiến dịch thực tập mới</span>
+<span class="text-primary font-semibold">Tạo tin mới</span>
 </div>
 <div class="flex flex-wrap items-center gap-sm">
-<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Đăng tin tuyển dụng thực tập mới</h1>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Đăng tin tuyển dụng</h1>
 <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">
 <span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
               Bản nháp tự lưu lúc 14:32:05
@@ -30,56 +30,14 @@
 <span class="material-symbols-outlined text-base">visibility</span>
 <span class="">Xem trước</span>
 </button>
-<button class="inline-flex items-center gap-xs px-lg py-sm rounded-lg bg-primary hover:bg-primary-dim text-on-primary font-label-md text-label-md shadow-md hover:shadow-lg transition-all" type="button">
-<span class="">Tiếp tục sang Bước 2</span>
-<span class="material-symbols-outlined text-base">arrow_forward</span>
-</button>
 </div>
 </div>
-<!-- 4-Step Interactive Stepper Tabs -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md pt-sm">
-<!-- Step 1 (Active) -->
-<div class="relative p-md rounded-xl bg-primary/10 flex items-center gap-md">
-<div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline-md text-headline-md shrink-0 shadow-sm">
-            1
-          </div>
-<div class="min-w-0 flex-1">
-<p class="font-label-sm text-label-sm text-primary font-bold uppercase tracking-wider">Bước 1 • Hiện tại</p>
-<p class="font-headline-md text-body-md text-on-surface font-semibold truncate">Vị trí &amp; Vai trò thực tập</p>
-</div>
-<div class="absolute bottom-0 left-0 right-0 h-1 bg-primary rounded-b-xl"></div>
-</div>
-<!-- Step 2 -->
-<div class="p-md rounded-xl bg-surface-container-low flex items-center gap-md opacity-80 hover:opacity-100 transition-opacity">
-<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-md text-label-md shrink-0">
-            2
-          </div>
-<div class="min-w-0 flex-1">
-<p class="font-label-sm text-label-sm text-on-surface-variant font-medium uppercase tracking-wider">Bước 2</p>
-<p class="font-body-md text-body-md text-on-surface font-semibold truncate">Mô tả &amp; Tiêu chí tuyển</p>
-</div>
-</div>
-<!-- Step 3 -->
-<div class="p-md rounded-xl bg-surface-container-low flex items-center gap-md opacity-80 hover:opacity-100 transition-opacity">
-<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-md text-label-md shrink-0">
-            3
-          </div>
-<div class="min-w-0 flex-1">
-<p class="font-label-sm text-label-sm text-on-surface-variant font-medium uppercase tracking-wider">Bước 3</p>
-<p class="font-body-md text-body-md text-on-surface font-semibold truncate">Đãi ngộ &amp; Quyền lợi</p>
-</div>
-</div>
-<!-- Step 4 -->
-<div class="p-md rounded-xl bg-surface-container-low flex items-center gap-md opacity-80 hover:opacity-100 transition-opacity">
-<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-md text-label-md shrink-0">
-            4
-          </div>
-<div class="min-w-0 flex-1">
-<p class="font-label-sm text-label-sm text-on-surface-variant font-medium uppercase tracking-wider">Bước 4</p>
-<p class="font-body-md text-body-md text-on-surface font-semibold truncate">Quy trình &amp; Duyệt tin</p>
-</div>
-</div>
-</div>
+<nav class="rc-steps" aria-label="Các bước đăng tin">
+<button type="button" data-step="1" aria-current="step">Bước 1 · Vị trí</button>
+<button type="button" data-step="2">Bước 2 · Mô tả</button>
+<button type="button" data-step="3">Bước 3 · Quyền lợi</button>
+<button type="button" data-step="4">Bước 4 · Gửi duyệt</button>
+</nav>
 </div>
 </section>
 <!-- Main Content Body (7:3 Layout) -->
@@ -88,15 +46,15 @@
 <!-- LEFT COLUMN: Main Form Inputs (7 Cols) -->
 <form class="lg:col-span-7 flex flex-col gap-xl" id="jobForm">
 <!-- Section 1: Basic Role Information -->
-<div class="bg-surface-container-lowest p-lg md:p-xl rounded-xl shadow-sm flex flex-col gap-lg">
+<div data-panel="1" class="bg-surface-container-lowest p-lg md:p-xl rounded-xl shadow-sm flex flex-col gap-lg">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-sm">
 <span class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
 <span class="material-symbols-outlined text-lg">work</span>
 </span>
 <div>
-<h2 class="font-headline-md text-headline-md text-on-surface">1. Thông tin cơ bản về vị trí</h2>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Xác định rõ vai trò giúp thuật toán kết nối chính xác sinh viên phù hợp</p>
+<h2 class="font-headline-md text-headline-md text-on-surface">Thông tin cơ bản về vị trí</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Nhập chức danh, số lượng cần tuyển và địa điểm làm việc.</p>
 </div>
 </div>
 <span class="font-label-sm text-label-sm text-primary font-bold px-sm py-xs bg-primary/10 rounded-full">Bắt buộc</span>
@@ -107,8 +65,8 @@
 <span class="">Chức danh tuyển dụng <span class="text-error">*</span></span>
 <span class="text-on-surface-variant font-normal text-xs" id="title-counter">42 / 100 ký tự</span>
 </label>
-<input class="w-full px-md py-sm rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-md transition-all placeholder:text-on-surface-variant/60" id="job-title" placeholder="Ví dụ: Thực tập sinh Frontend ReactJS (Có lương, hỗ trợ dấu thực tập tốt nghiệp)..." type="text" value="Thực tập sinh Frontend ReactJS (Có lương &amp; Trợ cấp)">
-<p class="font-body-sm text-label-sm text-on-surface-variant">Mẹo: Thêm các từ khóa như "(Có lương)", "(Part-time linh hoạt)" tăng 45% tỷ lệ nhấp mở.</p>
+<input class="w-full px-md py-sm rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-md transition-all placeholder:text-on-surface-variant/60" id="job-title" placeholder="Ví dụ: Thực tập sinh Phân tích dữ liệu" type="text" value="Thực tập sinh Frontend ReactJS (Có lương &amp; Trợ cấp)">
+
 </div>
 <!-- Department & Headcount -->
 <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
@@ -186,14 +144,14 @@
 </div>
 </div>
 <!-- Section 2: Education & Target Audience -->
-<div class="bg-surface-container-lowest p-lg md:p-xl rounded-xl shadow-sm flex flex-col gap-lg">
+<div data-panel="1" class="bg-surface-container-lowest p-lg md:p-xl rounded-xl shadow-sm flex flex-col gap-lg">
 <div class="flex items-center gap-sm">
 <span class="w-8 h-8 rounded-lg bg-secondary/15 text-secondary flex items-center justify-center">
 <span class="material-symbols-outlined text-lg">school</span>
 </span>
 <div>
-<h2 class="font-headline-md text-headline-md text-on-surface">2. Yêu cầu học vấn &amp; Định vị đối tượng</h2>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Nhắm chọn tệp sinh viên phù hợp theo giai đoạn đào tạo &amp; chuyên ngành</p>
+<h2 class="font-headline-md text-headline-md text-on-surface">Yêu cầu học vấn</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Chọn năm học và chuyên ngành phù hợp với vị trí.</p>
 </div>
 </div>
 <!-- Student Year Preference -->
@@ -266,13 +224,13 @@
 </div>
 </div>
 <!-- Section 3: Compensation & Benefits -->
-<div class="bg-surface-container-lowest p-lg md:p-xl rounded-xl shadow-sm flex flex-col gap-lg">
+<div data-panel="3" hidden class="bg-surface-container-lowest p-lg md:p-xl rounded-xl shadow-sm flex flex-col gap-lg">
 <div class="flex items-center gap-sm">
 <span class="w-8 h-8 rounded-lg bg-tertiary/15 text-tertiary flex items-center justify-center">
 <span class="material-symbols-outlined text-lg">payments</span>
 </span>
 <div>
-<h2 class="font-headline-md text-headline-md text-on-surface">3. Chế độ phụ cấp &amp; Quyền lợi thực tập sinh</h2>
+<h2 class="font-headline-md text-headline-md text-on-surface">Chế độ phụ cấp &amp; Quyền lợi thực tập sinh</h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Minh bạch đãi ngộ để thu hút ứng viên xuất sắc nhất và xây dựng thương hiệu nhà tuyển dụng</p>
 </div>
 </div>
@@ -347,14 +305,14 @@
 </div>
 </div>
 <!-- Section 4: Job Description & Skill Requirements -->
-<div class="bg-surface-container-lowest p-lg md:p-xl rounded-xl shadow-sm flex flex-col gap-lg">
+<div data-panel="2" hidden class="bg-surface-container-lowest p-lg md:p-xl rounded-xl shadow-sm flex flex-col gap-lg">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-sm">
 <span class="w-8 h-8 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center">
 <span class="material-symbols-outlined text-lg">description</span>
 </span>
 <div>
-<h2 class="font-headline-md text-headline-md text-on-surface">4. Mô tả công việc &amp; Yêu cầu năng lực</h2>
+<h2 class="font-headline-md text-headline-md text-on-surface">Mô tả công việc &amp; Yêu cầu năng lực</h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Sử dụng mẫu văn phong thực tập thân thiện, tránh yêu cầu quá nặng kinh nghiệm</p>
 </div>
 </div>
@@ -385,9 +343,9 @@
 <span class="w-[1px] h-4 bg-outline-variant/40 mx-xs"></span>
 <button class="p-xs rounded hover:bg-surface-container-highest hover:text-on-surface" type="button" aria-label="Chèn liên kết" title="Chèn liên kết"><span class="material-symbols-outlined text-lg" aria-hidden="true">link</span></button>
 <button class="p-xs rounded hover:bg-surface-container-highest hover:text-on-surface" type="button" aria-label="Chèn mã" title="Chèn mã"><span class="material-symbols-outlined text-lg" aria-hidden="true">code</span></button>
-<span class="ml-auto font-label-sm text-label-sm text-tertiary flex items-center gap-xs">
-<span class="material-symbols-outlined text-sm">auto_awesome</span> Hỗ trợ viết bằng AI
-              </span>
+<button class="ui-btn ui-btn--tertiary ui-btn--sm ml-auto" id="recruiting-job-ai" type="button" aria-haspopup="dialog">
+<span class="material-symbols-outlined text-sm" aria-hidden="true">auto_awesome</span> Hỗ trợ viết bằng AI
+</button>
 </div>
 <!-- Content Area -->
 <div class="p-md text-on-surface font-body-md text-body-md leading-relaxed flex flex-col gap-sm min-h-[220px]">
@@ -430,14 +388,14 @@
 </div>
 </div>
 <!-- Section 5: Prescreening Questions -->
-<div class="bg-surface-container-lowest p-lg md:p-xl rounded-xl shadow-sm flex flex-col gap-lg">
+<div data-panel="4" hidden class="bg-surface-container-lowest p-lg md:p-xl rounded-xl shadow-sm flex flex-col gap-lg">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-sm">
 <span class="w-8 h-8 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
 <span class="material-symbols-outlined text-lg">quiz</span>
 </span>
 <div>
-<h2 class="font-headline-md text-headline-md text-on-surface">5. Câu hỏi sàng lọc tự động (Prescreening)</h2>
+<h2 class="font-headline-md text-headline-md text-on-surface">Câu hỏi sàng lọc tự động (Prescreening)</h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Lọc nhanh ứng viên phù hợp với lịch học và trình độ thực tế</p>
 </div>
 </div>
@@ -472,11 +430,10 @@
 <span class="">Hủy bỏ thay đổi</span>
 </button>
 <div class="flex items-center gap-sm">
-<button class="inline-flex items-center gap-xs px-md py-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-all" type="button">
-<span class="">Lưu nháp</span>
-</button>
-<button class="inline-flex items-center gap-xs px-xl py-sm rounded-lg bg-primary hover:bg-primary-dim text-on-primary font-label-md text-label-md shadow-md hover:shadow-lg transition-all" type="submit">
-<span class="">Đăng tin tuyển dụng ngay</span>
+<button type="button" class="ui-btn ui-btn--neutral" id="posting-back" hidden>Quay lại</button>
+<button type="button" class="ui-btn ui-btn--primary" id="posting-next">Tiếp tục</button>
+<button class="inline-flex items-center gap-xs px-xl py-sm rounded-lg bg-primary hover:bg-primary-dim text-on-primary font-label-md text-label-md shadow-md hover:shadow-lg transition-all" type="submit" hidden>
+<span class="">Gửi duyệt</span>
 <span class="material-symbols-outlined text-base">publish</span>
 </button>
 </div>

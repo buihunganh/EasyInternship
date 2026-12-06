@@ -6,7 +6,7 @@ import { postingBilling, type PostingBilling } from './api';
 
 type Order = PostingBilling['history'][number];
 type View = 'overview' | 'plans' | 'checkout' | { orderId: string };
-type BillingOptions = { candidate?: { id: string; title: string }; quotaMessage?: string };
+type BillingOptions = { candidate?: { id: string; title: string }; quotaReached?: boolean };
 
 const statuses = {
   pending: ['Chờ chuyển khoản', 'warning'],
@@ -37,18 +37,18 @@ function details(entries: [string, string][]) {
 }
 
 export function showPostingQuotaError(error: unknown, company: { id: string; member_role: string }) {
-  const { code, message } = toAppError(error);
+  const { code } = toAppError(error);
   if (code !== 'PZ001') return false;
   if (company.member_role === 'owner' || company.member_role === 'admin') {
-    openPostingBilling(company.id, { quotaMessage: message });
+    openPostingBilling(company.id, { quotaReached: true });
   } else {
-    toast('Doanh nghiệp đã hết hạn mức tin đang hoạt động. Hãy liên hệ chủ doanh nghiệp hoặc người quản lý để mua gói có hạn mức cao hơn.');
+    toast('Doanh nghiệp đã hết hạn mức tin đang hoạt động. Hãy liên hệ người quản lý để tạm dừng tin hoặc kiểm tra gói hiện tại.');
   }
   return true;
 }
 
-export function openPostingBilling(companyId: string, { candidate, quotaMessage }: BillingOptions = {}) {
-  const modal = dialog(quotaMessage ? 'Chọn gói đăng tin' : 'Thanh toán', '', 'Đóng');
+export function openPostingBilling(companyId: string, { candidate, quotaReached = false }: BillingOptions = {}) {
+  const modal = dialog(quotaReached ? 'Hạn mức đăng tin' : 'Thanh toán', '', 'Đóng');
   modal.classList.add('rc-billing-dialog');
   const heading = modal.querySelector('h2')!;
   heading.tabIndex = -1;
@@ -57,7 +57,7 @@ export function openPostingBilling(companyId: string, { candidate, quotaMessage 
   const content = el('div', { className: 'rc-billing' }, stateBlock('loading'));
   scroll.append(errorText, content);
   let data: PostingBilling | undefined;
-  let view: View = quotaMessage ? 'plans' : 'overview';
+  let view: View = quotaReached ? 'plans' : 'overview';
   let timer = 0;
   let requestId = 0;
   let busy = false;
@@ -188,7 +188,7 @@ export function openPostingBilling(companyId: string, { candidate, quotaMessage 
   function plans(billing: PostingBilling) {
     const { active, pending, verified, configured, packages } = billing;
     const canBuy = !active && !pending && verified && configured;
-    const availablePlans = canBuy ? packages.filter(plan => !quotaMessage || plan.max_active_jobs > billing.active_jobs) : [];
+    const availablePlans = canBuy ? packages.filter(plan => !quotaReached || plan.max_active_jobs > billing.active_jobs) : [];
     const grid = el('div', { className: 'rc-billing__plans', role: 'region', 'aria-label': 'Danh sách gói đăng tin', tabIndex: 0 },
       el('article', { className: 'rc-billing__plan' },
         el('div', { className: 'rc-billing__stack' }, el('h3', {}, 'Miễn phí'),
@@ -202,6 +202,7 @@ export function openPostingBilling(companyId: string, { candidate, quotaMessage 
           el('p', { className: 'rc-billing__price' }, formatVnd(plan.price_vnd),
             el('span', {}, `cho ${plan.duration_days} ngày`))),
         el('ul', {}, el('li', {}, `Tối đa ${plan.max_active_jobs} tin hoạt động`),
+          el('li', {}, `Với số tin hiện tại, có thể đăng thêm ${Math.max(0, plan.max_active_jobs - billing.active_jobs)} tin`),
           billing.feature_enabled && el('li', {}, 'Ưu tiên hiển thị 1 tin nổi bật')),
         canBuy && (availablePlans.includes(plan)
           ? button('Chọn gói', () => void load({ action: 'start', package: plan.code }),
@@ -209,7 +210,11 @@ export function openPostingBilling(companyId: string, { candidate, quotaMessage 
           : el('p', { className: 'ui-meta' }, 'Hạn mức chưa đủ để đăng thêm tin.')))));
 
     content.replaceChildren(back());
-    if (quotaMessage) content.append(el('p', { className: 'rc-billing__message', role: 'alert' }, quotaMessage));
+    if (quotaReached && billing.max_active_jobs !== null && billing.active_jobs >= billing.max_active_jobs) {
+      const slotsToFree = billing.active_jobs - billing.max_active_jobs + 1;
+      content.append(el('p', { className: 'rc-billing__message', role: 'alert' },
+        `Doanh nghiệp đã hết hạn mức (${billing.active_jobs}/${billing.max_active_jobs} tin). Tạm dừng ${slotsToFree} tin đang tuyển để đăng thêm 1 tin.`));
+    }
     if (pending) {
       content.append(el('div', { className: 'rc-billing__pending' },
         el('p', {}, 'Bạn có một đơn đang chờ chuyển khoản.'),
@@ -242,7 +247,7 @@ export function openPostingBilling(companyId: string, { candidate, quotaMessage 
 
   function render(billing: PostingBilling) {
     if (view === 'plans') {
-      heading.textContent = 'Chọn gói đăng tin';
+      heading.textContent = quotaReached && billing.active ? 'Hạn mức đăng tin' : 'Chọn gói đăng tin';
       plans(billing);
     } else if (view === 'checkout' && billing.pending) {
       heading.textContent = 'Thanh toán đơn';

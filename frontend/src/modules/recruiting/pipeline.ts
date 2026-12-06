@@ -4,13 +4,13 @@ import { TABLE_SIZE } from '../../core/pagination';
 // applicant drawer with CV preview, screening answers, status history, interview scheduling,
 // scorecards, offers, talent search, and Excel export.
 import { flash } from '../../core/auth';
-import { label, routes } from '../../core/navigation';
+import { jobHref, label, routes } from '../../core/navigation';
 import { dialog, toast } from '../../core/ui/feedback';
 import { bind, esc, field, value } from '../../core/ui/actions';
 import { downloadExcelReport, excelDate, excelFormats, excelReportDate } from '../../core/ui/excelReport';
 import { AppError, showError } from '../../core/errors';
 import {
-  applicationStatusLabel, formatDate, formatDateTime, formatVnd, localDateTimeInput, relativeTime, rsvpStatusLabel
+  applicationStatusLabel, formatDate, formatDateTime, formatVnd, jobStatusLabel, localDateTimeInput, relativeTime, rsvpStatusLabel
 } from '../../core/format';
 import { el, setText, stateBlock } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
@@ -20,6 +20,7 @@ import { createCandidateTable, isClosed } from './candidateTable';
 import type { CvContent } from '../../core/models';
 import type { Json } from '../../core/database.types';
 import { openReviewModal, scoreSummary } from '../../core/cvReview';
+import { renderCvSheet } from '../../core/cvSheet';
 import {
   companyJobs, dashboardJobById, createPipelineStage, cvSignedUrl, getApplicationDetail, getJobApplications,
   getPipelineStages, markApplicationViewed, moveApplicationStage, myCompany, myEvaluation,
@@ -41,10 +42,9 @@ function rubricScore(criteria: Json | undefined, key: string) {
 }
 
 export async function setupCandidates() {
-  // The design's sample KPIs (86 / 32 / 8 / 3) and "Cập nhật 15 phút trước bởi Mai Phương" must never show
+  // Clear sample KPIs while loading the selected job.
   document.querySelectorAll('.candidate-metrics > div .my-sm > span').forEach(span => { span.textContent = '–'; });
-  const updatedLine = [...document.querySelectorAll<HTMLElement>('main span')].find(sp => /^Cập nhật .* trước bởi/.test(sp.textContent?.trim() || ''));
-  if (updatedLine) updatedLine.textContent = '';
+  const updatedLine = document.getElementById('candidateUpdated');
   const company = await myCompany().catch(error => { showError(error); return null; });
   if (!company) {
     flash('Hãy tạo hồ sơ doanh nghiệp trước khi truy cập quản lý ứng viên.');
@@ -52,9 +52,7 @@ export async function setupCandidates() {
     return;
   }
   const activeCompany = company;
-  // The design's sample company line ("TechNova Solutions HR Hub") → this company's name
-  const companyLine = [...document.querySelectorAll<HTMLElement>('main span')].find(sp => /HR Hub$/.test(sp.textContent?.trim() || ''));
-  if (companyLine) companyLine.textContent = company.name;
+  setText(document, '#candidateCompany', company.name);
 
   const params = new URLSearchParams(location.search);
   const requestedJobId = params.get('job');
@@ -136,9 +134,19 @@ export async function setupCandidates() {
   boardEl?.parentElement?.before(el('div', { className: 'cand-viewbar' },
     el('label', { className: 'cand-search' }, el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, 'search'), search),
     viewToggle));
+  const viewJob = el('a', { className: 'ui-btn ui-btn--neutral' }, 'Xem tin tuyển dụng');
+  const empty = el('section', { className: 'ui-empty', hidden: true },
+    el('h2', {}, 'Vị trí này chưa có ứng viên'), viewJob);
+  boardEl?.parentElement?.before(empty);
 
   /** Draws the active view (and the KPI strip) from the loaded applications, filters and search. */
   function render() {
+    empty.hidden = applications.length > 0;
+    document.body.toggleAttribute('data-candidates-empty', !empty.hidden);
+    if (!empty.hidden) {
+      viewJob.href = jobHref(currentJob.id);
+      return;
+    }
     const view = currentView();
     document.body.dataset.candView = view;
     viewToggle.querySelectorAll<HTMLElement>('[data-cand-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.candView === view)));
@@ -296,12 +304,13 @@ export async function setupCandidates() {
 
   function renderJobSelector() {
     if (!jobBtn) return;
-    const spans = jobBtn.querySelectorAll('span');
-    if (spans.length >= 3) {
-      spans[1].textContent = currentJob.title;
-      spans[2].textContent = currentJob.department || (currentJob.city ?? '');
-    } else {
-      jobBtn.textContent = currentJob.title;
+    setText(jobBtn, '#candidatePositionTitle', currentJob.title);
+    setText(document, '#candidatePositionLocation', currentJob.department || currentJob.city);
+    jobBtn.setAttribute('aria-label', `Chọn vị trí tuyển dụng: ${currentJob.title}`);
+    const status = document.getElementById('candidatePositionStatus');
+    if (status) {
+      status.className = `ei-chip ei-chip-${currentJob.status}`;
+      status.textContent = jobStatusLabel[currentJob.status];
     }
     bind(jobBtn, () => {
       let choices = [currentJob];
@@ -520,7 +529,7 @@ export async function setupCandidates() {
     // Action buttons inside card
     c.querySelectorAll<HTMLButtonElement>('button').forEach(b => {
       const text = label(b);
-      if (/Xem CV|Chi tiết/.test(text)) {
+      if (/Xem chi tiết/.test(text)) {
         bind(b, () => void openDrawer(app.id));
       } else if (/Chuyển vòng/.test(text)) {
         bind(b, () => promptMoveStage(app));
@@ -559,7 +568,7 @@ export async function setupCandidates() {
     }
 
     // One compact action row: small tertiary buttons, "Chuyển vòng" is the only outlined one
-    const actionButtons = [...c.querySelectorAll<HTMLButtonElement>('button')].filter(b => /Xem CV|Chuyển vòng|Đánh giá|Chat 1-1/.test(label(b)));
+    const actionButtons = [...c.querySelectorAll<HTMLButtonElement>('button')].filter(b => /Xem chi tiết|Chuyển vòng|Đánh giá|Chat 1-1/.test(label(b)));
     if (actionButtons.length) {
       const row = el('div', { className: 'cand-actions' });
       actionButtons.forEach(b => { b.classList.toggle('cand-secondary', /Chuyển vòng/.test(label(b))); row.append(b); });
@@ -670,6 +679,35 @@ export async function setupCandidates() {
     }, { keepOpen: true });
   }
 
+  async function openSubmittedCv(app: Pick<JobApplication, 'id' | 'cv_snapshot' | 'cv_file_path'>) {
+    const candidate = applications.find(item => item.id === app.id);
+    const snapshot = app.cv_snapshot as unknown as Partial<CvContent> | null;
+    const name = candidate?.student?.full_name || snapshot?.personal?.name || 'Ứng viên';
+    const modal = dialog(`CV — ${name}`, '', 'Đóng');
+    modal.classList.add('cand-cv-dialog');
+    const content = modal.querySelector<HTMLElement>('.app-dialog-content')!;
+    if (app.cv_file_path) {
+      content.replaceChildren(stateBlock('loading'));
+      try {
+        const url = await cvSignedUrl(app.cv_file_path);
+        if (!modal.open) return;
+        if (!url) throw new Error('Chưa thể mở tệp CV đã nộp.');
+        content.replaceChildren(el('a', { href: url, target: '_blank', rel: 'noopener', className: 'ui-link' }, 'Mở PDF trong tab mới'),
+          el('iframe', { src: url, title: `Bản PDF đã nộp của ${name}` }));
+      } catch {
+        if (modal.open) content.replaceChildren(stateBlock('error', 'Chưa thể mở tệp CV đã nộp. Hãy đóng và thử lại.'));
+        return;
+      }
+    } else if (snapshot && Object.keys(snapshot).length) {
+      const sheet = el('article', { id: 'a4-cv-sheet', 'aria-label': 'CV đã nộp' });
+      renderCvSheet(sheet, snapshot);
+      content.replaceChildren(sheet);
+    } else {
+      content.replaceChildren(stateBlock('empty', 'Đơn ứng tuyển này chưa có CV.'));
+      return;
+    }
+  }
+
   async function openDrawer(appId: string) {
     if (!drawerEl || !drawerContent || !drawerStatus) return;
     const request = ++drawerRequest;
@@ -771,33 +809,10 @@ export async function setupCandidates() {
       linksRow.append(el('span', { className: 'font-label-sm text-tertiary font-semibold' }, profile?.gpa != null ? `GPA: ${profile.gpa.toFixed(2)}/4.0` : 'Chưa có GPA'));
     }
 
-    // Mini CV Preview
     const cvBox = drawerEl.querySelector('#candidateDrawerCv');
-    if (cvBox) {
-      const cvSnapshot = app.cv_snapshot as unknown as CvContent | null;
-      const cvFile = app.cv_file_path;
-      const fullScreenBtn = cvBox.querySelector('button');
-      cvBox.classList.toggle('hidden', !cvFile && !cvSnapshot);
-      setText(cvBox, '[data-cv-name]', cvFile ? cvFile.split('/').pop() || 'CV đính kèm.pdf' : 'CV trực tuyến');
-      if (fullScreenBtn && (cvFile || cvSnapshot)) {
-        bind(fullScreenBtn, async () => {
-          if (cvFile) {
-            try {
-              const url = await cvSignedUrl(cvFile);
-              if (url) window.open(url, '_blank', 'noopener');
-            } catch (err) { showError(err); }
-          } else if (cvSnapshot) {
-            dialog(`CV — ${name}`, `
-              <h4>${esc(cvSnapshot.personal?.name || name)}</h4>
-              <p><strong>Mục tiêu:</strong> ${esc(cvSnapshot.summary || 'Không có')}</p>
-              <p><strong>Kỹ năng:</strong> ${esc((cvSnapshot.skills || []).join(', '))}</p>
-              <h5>Dự án:</h5>
-              <ul>${(cvSnapshot.projects || []).map(p => `<li><strong>${esc(p.title)}:</strong> ${esc(p.description)}</li>`).join('')}</ul>
-            `, 'Đóng');
-          }
-        });
-      }
-    }
+    const hasCv = Boolean(app.cv_file_path || (app.cv_snapshot && Object.keys(app.cv_snapshot).length));
+    cvBox?.classList.toggle('hidden', !hasCv);
+    if (hasCv) bind(cvBox?.querySelector('button'), () => void openSubmittedCv(app));
 
     // AI review of the submitted CV (cv_job_reviews via application_reviews), with "Đánh giá lại"
     let aiBox = drawerEl.querySelector<HTMLElement>('.drawer-ai-review');
@@ -1183,46 +1198,33 @@ export async function setupCandidates() {
     }, { keepOpen: true });
   }
 
-  // Header quick buttons
-  document.querySelectorAll<HTMLButtonElement>('main .candidate-workspace > div:first-child button').forEach(b => {
-    const text = label(b);
-    if (/Xuất Excel/.test(text)) {
-      bind(b, () => exportCandidates(getFilteredApplications()));
-    } else if (/Gửi mail|Nhắn tin loạt/.test(text)) {
-      // The design's "Gửi mail loạt" never sent anything; it now messages every candidate in the current filter
-      const labelSpan = [...b.querySelectorAll('span')].find(sp => /Gửi mail/.test(sp.textContent || ''));
-      if (labelSpan) labelSpan.textContent = 'Nhắn tin loạt';
-      const icon = b.querySelector('.material-symbols-outlined');
-      if (icon) icon.textContent = 'forum';
-      bind(b, () => promptBulkMessage(getFilteredApplications().filter(a => !isClosed(a))));
-    } else if (/Quy trình/.test(text)) {
-      bind(b, () => {
-        dialog('Cấu hình quy trình tuyển chọn (Pipeline)', `
-          <p class="ei-muted">Tùy chỉnh tên các vòng tuyển chọn cho vị trí <strong>${esc(currentJob.title)}</strong>.</p>
-          ${stages.map((st, i) => field(`stage_${st.id}`, `Vòng ${i + 1}`, st.name)).join('')}
-          <div style="margin-top:12px">
-            <label>Thêm vòng mới
-              <input type="text" name="new_stage" placeholder="Nhập tên vòng bổ sung...">
-            </label>
-          </div>
-        `, 'Lưu quy trình', async form => {
-          try {
-            for (const st of stages) {
-              const updatedName = value(form, `stage_${st.id}`);
-              if (updatedName && updatedName !== st.name) {
-                await updatePipelineStage(st.id, updatedName);
-              }
-            }
-            const newStageName = value(form, 'new_stage');
-            if (newStageName?.trim()) {
-              await createPipelineStage(currentJob.id, newStageName.trim(), stages.length);
-            }
-            toast('Đã cập nhật quy trình tuyển dụng.');
-            await load();
-          } catch (err) { showError(err); }
-        });
-      });
-    }
+  bind(document.querySelector('[data-candidate-action="export"]'), () => exportCandidates(getFilteredApplications()));
+  bind(document.querySelector('[data-candidate-action="message"]'), () => promptBulkMessage(getFilteredApplications().filter(a => !isClosed(a))));
+  bind(document.querySelector('[data-candidate-action="pipeline"]'), () => {
+    dialog('Cấu hình quy trình tuyển chọn (Pipeline)', `
+      <p class="ei-muted">Tùy chỉnh tên các vòng tuyển chọn cho vị trí <strong>${esc(currentJob.title)}</strong>.</p>
+      ${stages.map((st, i) => field(`stage_${st.id}`, `Vòng ${i + 1}`, st.name)).join('')}
+      <div style="margin-top:12px">
+        <label>Thêm vòng mới
+          <input type="text" name="new_stage" placeholder="Nhập tên vòng bổ sung...">
+        </label>
+      </div>
+    `, 'Lưu quy trình', async form => {
+      try {
+        for (const st of stages) {
+          const updatedName = value(form, `stage_${st.id}`);
+          if (updatedName && updatedName !== st.name) {
+            await updatePipelineStage(st.id, updatedName);
+          }
+        }
+        const newStageName = value(form, 'new_stage');
+        if (newStageName?.trim()) {
+          await createPipelineStage(currentJob.id, newStageName.trim(), stages.length);
+        }
+        toast('Đã cập nhật quy trình tuyển dụng.');
+        await load();
+      } catch (err) { showError(err); }
+    });
   });
 
   // Wire Drawer close button
@@ -1275,6 +1277,8 @@ export async function setupCandidates() {
   }
 
   async function load() {
+    empty.hidden = true;
+    document.body.removeAttribute('data-candidates-empty');
     if (boardEl) boardEl.replaceChildren(stateBlock('loading'));
     if (document.body.dataset.candView === 'table') tableHost.replaceChildren(stateBlock('loading'));
     try {
@@ -1285,16 +1289,20 @@ export async function setupCandidates() {
       render();
       if (updatedLine) updatedLine.textContent = `Cập nhật lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
       // If URL had application param or drawer was previously open
-      const urlApp = params.get('application');
-      if (urlApp) void openDrawer(urlApp);
-      else if (selectedAppId) void openDrawer(selectedAppId);
+      if (selectedAppId) void openDrawer(selectedAppId);
       void backfillReviews();
     } catch (err) {
       if (boardEl) boardEl.replaceChildren(stateBlock('error', undefined, () => void load()));
+      if (currentView() === 'table') tableHost.replaceChildren(stateBlock('error', undefined, () => void load()));
       showError(err);
     }
   }
 
   renderJobSelector();
   await load();
+  const applicationId = params.get('application') ?? params.get('cv');
+  if (applicationId) {
+    if (applications.some(item => item.id === applicationId)) await openDrawer(applicationId);
+    else toast('Không tìm thấy đơn ứng tuyển cho vị trí này.');
+  }
 }

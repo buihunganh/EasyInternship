@@ -825,15 +825,10 @@ export async function setupMessages() {
             <li><span class="material-symbols-outlined" aria-hidden="true">school</span><span>${esc(gpaStr)}</span></li>
             <li><span class="material-symbols-outlined" aria-hidden="true">mail</span><span>${esc(partner.email || '')}</span></li>
           </ul>
-          <button type="button" class="ui-btn ui-btn--neutral ui-btn--sm ui-btn--block app-view-candidate-btn">
-            <span>Xem hồ sơ ứng viên chi tiết</span>
+          ${app ? `<a class="ui-btn ui-btn--neutral ui-btn--sm ui-btn--block" href="/pages/candidates/?job=${encodeURIComponent(app.job_id)}&amp;application=${encodeURIComponent(app.id)}">
+            <span>Xem chi tiết ứng viên</span>
             <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
-          </button>`;
-
-        const viewCandidateBtn = overviewCard.querySelector<HTMLButtonElement>('.app-view-candidate-btn');
-        if (viewCandidateBtn && app) {
-          bind(viewCandidateBtn, () => location.assign(`/pages/candidates/?job=${app.job_id}`));
-        }
+          </a>` : ''}`;
       } else {
         // Student view: show Company Overview
         const comp = activeContext?.company;

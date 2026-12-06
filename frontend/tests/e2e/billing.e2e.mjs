@@ -19,6 +19,7 @@ try {
   const errors = [];
   let featured = false;
   let quotaBlocked = false;
+  const pausedJob = { ...job, id: 'a1b2c3d4-e5f6-4a01-b123-000000000005', title: 'Thực tập thiết kế', status: 'paused' };
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(({ user }) => {
     const original = Storage.prototype.getItem;
@@ -43,13 +44,18 @@ try {
       status: 400, headers,
       json: { code: 'PZ001', message: 'Doanh nghiệp đã hết hạn mức tin đang hoạt động. Để đăng thêm tin cùng lúc, hãy mua gói có hạn mức cao hơn.' },
     });
+    if (path.endsWith('/rpc/application_match_scores')) return route.fulfill({ json: [] });
     if (request.method() !== 'GET') return route.fulfill({ status: 204 });
     if (path.endsWith('/profiles')) return route.fulfill({ headers,
       json: [{ ...user, role: 'employer', status: 'active', full_name: 'Nhà tuyển dụng', avatar_path: null }] });
     if (path.endsWith('/company_members')) return route.fulfill({ headers, json: [{ company, member_role: 'owner' }] });
     if (path.endsWith('/jobs') && searchParams.get('select')?.includes('deadline')) {
+      if (page.url().includes('/pages/candidates/')) {
+        return route.fulfill({ headers, json: searchParams.has('status') ? [job] : [job, pausedJob] });
+      }
       return route.fulfill({ headers, json: [quotaBlocked ? { ...job, status: 'paused' } : job] });
     }
+    if (path.endsWith('/pipeline_stages')) return route.fulfill({ headers, json: [{ id: 'stage-1', name: 'Mới', position: 0 }] });
     return route.fulfill({ headers, json: [] });
   });
 
@@ -75,7 +81,7 @@ try {
     } else if (payOnNextCheck) status = 'paid';
     const paid = status === 'paid';
     await route.fulfill({ json: {
-      active_jobs: quotaBlocked ? 5 : 1, max_active_jobs: paid ? 10 : 5, configured: true, mode: 'sandbox', verified: true, feature_enabled: true,
+      active_jobs: quotaBlocked ? (paid ? 10 : 5) : 1, max_active_jobs: paid ? 10 : 5, configured: true, mode: 'sandbox', verified: true, feature_enabled: true,
       packages: [quotaBlocked ? { ...plan, max_active_jobs: 5 } : plan, { ...plan, code: 'plus', name: 'Plus', max_active_jobs: 100 }],
       pending: status === 'pending' ? order : null,
       active: paid ? { package_name: plan.name, active_until: '2030-01-31T00:00:00Z',
@@ -103,6 +109,7 @@ try {
   await expect(history).toHaveCount(0);
   await expect(dialog.getByRole('heading', { name: 'Miễn phí', exact: true })).toBeVisible();
   await expect(dialog.getByText('Tối đa 10 tin hoạt động', { exact: true })).toBeVisible();
+  await expect(plans).toContainText('có thể đăng thêm 9 tin');
   assert.equal(await dialog.locator('.app-dialog-content').evaluate(body => body.scrollWidth <= body.clientWidth), true);
   assert.equal(await plans.evaluate(list => list.scrollWidth > list.clientWidth), true);
   await plans.getByRole('button', { name: 'Chọn gói: Plus' }).focus();
@@ -167,7 +174,45 @@ try {
     .toContainText('Tối đa 5 tin hoạt động');
   await expect(buy).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Chọn gói: Plus', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Gói đăng tin', exact: true }).click();
+  await choose.click();
+  const equalQuotaPlan = plans.getByRole('article').filter({ has: page.getByRole('heading', { name: plan.name, exact: true }) });
+  await expect(buy).toBeVisible();
+  await expect(equalQuotaPlan).toContainText('có thể đăng thêm 0 tin');
+  await expect(equalQuotaPlan).toContainText('Ưu tiên hiển thị 1 tin nổi bật');
+  await page.keyboard.press('Escape');
+  status = 'paid';
+  await page.getByRole('button', { name: `Mở lại nhận đơn: ${job.title}`, exact: true }).click();
+  await expect(heading).toHaveText('Hạn mức đăng tin');
+  await expect(dialog.getByRole('alert')).toContainText('Tạm dừng 1 tin đang tuyển');
+  await expect(dialog.getByText(/Bạn có thể mua gói khác sau/)).toBeVisible();
+  await expect(plans.getByRole('button')).toHaveCount(0);
   assert.equal(actions.filter(action => action === 'start').length, checkoutCount);
+
+  await page.goto(`${app}/pages/candidates/`);
+  await expect(page.locator('#candidateCompany')).toHaveText(company.name);
+  await expect(page.locator('#candidatePositionStatus')).toHaveText('Đang tuyển');
+  await expect(page.getByRole('heading', { name: 'Vị trí này chưa có ứng viên' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Xem tin tuyển dụng', exact: true })).toHaveAttribute('href', new RegExp(job.id));
+  await expect(page.locator('.candidate-metrics')).toBeHidden();
+  const toolbar = page.getByRole('group', { name: 'Thao tác với ứng viên' });
+  await toolbar.getByRole('button', { name: 'Quy trình', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText(job.title);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: `Chọn vị trí tuyển dụng: ${job.title}` }).click();
+  await page.getByRole('dialog').getByRole('combobox').selectOption(pausedJob.id);
+  await page.getByRole('dialog').getByRole('button', { name: 'Xem ứng viên', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#candidatePositionTitle')).toHaveText(pausedJob.title);
+  await expect(page.locator('#candidatePositionStatus')).toHaveText('Tạm dừng');
+  await expect(page.getByRole('link', { name: 'Xem tin tuyển dụng', exact: true })).toHaveAttribute('href', new RegExp(pausedJob.id));
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(toolbar.getByRole('button', { name: 'Nhắn tin loạt' })).toBeVisible();
+    assert.ok(await page.locator('.cand-header').evaluate(header =>
+      header.scrollWidth <= header.clientWidth && header.getBoundingClientRect().right <= innerWidth));
+  }
   assert.deepEqual(errors, []);
   console.log('Billing overview, plan comparison, order history, checkout and featured jobs E2E passed.');
 } finally {

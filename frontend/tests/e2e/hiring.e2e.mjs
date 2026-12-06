@@ -47,15 +47,22 @@ try {
   await login(page, owner.email, DEMO_PASSWORD);
   await page.goto(`${APP}/pages/candidates/?job=${job.id}`); await ready(page);
   await board().getByText('Ứng Viên Hiring').first().waitFor();
+  await page.getByRole('button', { name: 'Bảng', exact: true }).click();
+  await page.locator('[data-cand-row]').first().getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
+  await expect(drawer.getByRole('button', { name: 'Xem CV', exact: true })).toBeVisible();
+  await expect(page.locator('#a4-cv-sheet')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Kanban', exact: true }).click();
   step('candidate board lists the applicant (design sample filters are cleared)');
 
   await openCandidate();
-  await expect(drawer.locator('[data-cv-name]')).toHaveText('CV trực tuyến');
   await expect(drawer.locator('[data-rubric-summary]')).toHaveText('Chưa đánh giá');
   await expect(drawer.locator('[data-rubric-criteria]')).toBeHidden();
   await expect(drawer.locator('[data-rubric-note]')).toBeHidden();
-  await drawer.getByRole('button', { name: 'Toàn màn hình' }).click();
-  await expect(page.getByRole('dialog', { name: 'CV — Ứng Viên Hiring' })).toBeVisible();
+  await drawer.getByRole('button', { name: 'Xem CV', exact: true }).click();
+  const submittedSheet = page.getByRole('dialog', { name: 'CV — Ứng Viên Hiring' }).locator('#a4-cv-sheet');
+  await expect(submittedSheet.locator('#preview-name')).toHaveText('ỨNG VIÊN HIRING');
+  await expect(submittedSheet.getByRole('heading', { name: 'Học vấn' })).toBeVisible();
   await page.keyboard.press('Escape');
   assert.ok((await settle(async () => (await app()).viewed_at)), 'viewed_at not set');
   assert.equal((await app()).status, 'cv_viewed');

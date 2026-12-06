@@ -5,17 +5,22 @@ body[data-page=candidates] main{overflow:visible;background:var(--ui-page)}
 body[data-page=candidates] main>.candidate-workspace{padding-top:var(--ui-space-6)}
 .candidate-workspace{padding:var(--ui-space-5) var(--ui-space-6);gap:var(--ui-space-3);max-width:1800px;margin:0 auto}
 
-/* Title row: plain, no card */
-.candidate-workspace>div:first-child{padding:0;background:transparent;box-shadow:none;border-radius:0;gap:var(--ui-space-4)}
+.cand-header{min-width:0;padding:var(--ui-space-4) var(--ui-space-5);border:1px solid var(--ui-border);border-radius:var(--ui-radius-card);background:var(--ui-surface)}
+.cand-header__intro,.cand-header__toolbar,.cand-header__actions,.cand-position,.cand-header__meta{display:flex;align-items:center;flex-wrap:wrap}
+.cand-header__intro,.cand-header__toolbar{justify-content:space-between;gap:var(--ui-space-3)}
 .candidate-workspace h1{margin:0;font-size:var(--ui-text-2xl);font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--ui-text)}
-.candidate-workspace>div:first-child .rounded-full.bg-tertiary-container\/30,
-.candidate-workspace>div:first-child .animate-pulse{animation:none}
-.candidate-workspace>div:first-child>div:first-child>div:first-child>span:first-child{background:var(--ui-success-soft);color:var(--ui-success);font-weight:600}
+.cand-header__meta{gap:var(--ui-space-2);color:var(--ui-muted);font-size:var(--ui-text-xs);overflow-wrap:anywhere}
+#candidateCompany{font-weight:600;color:var(--ui-text)}
+#candidateCompany:not(:empty)+#candidateUpdated:not(:empty){border-inline-start:1px solid var(--ui-border);padding-inline-start:var(--ui-space-2)}
+.cand-header__toolbar{border-top:1px solid var(--ui-border);margin-top:var(--ui-space-3);padding-top:var(--ui-space-3)}
+.cand-position{min-width:0;max-width:100%;gap:var(--ui-space-2);overflow-wrap:anywhere}
+.cand-position :empty,.cand-header__meta :empty{display:none}
+.cand-header__actions{gap:var(--ui-space-1)}
+.cand-header__actions .ui-btn{padding-inline:var(--ui-space-2)}
+.cand-header__actions .material-symbols-outlined{font-size:18px}
 .candidate-workspace button{min-height:var(--ui-control-h-sm);line-height:1.4}
-.candidate-workspace>div:first-child>div:last-child button{border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-pill);background:var(--ui-surface);box-shadow:none;color:var(--ui-text);font-weight:600}
-.candidate-workspace>div:first-child>div:last-child button:hover{background:var(--ui-subtle)}
-.candidate-workspace>div:first-child .material-symbols-outlined{color:var(--ui-muted)!important}
-#jobSelectorBtn{flex-wrap:wrap;text-align:left;box-shadow:none;max-width:100%;border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-pill);background:var(--ui-surface)}
+#jobSelectorBtn{max-width:100%;min-width:0;text-align:left;white-space:normal}
+#candidatePositionTitle{min-width:0;overflow-wrap:anywhere}
 
 /* Stat strip: one card, hairline dividers, no icon tiles */
 .candidate-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0!important;background:var(--ui-surface);border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow-card);overflow:hidden}
@@ -79,7 +84,6 @@ body[data-page=candidates] #candidateDrawer{position:fixed;inset:calc(var(--ui-h
 #candidateDrawer>div:first-child>div:first-child>span:first-child{background:transparent;color:var(--ui-muted)}
 #candidateDrawer h3{font-size:var(--ui-text-xl);line-height:1.3;font-weight:600;color:var(--ui-text)}
 #candidateDrawer img{border-radius:50%;box-shadow:none}
-#candidateDrawer [data-cv-name]{overflow-wrap:anywhere}
 #candidateDrawer .bg-surface-container-low{background:var(--ui-subtle);border-radius:var(--ui-radius-card);box-shadow:inset 0 0 0 1px var(--ui-border)}
 #candidateDrawer .bg-surface-container-lowest{background:var(--ui-surface)}
 #candidateDrawer button:not(#closeDrawerBtn){min-height:var(--ui-control-h-sm);border-radius:var(--ui-radius-pill);font-weight:600}
@@ -102,11 +106,10 @@ body[data-page=candidates] #candidateDrawer{position:fixed;inset:calc(var(--ui-h
 }
 @media(max-width:600px){
   .candidate-workspace{padding:0 16px}
-  .candidate-workspace>div:first-child{padding:12px 0}
-  .candidate-workspace>div:first-child>div:first-child{flex-wrap:wrap;gap:8px}
-  .candidate-workspace>div:first-child>div:first-child>div:first-child{width:100%}
-  .candidate-workspace>div:first-child>div:last-child{width:100%;justify-content:flex-start}
-  #jobSelectorBtn{border-radius:12px}
+  .cand-header{padding:var(--ui-space-3)}
+  .cand-header__intro{align-items:flex-start;flex-direction:column;gap:var(--ui-space-1)}
+  .cand-header__actions{gap:0}
+  .cand-header__actions .ui-btn{min-height:var(--ui-control-h);padding-inline:var(--ui-space-1);font-size:var(--ui-text-xs)}
 }
 /* wide screens: the 5 kanban columns share the width instead of clipping the last one */
 @media(min-width:1280px){
@@ -119,6 +122,8 @@ body[data-page=candidates] #candidateDrawer{position:fixed;inset:calc(var(--ui-h
 
 /* ── Views: table (candidateTable.ts) and kanban; body[data-cand-view] is set by pipeline.ts render() ───────── */
 body[data-cand-view=table] .candidate-board{display:none!important}
+body[data-candidates-empty] :is(.candidate-metrics,.candidate-filters,.cand-viewbar,.candidate-board,.cand-table-view),
+.candidate-workspace>.ui-empty[hidden]{display:none!important}
 body[data-cand-view=board] .cand-table-view{display:none}
 .cand-table-view{flex:1 1 auto;min-width:0}
 
@@ -223,3 +228,7 @@ body .cand-danger:hover{background:var(--ui-danger-soft)}
 .cand-card--closed{opacity:.6}
 .cand-card--closed:hover,.cand-card--closed:focus-visible{opacity:1}
 .cand-status-chip{align-self:flex-start;margin-top:4px}
+.app-dialog.cand-cv-dialog{width:min(720px,calc(100% - var(--ui-space-4)));max-width:100%}
+.cand-cv-dialog .app-dialog-content{background:var(--ui-page);padding:var(--ui-space-3)}
+.cand-cv-dialog #a4-cv-sheet{display:flex;flex-direction:column;width:100%;min-width:0;box-sizing:border-box;aspect-ratio:210/297;margin:0 auto;padding:clamp(16px,4vw,32px);background:var(--ui-surface);border:1px solid var(--ui-border);box-shadow:var(--ui-shadow-card)}
+.cand-cv-dialog iframe{display:block;width:100%;height:65vh;margin-top:var(--ui-space-2);border:0;background:var(--ui-surface)}

@@ -13,6 +13,7 @@
 
 **Watch out**
 - `authForms.ts` owns both role switchers. Left/Right arrows move focus, and Enter/Space selects the focused role. Selection updates the email guidance and, on registration, the submit label and role sent to sign-up.
+- The login and registration forms lead directly with the action and role selector. Registration asks “Bạn muốn tạo tài khoản cho ai?”.
 - After login: employers without a company go to `/pages/company-settings/`; `next` is used only if it passes `safeReturnPath()` and the role may open it.
 - Pending or suspended accounts are signed out again with a clear message (BR-02, BR-03).
 - No social or SSO sign-in: no provider is configured in Supabase Auth, so login and register only offer e-mail + password. Add the buttons back (markup + a handler) when a provider is enabled.

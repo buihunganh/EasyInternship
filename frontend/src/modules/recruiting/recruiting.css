@@ -151,15 +151,11 @@ body[data-page=post-job] main>div>section .uppercase,body[data-page=post-job] ma
 /* Top actions: only the submit button at the bottom stays filled */
 body[data-page=post-job] main>div>section button{min-height:var(--ui-control-h-sm);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-pill);background:var(--ui-surface);color:var(--ui-text);font-weight:600;box-shadow:none}
 body[data-page=post-job] main>div>section button:hover{background:var(--ui-subtle)}
-/* Stepper: one hairline strip instead of four tinted cards */
-body[data-page=post-job] main>div>section .grid{gap:0;background:var(--ui-surface);border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow-card);overflow:hidden;padding:0}
-body[data-page=post-job] main>div>section .grid>div{border-radius:0;background:transparent;opacity:1;padding:var(--ui-space-3) var(--ui-space-4);box-shadow:none}
-body[data-page=post-job] main>div>section .grid>div+div{border-left:1px solid var(--ui-border)}
-body[data-page=post-job] main>div>section .grid>div>div:first-child{width:28px;height:28px;font-size:var(--ui-text-sm);background:var(--ui-sunken);color:var(--ui-muted)}
-body[data-page=post-job] main>div>section .grid>div:first-child>div:first-child{background:var(--ui-ink);color:var(--ui-on-accent)}
-body[data-page=post-job] main>div>section .grid>div>div.absolute{display:none}
-body[data-page=post-job] main>div>section .grid p{margin:0;color:var(--ui-muted);font-size:var(--ui-text-xs);font-weight:500}
-body[data-page=post-job] main>div>section .grid p+p{color:var(--ui-text);font-size:var(--ui-text-sm);font-weight:600}
+body[data-page=post-job] .rc-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--ui-space-1);margin-top:var(--ui-space-3)}
+body[data-page=post-job] .rc-steps button{border:0;border-bottom:2px solid var(--ui-border);border-radius:0;background:transparent;padding:var(--ui-space-2);color:var(--ui-muted)}
+body[data-page=post-job] .rc-steps button[aria-current=step]{border-color:var(--ui-primary);color:var(--ui-primary)}
+body[data-page=post-job] #jobForm [hidden]{display:none!important}
+body[data-page=post-job] #jobForm h2{scroll-margin-top:calc(var(--ui-header-h) + var(--ui-space-5))}
 /* Form sections = form cards */
 body[data-page=post-job] #jobForm{gap:var(--ui-space-3)}
 body[data-page=post-job] #jobForm>div:not(:last-child){padding:var(--ui-space-6);background:var(--ui-surface);border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow-card);gap:var(--ui-space-5)}
@@ -190,9 +186,7 @@ body[data-page=post-job] .post-job-preview img{border-radius:var(--ui-radius-med
 body[data-page=post-job] .post-job-preview .rounded-full[class*="bg-error"]{background:var(--ui-signal-soft);color:var(--ui-signal)}
 @media(max-width:767px){
   body[data-page=post-job] #jobForm>div:not(:last-child){padding:var(--ui-space-4);border-radius:0}
-  body[data-page=post-job] main>div>section .grid{grid-template-columns:1fr 1fr}
-  body[data-page=post-job] main>div>section .grid>div:nth-child(3){border-left:0}
-  body[data-page=post-job] main>div>section .grid>div:nth-child(n+3){border-top:1px solid var(--ui-border)}
+  body[data-page=post-job] .rc-steps{grid-template-columns:1fr 1fr}
   body[data-page=post-job] #jobForm>div:last-child{bottom:calc(var(--ui-space-2) + 56px)}
 }
 

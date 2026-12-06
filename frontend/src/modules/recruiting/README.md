@@ -9,18 +9,27 @@
 | `dashboard.ts` | employer dashboard (own markup, ids `employer-*`): stat strip, 30-day applications chart (`#employer-charts`, `applicationsByDay` in `api.ts`), "Ứng viên phù hợp" card, pill filters, job table rows (`[data-job-id]`) with pause / resume / close / duplicate / delete / submit, Excel export, today's interviews |
 | `posting.ts` | post-job form → draft insert/update, `ensure_skill` skills, screening questions + answer keys, `submit_job`, rejection reason, live-edit warning, live preview, quality score |
 | `companySettings.ts` + `company-settings.css` | create/edit company, page content (`companies.profile`), GPKD upload + `submit_company_verification`, team members |
-| `pipeline.ts` + `candidates.css` | candidate board — real ATS pipeline (Phase 7): KPI tiles count by kanban column name, drawer actions, scorecards, offers, talent search, Excel export, search box and the Bảng / Kanban toggle |
+| `pipeline.ts` + `candidates.css` | candidate board — company and selected job status in the header, KPI tiles by kanban column, drawer actions, scorecards, offers, talent search, Excel export, search box and the Bảng / Kanban toggle |
 | `candidateTable.ts` | table view of the board: "Đang xét" / per-stage / "Đã loại" tabs with counts, sortable columns (name, match, GPA, scorecard score, applied), row selection with bulk Chuyển vòng / Nhắn tin / Xuất Excel / Từ chối, 25 rows a page; a row opens the same drawer, `order()` feeds the drawer's Trước / Sau |
 | `recruiting.css` | UI refresh styles: employer dashboard (`rc-*` classes, stat strip, job table) and post-job restyle; linked from employer and post-job |
 | `shortcuts.ts` | dashboard design links about applicants → candidates board |
 
 **Data:** `companies`, `company_members`, `company_documents` (+ storage `company-documents/<company_id>/`, `company-assets/<company_id>/`), `jobs`, `job_skills`, `screening_questions` / `screening_question_keys`, `applications` (counts), RPC `company_interviews`.
 
+**AI description:** `posting.ts` asks for a prompt and sends it with the job title through `api.ts` to
+`job-description`. The employer can edit the suggestion in the preview before applying it to the
+unsaved description. See [Gemini deployment](../../../../backend/README.md#writing-with-gemini).
+
+The job form supports moving between four steps and submitting from the last step. For vacancies with no applications the candidate board shows one empty state with a link to the listing.
+**Xem chi tiết** opens the recruiting drawer with the AI review and scorecard. **Xem CV** opens the submitted PDF or shows the CV snapshot in the builder's A4 layout.
+
 **Gói đăng tin:** `billing.ts` opens **Thanh toán** from the employer dashboard for company owners and managers.
 The overview shows the current package, quota, pending checkout and recent transactions. **Chọn gói đăng tin**
-compares the free tier with published packages. Checkouts and history details open in their own views.
+compares plans and shows how many additional listings each allows at the current usage before checkout.
+Checkouts and history details open in their own views.
 At the active-listing limit, database publishing and resuming are blocked. The dashboard and post form
-open the package comparison for owners and managers, or tell team members whom to contact.
+show how many listings to pause. Free-tier managers can choose a plan with room for another listing.
+Managers on a paid plan see when they can buy again. Other members are directed to their manager.
 It uses `posting-billing` through `api.ts` for package prices, checkout and recent orders.
 Supabase activates packages after SePay confirms the transfer. While a paid package is active,
 managers can select one public, open job using **Đưa lên nổi bật** in the dashboard and remove the

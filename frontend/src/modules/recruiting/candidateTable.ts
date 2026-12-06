@@ -102,7 +102,7 @@ export function createCandidateTable(host: HTMLElement, actions: CandidateTableA
       ? el('span', { className: `ui-chip ${chip}` }, applicationStatusLabel[app.status] ?? app.status)
       : el('span', { className: 'cand-stage' }, stageName);
 
-    const view = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm' }, 'Xem hồ sơ');
+    const view = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm' }, 'Xem chi tiết');
     view.addEventListener('click', () => actions.open(app.id));
     const move = el('button', { type: 'button', className: 'ui-btn ui-btn--sm cand-outline', disabled: isClosed(app) }, 'Chuyển vòng');
     move.addEventListener('click', () => actions.move(app));
