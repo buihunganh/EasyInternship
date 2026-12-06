@@ -218,3 +218,8 @@ body .cand-danger:hover{background:var(--ui-danger-soft)}
 .cand-ai-review .cand-ai-review__toggle{align-self:flex-start;padding-inline:0}
 .cand-ai-review__empty{margin:0;font-size:var(--ui-text-sm);color:var(--ui-muted)}
 .cand-ai-review .cvr-skill{background:var(--ui-surface)}
+
+/* Kanban: finished applications (pipeline.ts cardElement) */
+.cand-card--closed{opacity:.6}
+.cand-card--closed:hover,.cand-card--closed:focus-visible{opacity:1}
+.cand-status-chip{align-self:flex-start;margin-top:4px}

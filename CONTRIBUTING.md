@@ -166,6 +166,14 @@ Update this table in the same PR when you add a key.
 - Use the `--ui-*` variables from `styles/tokens.css` for colours, radius and spacing. Don't hard-code values.
 - Tailwind classes only work if they're already in `styles/generated/<page>.css`. Don't add new ones.
 - `npm run test:design` checks body colours, primary buttons and 390px overflow on every page.
+- **Icons (Material Symbols).** Pages download only the icons the code uses: `frontend/scripts/font-links.mjs` (a Vite
+  plugin) scans `frontend/src`, `frontend/pages` and `index.html` on every build and dev request and writes the Google
+  Fonts link with `icon_names=`. It finds text inside `material-symbols-*` elements, TS/JS string literals that are
+  exactly an icon name, and CSS `content: "<icon>"`. So write icon names **in full** (`'expand_more'`), never build them
+  from pieces (`'expand_' + dir`): a name the scan can't see renders as plain text. Names are checked against
+  `frontend/scripts/material-symbols-names.txt`; a brand-new Google icon needs its name added there. Only the
+  `FILL` axis varies (0/1); weight, grade and optical size are fixed at 400 / 0 / 24. Inter loads as one variable
+  font (400–900) on every page; the plugin rewrites whatever font link a page's HTML has.
 
 ### 5.3 Element ids and dialogs
 

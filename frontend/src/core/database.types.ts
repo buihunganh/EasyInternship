@@ -1861,6 +1861,7 @@ export type Database = {
           created_at: string
           id: string
           job_id: string
+          kind: string | null
           name: string
           position: number
         }
@@ -1869,6 +1870,7 @@ export type Database = {
           created_at?: string
           id?: string
           job_id: string
+          kind?: string | null
           name: string
           position?: number
         }
@@ -1876,6 +1878,7 @@ export type Database = {
           created_at?: string
           id?: string
           job_id?: string
+          kind?: string | null
           name?: string
           position?: number
         }
@@ -3055,7 +3058,7 @@ export type Database = {
         Returns: undefined
       }
       move_application_stage: {
-        Args: { p_application: string; p_stage: string }
+        Args: { p_application: string; p_note?: string; p_stage: string }
         Returns: undefined
       }
       rate_intern: {

@@ -366,8 +366,10 @@ export const markApplicationViewed = (applicationId: string) =>
 export const updateApplicationStatus = (applicationId: string, status: Enums<'application_status'>, note?: string) =>
   rpc('update_application_status', { p_application: applicationId, p_status: status, p_note: note || null });
 
-export const moveApplicationStage = (applicationId: string, stageId: string) =>
-  rpc('move_application_stage', { p_application: applicationId, p_stage: stageId });
+/** Move a card to a kanban column. The note goes to the status history; a card still "applied" / "cv_viewed" moved to a
+    later column becomes "shortlisted" (migration …070000_ats_stage_sync). Status changes move cards on their own. */
+export const moveApplicationStage = (applicationId: string, stageId: string, note?: string) =>
+  rpc('move_application_stage', { p_application: applicationId, p_stage: stageId, p_note: note?.trim() || null });
 
 export interface ScheduleInterviewParams {
   scheduled_at: string;

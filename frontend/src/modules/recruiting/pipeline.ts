@@ -447,6 +447,13 @@ export async function setupCandidates() {
     const schoolEl = nameEl?.nextElementSibling as HTMLElement | null;
     if (schoolEl) schoolEl.textContent = uniName;
 
+    // Finished applications keep their column but say so: hired (green), rejected / withdrawn / declined offer (dimmed)
+    c.classList.toggle('cand-card--closed', isClosed(app));
+    if (app.status === 'hired' || isClosed(app)) {
+      schoolEl?.after(el('span', { className: `ui-chip ${app.status === 'hired' ? 'ui-chip--success' : 'ui-chip--neutral'} cand-status-chip` },
+        applicationStatusLabel[app.status] ?? app.status));
+    }
+
     // Match score chip
     const matchEl = c.querySelector('.font-label-sm.font-bold, .font-label-sm.font-medium, [class*="Match"]') as HTMLElement | null;
     if (matchEl) {
@@ -611,11 +618,8 @@ export async function setupCandidates() {
       const note = value(form, 'note');
       if (!targetStageId) return;
       try {
-        await moveApplicationStage(app.id, targetStageId);
-        if (note.trim()) {
-          // If a note was added, log it in status
-          await updateApplicationStatus(app.id, app.status, note.trim()).catch(() => {});
-        }
+        // The note is kept in the status history by the RPC (it used to be lost for most statuses)
+        await moveApplicationStage(app.id, targetStageId, note);
         toast('Đã cập nhật vòng tuyển dụng.');
         await load();
       } catch (err) {
