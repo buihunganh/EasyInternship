@@ -10,8 +10,10 @@ import { formatStipend, jobStatusLabel, workTypeLabel } from '../../core/format'
 import { el } from '../../core/render';
 import { publicUrl } from '../../core/supabase';
 import { initialsAvatar } from '../../core/layout/siteHeader';
+import { showPostingQuotaError } from './billing';
 import {
-  getJobForEdit, listIndustries, myCompany, partnerUniversities, replaceQuestions, saveJob, submitJob, syncSkills,
+  getJobForEdit, listIndustries, myCompany, partnerUniversities,
+  replaceQuestions, saveJob, submitJob, syncSkills,
   type EditableJob, type JobFields, type QuestionInput,
 } from './api';
 
@@ -291,8 +293,8 @@ export async function setupPosting() {
       jobId = await saveJob(company!.id, jobId, f);
       await syncSkills(jobId, tagTexts(skillsHost));
       if (!questionsLocked) await replaceQuestions(jobId, questions);
-      if (submitting) await submitJob(jobId);
       history.replaceState(null, '', `${location.pathname}?id=${jobId}`);
+      if (submitting) await submitJob(jobId);
       job = await getJobForEdit(jobId);
       if (job) { renderBanner(job); fill(job); renderQuestions(); refresh(); }
       if (status) status.textContent = `Đã lưu lúc ${new Date().toLocaleTimeString('vi-VN')} · ${jobStatusLabel[job?.status ?? 'draft']}`;
@@ -302,7 +304,7 @@ export async function setupPosting() {
         toast('Đã lưu. Tin được gửi duyệt lại do có thay đổi nội dung quan trọng.');
       } else toast(submit ? 'Đã cập nhật tin tuyển dụng.' : 'Đã lưu bản nháp.');
     } catch (error) {
-      showError(error);
+      if (!showPostingQuotaError(error, company!)) showError(error);
     } finally { saving = false; }
   }
 

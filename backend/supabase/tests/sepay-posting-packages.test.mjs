@@ -11,11 +11,13 @@ const CATALOG = JSON.stringify([
 describe('SePay posting packages', () => {
   let db;
   let admin;
+  let freeCatalog;
   let id = 0;
 
   before(async () => {
     db = await createDb();
     admin = await db.makeAdmin();
+    freeCatalog = JSON.stringify((await db.one("select value from public.platform_settings where key = 'posting_packages'")).value);
     await db.sql("update public.platform_settings set value = $1::jsonb where key = 'posting_packages'", [CATALOG]);
   });
   after(async () => { await db?.raw.close(); });
@@ -124,6 +126,29 @@ describe('SePay posting packages', () => {
     await db.rpc(owner, 'change_job_status', { p_job: second, p_status: 'paused' });
     await assert.rejects(db.rpc(owner, 'change_job_status', { p_job: second, p_status: 'active' }), /hết hạn mức/);
     assert.equal((await db.one('select status from public.jobs where id = $1', [first])).status, 'active');
+  });
+
+  it('allows five free active listings and requires more capacity for a sixth even without a paid catalog', async () => {
+    const setCatalog = value => db.sql("update public.platform_settings set value = $1::jsonb where key = 'posting_packages'", [value]);
+    await setCatalog(freeCatalog);
+    try {
+      const { company, owner } = await db.verifiedCompany(admin);
+      assert.equal((await db.one('select private.posting_limit($1) as quota', [company])).quota, 5);
+      const live = [];
+      for (let slot = 0; slot < 5; slot++) live.push(await db.activeJob(admin, owner, company));
+      const [{ id: draft }] = await db.q(owner, 'insert into public.jobs (company_id, title, description) values ($1, $2, $3) returning id',
+        [company, 'Tin thứ sáu', 'Mô tả công việc thực tập dành cho sinh viên. '.repeat(3)]);
+      const quotaError = { code: 'PZ001', message: /hết hạn mức/ };
+      await assert.rejects(db.rpc(owner, 'submit_job', { p_job: draft }), quotaError);
+      assert.equal((await db.one('select status from public.jobs where id = $1', [draft])).status, 'draft');
+      await db.rpc(owner, 'change_job_status', { p_job: live[0], p_status: 'paused' });
+      await db.rpc(owner, 'submit_job', { p_job: draft });
+      await db.rpc(admin, 'moderate_job', { p_job: draft, p_approve: true });
+      await assert.rejects(db.rpc(owner, 'change_job_status', { p_job: live[0], p_status: 'active' }), quotaError);
+      assert.equal((await db.one('select private.posting_job_count($1) as count', [company])).count, 5);
+    } finally {
+      await setCatalog(CATALOG);
+    }
   });
 
   it('lets only a paid manager feature one public job and prioritizes it in the default search', async () => {

@@ -13,7 +13,7 @@ import { el, stateBlock, verifiedBadge } from '../../core/render';
 import { areaChart } from '../../core/ui/charts';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { publicUrl } from '../../core/supabase';
-import { openPostingBilling } from './billing';
+import { openPostingBilling, showPostingQuotaError } from './billing';
 import {
   applicationsByDay, companyJobCount, departments, applicationStats, changeJobStatus, companyFunnel, companyJobs, deleteDraft, duplicateJob, myCompany,
   searchCandidates, startConversation, submitJob, todayInterviews,
@@ -182,7 +182,7 @@ export async function setupDashboard() {
     if (canFeatureJob && job.status === 'active' && !job.university_id && (!job.deadline || Date.parse(job.deadline) > Date.now())) {
       const promote = el('button', { className: 'ui-btn ui-btn--tertiary ui-btn--sm', type: 'button',
         'aria-label': `Đưa lên nổi bật: ${job.title}`, 'aria-haspopup': 'dialog' }, 'Đưa lên nổi bật');
-      bind(promote, () => openPostingBilling(id, job));
+      bind(promote, () => openPostingBilling(id, { candidate: job }));
       links.append(promote);
     }
     const c = el('div', { className: 'ui-row rc-job' },
@@ -206,7 +206,10 @@ export async function setupDashboard() {
       b.setAttribute('aria-label', `${title}: ${job.title}`);
       bind(b, run); return b;
     };
-    const act = (fn: () => Promise<unknown>, done: string) => async () => { try { await fn(); toast(done); await load(); } catch (error) { showError(error); } };
+    const act = (fn: () => Promise<unknown>, done: string) => async () => {
+      try { await fn(); toast(done); await load(); }
+      catch (error) { if (!showPostingQuotaError(error, company!)) showError(error); }
+    };
     const buttons: HTMLButtonElement[] = [make('content_copy', 'Sao chép tin', act(() => duplicateJob(job.id), 'Đã tạo bản sao ở dạng nháp.'))];
     if (job.status === 'active') buttons.push(make('pause_circle', 'Tạm dừng nhận đơn', act(() => changeJobStatus(job.id, 'paused'), 'Đã tạm dừng nhận đơn.')));
     if (job.status === 'paused') buttons.push(make('play_circle', 'Mở lại nhận đơn', act(() => changeJobStatus(job.id, 'active'), 'Đã mở lại nhận đơn.')));

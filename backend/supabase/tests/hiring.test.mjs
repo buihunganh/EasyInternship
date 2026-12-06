@@ -1,5 +1,5 @@
 // BR-20 … BR-31: applying, the application state machine, interviews, scorecards, offers.
-import { describe, it, before } from 'node:test';
+import { describe, it, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDb, rejects } from './harness.mjs';
 
@@ -7,7 +7,6 @@ let db, admin, owner, company;
 before(async () => {
   db = await createDb();
   admin = await db.makeAdmin('admin@example.com');
-  ({ owner, company } = await db.verifiedCompany(admin));
 });
 
 const appStatus = async id => (await db.one('select status from public.applications where id = $1', [id])).status;
@@ -31,6 +30,8 @@ async function jobWithQuestions() {
 }
 
 describe('applying (BR-20 … BR-23, BR-27)', () => {
+  beforeEach(async () => { ({ owner, company } = await db.verifiedCompany(admin)); });
+
   it('BR-20: only students apply, and only to active jobs', async () => {
     const job = await db.activeJob(admin, owner, company);
     await rejects(db.rpc(owner, 'apply_to_job', { p_job: job }), /sinh viên/);
@@ -102,7 +103,10 @@ describe('applying (BR-20 … BR-23, BR-27)', () => {
 
 describe('pipeline (BR-24 … BR-31)', () => {
   let job;
-  before(async () => { job = await db.activeJob(admin, owner, company); });
+  before(async () => {
+    ({ owner, company } = await db.verifiedCompany(admin));
+    job = await db.activeJob(admin, owner, company);
+  });
 
   it('BR-24: terminal states are final', async () => {
     const student = await db.studentWithCv();

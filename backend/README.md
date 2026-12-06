@@ -94,11 +94,10 @@ then **Mở bán** to offer it to verified companies. **Ngừng bán** hides the
 An open order quotes the price and benefits for 30 minutes. A single transfer of the exact VND
 amount to the quoted receiving account activates the package. The bank's booking time determines
 whether it arrived before the deadline. An administrator can review wrong amounts, unknown codes,
-second transfers and transfers received after expiry or cancellation. The free limit starts when a
-valid paid package is first offered and stays in force after sales stop. Existing live jobs stay
-published if a package ends. The limit applies
-when a company submits, activates or resumes an additional listing. Each company can buy another
-package when its current one ends.
+second transfers and transfers received after expiry or cancellation. The free tier defaults to
+five active listings. The database checks the limit when a company submits, activates or resumes
+an additional listing. Previously published listings stay online if a package ends. Each company
+can buy another package when its current one ends.
 
 Admins can see package orders in **Đơn gói đăng tin**, including the company, quoted price, payment
 status and end of the package. Pending or cancelled orders remain visible in the same history.

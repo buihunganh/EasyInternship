@@ -52,7 +52,7 @@ insert into public.platform_settings (key, value, description) values
    'Kanban columns created for every new job'),
   ('commission_rate', '0'::jsonb,
    'Placeholder: commission rate per successful hire (UseCase_Admin "Tỷ lệ hoa hồng")'),
-  ('posting_packages', '[{"code": "free", "price_vnd": 0, "max_active_jobs": 3}]'::jsonb,
+  ('posting_packages', '[{"code": "free", "price_vnd": 0, "max_active_jobs": 5}]'::jsonb,
    'Placeholder: job posting packages (UseCase_Admin "gói tin"); pricing is not defined in the diagrams')
 on conflict (key) do nothing;
 

@@ -50,7 +50,7 @@ Demo accounts (all with password `Demo@2026`): `admin@`, `employer@`, `hr.vng@`,
 | D3 | Test database | **A second free Supabase project** used only by tests (Docker is not installed) | P1 |
 | D4 | Hosting for the static site | **Vercel** (any static host works: Netlify, Cloudflare Pages) | P14 |
 | D5 | Transactional e-mail (status updates, job alerts) | **Resend** through Supabase Edge Functions; in-app notifications work without it | P12 |
-| D6 | Posting quotas | Enforce the configured active-listing limit once paid packages are offered. Existing live jobs stay published when a package ends. | SePay posting packages |
+| D6 | Posting quotas | The free tier defaults to five active listings. Existing live jobs stay published when a package ends. | SePay posting packages |
 | D7 | "Tìm kiếm Ứng viên" (talent search) | **Opt-in.** Students choose to be discoverable; only verified companies can search | P1, P7 |
 | D8 | Assumed rules from the schema work | Confirm: live-job edits need re-approval; knockout answers flag but don't auto-reject; students can only message companies they applied to; reviews only from hired interns; unanswered offers count as declined | P5–P9 |
 

@@ -16,7 +16,11 @@
 
 **Data:** `companies`, `company_members`, `company_documents` (+ storage `company-documents/<company_id>/`, `company-assets/<company_id>/`), `jobs`, `job_skills`, `screening_questions` / `screening_question_keys`, `applications` (counts), RPC `company_interviews`.
 
-**Gói đăng tin:** `billing.ts` opens from the employer dashboard for company owners and managers.
+**Gói đăng tin:** `billing.ts` opens **Thanh toán** from the employer dashboard for company owners and managers.
+The overview shows the current package, quota, pending checkout and recent transactions. **Chọn gói đăng tin**
+compares the free tier with published packages. Checkouts and history details open in their own views.
+At the active-listing limit, database publishing and resuming are blocked. The dashboard and post form
+open the package comparison for owners and managers, or tell team members whom to contact.
 It uses `posting-billing` through `api.ts` for package prices, checkout and recent orders.
 Supabase activates packages after SePay confirms the transfer. While a paid package is active,
 managers can select one public, open job using **Đưa lên nổi bật** in the dashboard and remove the
