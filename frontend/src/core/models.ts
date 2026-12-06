@@ -25,5 +25,5 @@ export interface CvContent {
   theme: 'modern' | 'minimal' | 'tech';
   color: string;
   avatar?: string;
-  editor?: { fields: Record<string, string>; extras: { id: string; kind: string; title: string; detail: string }[]; removed: string[] };
+  editor?: { fields: Record<string, string>; extras: { id: string; kind: string; title: string; detail: string; data?: Record<string, string> }[]; removed: string[] };
 }

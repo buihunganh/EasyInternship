@@ -88,3 +88,24 @@ test('moving a card keeps its note and marks a new application as passed screeni
     assert.ok(company);
   } finally { await db.raw.close(); }
 });
+
+test('an offer or the end of an application closes open interviews', async () => {
+  const { db, owner, student, app } = await setup();
+  try {
+    await db.rpc(owner, 'schedule_interview', { p_application: app, p_scheduled_at: future(3), p_meeting_url: 'https://meet.example.com/z' });
+    const [{ id: iv }] = await db.sql('select id from public.interviews where application_id = $1', [app]);
+    const [{ send_offer: offer }] = await db.rpc(owner, 'send_offer', { p_application: app, p_start_date: today(10), p_expires_at: future(5) });
+    assert.equal((await db.one('select status from public.interviews where id = $1', [iv])).status, 'cancelled', 'a future interview is moot once an offer is sent');
+    await rejects(db.rpc(student, 'respond_interview', { p_interview: iv, p_rsvp: 'declined' }), /không còn hiệu lực/);
+    await db.rpc(student, 'respond_offer', { p_offer: offer, p_accept: true });
+    assert.equal((await db.one('select status from public.applications where id = $1', [app])).status, 'hired');
+
+    // A past interview is "completed" when the offer goes out
+    const second = await setup();
+    await second.db.rpc(second.owner, 'schedule_interview', { p_application: second.app, p_scheduled_at: future(2), p_meeting_url: 'https://meet.example.com/w' });
+    await second.db.sql(`update public.interviews set scheduled_at = now() - interval '1 day' where application_id = $1`, [second.app]);
+    await second.db.rpc(second.owner, 'send_offer', { p_application: second.app, p_start_date: today(10), p_expires_at: future(5) });
+    assert.equal((await second.db.one('select status from public.interviews where application_id = $1', [second.app])).status, 'completed');
+    await second.db.raw.close();
+  } finally { await db.raw.close(); }
+});

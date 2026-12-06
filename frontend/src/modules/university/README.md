@@ -20,6 +20,7 @@
 - The profile shows the latest three open partner vacancies and upcoming events before the introduction. The vacancy count includes all matches. The faculty list and campus map are specific to HCMUT.
 - Demo data for the 16 universities (profiles, logos, officers `officer.<code>@demo.internships.io`, students, MoUs, events, reports) lives in the dev database only; there is no seed script for it. Logo sources: see "Logo sources" below.
 - `placementStudentCount` embeds `student_profiles!student_profiles_user_id_fkey`: `student_profiles` has two foreign keys to `profiles` (`user_id`, `verified_by`), so an unnamed embed is ambiguous (PostgREST 300) and broke the portal overview.
+- The partnership inquiry form is for companies and guests: students and officers don't get "Liên hệ P. CTSV & Hướng nghiệp" / "Gửi đề xuất" (the contact card keeps address and website).
 - The contact modal markup (`#contact-modal`, `#btn-contact-career`, `#close-modal`, `#cancel-modal`) is kept from the design; `university.ts` now drives it (the design script was removed). Core's generic button handling still skips those ids.
 - Placement KPIs come from the analytics warehouse (refreshed nightly); the portal shows live counts next to them.
 - Excel exports cover placement KPIs (academic-year and live sheets), students, internship reports, and event registrations.

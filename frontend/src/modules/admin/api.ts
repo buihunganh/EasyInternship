@@ -355,7 +355,8 @@ export async function listPostingPackages() {
 // Extend the generated schema locally until the catalog migration reaches the types source.
 type CatalogDatabase = Omit<Database, 'public'> & {
   public: Omit<Database['public'], 'Functions'> & {
-    Functions: Database['public']['Functions'] & {
+    // The generated types now list this RPC, but type p_duration_days as number; null (the free package) is valid
+    Functions: Omit<Database['public']['Functions'], 'admin_save_posting_package'> & {
       admin_save_posting_package: {
         Args: {
           p_code: string; p_name: string; p_price_vnd: number; p_max_active_jobs: number;

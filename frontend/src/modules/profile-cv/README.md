@@ -13,6 +13,8 @@
 
 **Data:** `profiles`, `student_profiles` (incl. `is_discoverable`), `student_skills` (+ `ensure_skill`), `cvs`; storage `avatars/<uid>/`, `cvs/<uid>/`. Applying freezes `cvs.content` into `applications.cv_snapshot`, which recruiters read in Phase 7, so keep `CvContent` backward compatible.
 
+**"Thêm …" forms:** school (name with university suggestions, major, years, GPA + scale 4/10, courses), project (title, role, stack, link, months, contribution), skills (chips: Enter / comma / suggestion from `skills`, duplicates skipped) and activity (type Hoạt động / Giải thưởng / Chứng chỉ, name, organisation, time, description). The form fields stay in `editor.extras[].data`; `collect()` turns each item into the same `education` / `projects` / `activities` rows as the main fields (project role and period become the first line of `description`), so the preview, public CV, recruiters and the AI review (`cv-review/normalize.ts`) read them without a schema change. Items saved before these forms (title + detail only) still open and save.
+
 **AI writing:** `cvBuilder.ts` calls the `cv-summary` Edge Function through `api.ts`. An empty prompt
 requests a summary. A prompt requests suggestions for blank CV fields and the student selects which
 ones to apply. The builder updates the draft and preview through the regular editor flow. See

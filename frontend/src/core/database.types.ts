@@ -2895,6 +2895,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_save_posting_package: {
+        Args: {
+          p_code: string
+          p_create: boolean
+          p_duration_days: number
+          p_expected_updated_at: string
+          p_max_active_jobs: number
+          p_name: string
+          p_price_vnd: number
+          p_status: string
+        }
+        Returns: undefined
+      }
       advance_sepay_cursor: {
         Args: { p_bank_account: string; p_next: string; p_previous: string }
         Returns: undefined
@@ -3060,6 +3073,10 @@ export type Database = {
       move_application_stage: {
         Args: { p_application: string; p_note?: string; p_stage: string }
         Returns: undefined
+      }
+      propose_interview_times: {
+        Args: { p_conversation: string; p_note?: string; p_slots: string[] }
+        Returns: string
       }
       rate_intern: {
         Args: { p_application: string; p_comment?: string; p_rating: number }
@@ -3363,7 +3380,12 @@ export type Database = {
         | "paused"
         | "closed"
         | "expired"
-      message_kind: "text" | "file" | "interview_invite" | "system"
+      message_kind:
+        | "text"
+        | "file"
+        | "interview_invite"
+        | "system"
+        | "availability"
       notification_type:
         | "application_received"
         | "application_status"
@@ -3568,7 +3590,13 @@ export const Constants = {
         "closed",
         "expired",
       ],
-      message_kind: ["text", "file", "interview_invite", "system"],
+      message_kind: [
+        "text",
+        "file",
+        "interview_invite",
+        "system",
+        "availability",
+      ],
       notification_type: [
         "application_received",
         "application_status",

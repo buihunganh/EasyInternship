@@ -209,3 +209,12 @@ body[data-page=cv-builder] .cv-swatch{width:20px;height:20px;padding:0;border:0;
 body[data-page=cv-builder] .cv-swatch:hover{outline-color:var(--ui-border-strong)}
 body[data-page=cv-builder] .cv-swatch[aria-pressed=true]{outline-color:var(--ui-text)}
 body[data-page=cv-builder] .cv-swatch:focus-visible{outline-color:var(--ui-focus)}
+/* Structured "Thêm …" forms of the CV builder (dialogs are appended to body) */
+.app-dialog .cvb-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ui-space-3)}
+@media (max-width:480px){.app-dialog .cvb-form-row{grid-template-columns:1fr}}
+.app-dialog .cvb-chip-input{display:flex;flex-wrap:wrap;gap:var(--ui-space-2)}
+.app-dialog .cvb-chip-input:empty{display:none}
+.app-dialog .cvb-chip{display:inline-flex;align-items:center;gap:2px;min-height:30px;padding:0 4px 0 var(--ui-space-3);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-pill);background:var(--ui-surface);font-size:var(--ui-text-sm);color:var(--ui-text)}
+.app-dialog .cvb-chip button{display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ui-muted);cursor:pointer}
+.app-dialog .cvb-chip button:hover{background:var(--ui-sunken);color:var(--ui-text)}
+.app-dialog .cvb-chip .material-symbols-outlined{font-size:16px}

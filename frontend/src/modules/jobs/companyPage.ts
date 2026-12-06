@@ -4,7 +4,7 @@ import { TABLE_SIZE } from '../../core/pagination';
 // rating and reviews, follow, report.
 import { requireSignIn } from '../../core/auth';
 import { companyHref, jobHref, label, routes } from '../../core/navigation';
-import { dialog, toast } from '../../core/ui/feedback';
+import { toast } from '../../core/ui/feedback';
 import { bind, share } from '../../core/ui/actions';
 import { reportContent } from '../../core/report';
 import { currentRole } from '../../core/session';
@@ -286,8 +286,17 @@ function wireActions(company: CompanyDetail) {
       : id === 'benefits' ? document.querySelector('#content-overview > section:nth-of-type(2)')
       : document.getElementById('content-overview');
     if (target && !(target as HTMLElement).hidden) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    else dialog(label(b), '<p>Doanh nghiệp chưa cập nhật nội dung này.</p>', 'Đóng');
   }));
+  // A tab whose section is empty (e.g. no benefits / career path yet) is hidden instead of opening a dialog that
+  // only says the company has not filled it in
+  document.querySelectorAll<HTMLButtonElement>('[data-design-click^="switchTab"]').forEach(b => {
+    const id = b.id.replace('tab-', '');
+    const target = id === 'jobs' ? document.getElementById('jobs-section')
+      : id === 'reviews' ? byText<HTMLElement>('main section h2', /Đánh giá/)?.closest('section')
+      : id === 'benefits' ? document.querySelector('#content-overview > section:nth-of-type(2)')
+      : document.getElementById('content-overview');
+    if (!target || (target as HTMLElement).hidden) b.hidden = true;
+  });
   document.getElementById('application-dialog')?.remove();   // replaced by the job detail page's apply flow
 }
 

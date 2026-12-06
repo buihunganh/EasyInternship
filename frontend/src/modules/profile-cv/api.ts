@@ -19,6 +19,11 @@ export async function listUniversities() {
   return unwrap(await supabase.from('universities').select('id, name, short_name').order('name'));
 }
 
+/** Skill names on the platform (suggestions in the CV builder; free text stays allowed). */
+export async function skillCatalog() {
+  return unwrap(await supabase.from('skills').select('name').order('name').limit(1000)).map(s => s.name);
+}
+
 type StudentUpdate = Database['public']['Tables']['student_profiles']['Update'];
 export async function updateProfile(profile: { full_name?: string; phone?: string | null }, student: StudentUpdate) {
   if (Object.keys(profile).length) unwrap(await supabase.from('profiles').update(profile).eq('id', uid()));

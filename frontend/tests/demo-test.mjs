@@ -122,7 +122,9 @@ try{
   await commentButton.click();
   await expect(page.locator('dialog[open] .community-comments')).toContainText('Demo comment');
   await page.keyboard.press('Escape');
-  await goto('university');await page.locator('#btn-contact-career').click();const contact=page.locator('#partner-inquiry-form');await contact.locator('input').nth(0).fill('Demo Tester');await contact.locator('input').nth(1).fill('Demo Company');await contact.locator('input').nth(2).fill('demo@example.com');await contact.locator('button[type=submit]').click();await expect(page.locator('#contact-modal')).not.toBeVisible();
+  // The partnership form is for companies and guests (students don't get its button): send it as a guest
+  const guest=await browser.newPage({viewport:{width:1366,height:900}});guest.on('pageerror',e=>errors.push(e.message));await guest.goto(base+'/pages/university/');await ready(guest);await guest.locator('#btn-contact-career').click();const contact=guest.locator('#partner-inquiry-form');await contact.locator('input').nth(0).fill('Demo Tester');await contact.locator('input').nth(1).fill('Demo Company');await contact.locator('input').nth(2).fill('demo@example.com');await contact.locator('button[type=submit]').click();await expect(guest.locator('#contact-modal')).not.toBeVisible();await guest.close();
+  await goto('university');await expect(page.locator('#btn-contact-career')).toBeHidden();
   // Remove the inquiry this test just sent, so the university's demo inbox stays clean
   await service.from('partner_inquiries').delete().eq('contact_name','Demo Tester').eq('email','demo@example.com');
   console.log('Community posting, comments, persistence and university contact passed.');

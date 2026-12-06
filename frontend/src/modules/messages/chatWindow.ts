@@ -8,7 +8,7 @@ import { publicUrl } from '../../core/supabase';
 import { el } from '../../core/render';
 import { showError } from '../../core/errors';
 import { initialsAvatar } from '../../core/layout/siteHeader';
-import { presence } from '../../core/format';
+import { formatDateTime, presence } from '../../core/format';
 import { getConversationContext, listMessages, markConversationRead, messageAttachmentUrl, sendMessage, subscribeToMessages, type ConversationItem, type MessageItem } from './api';
 
 export interface ChatHooks {
@@ -99,6 +99,21 @@ export function openChatWindow(conv: ConversationItem, hooks: ChatHooks, startMi
     if (msg.kind === 'interview_invite') {
       return el('div', { className: 'msg-chat__card' }, icon('event'),
         el('span', {}, el('strong', {}, 'Lời mời phỏng vấn'), el('a', { href: pageHref }, 'Xem và phản hồi trong trang Tin nhắn')));
+    }
+    if (msg.kind === 'availability') {
+      // Student's free slots: a recruiter gets one link per future slot to the interview form (time filled in)
+      const meta = msg.metadata || {};
+      const slots: string[] = Array.isArray(meta.slots) ? meta.slots : [];
+      const recruiterLinks = currentRole() === 'employer' && meta.job_id && meta.application_id;
+      const items = slots.map(iso => {
+        const when = formatDateTime(iso);
+        if (!recruiterLinks || new Date(iso).getTime() <= Date.now()) return el('li', {}, when);
+        const params = new URLSearchParams({ job: meta.job_id, application: meta.application_id, schedule: iso });
+        return el('li', {}, el('a', { href: `${routes.candidates}?${params}` }, `Lên lịch lúc ${when}`));
+      });
+      return el('div', { className: 'msg-chat__card' }, icon('event_available'),
+        el('span', {}, el('strong', {}, 'Lịch rảnh để phỏng vấn'), el('ul', { className: 'msg-chat__slots' }, ...items),
+          meta.note ? el('small', {}, `Ghi chú: ${meta.note}`) : null));
     }
     if (msg.kind === 'file') {
       const file = el('button', { type: 'button', className: `msg-chat__bubble msg-chat__file${out ? ' is-out' : ''}` }, icon('description'),

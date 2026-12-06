@@ -132,12 +132,6 @@ try {
   await expect(drawer.locator('[data-rubric-criteria]')).toContainText('7.5 / 10');
   await expect(drawer.locator('[data-rubric-criteria]')).toContainText('0.0 / 10');
   await expect(drawer.locator('[data-rubric-note]')).toContainText('Ghi chú của NTD Hiring');
-  await page.locator('#makeOfferBtn').click();
-  await page.waitForSelector('dialog[open] input[name=start_date]');
-  await page.click('dialog[open] .app-primary');
-  assert.ok(await settle(async () => (await service.from('offers').select('id').eq('application_id', appId)).data?.length), 'offer not saved');
-  assert.equal((await app()).status, 'offered');
-  step('offer sent from the drawer');
 
   // --- Employer: messages -------------------------------------------------------------------
   await page.goto(`${APP}/pages/messages/?workspace=employer&conversation=${conv.id}`); await ready(page);
@@ -181,6 +175,21 @@ try {
   const reply = await settle(async () => (await service.from('messages').select('sender_id').eq('conversation_id', conv.id).eq('body', 'Dạ em cảm ơn anh chị ạ.')).data?.[0]);
   assert.equal(reply?.sender_id, student.id, 'student reply not saved');
   step('student reply saved');
+
+  // --- Employer: offer (after the interview was confirmed; an offer closes interviews still open) ----------------
+  await logout(page);
+  await login(page, owner.email, DEMO_PASSWORD);
+  await page.goto(`${APP}/pages/candidates/?job=${job.id}`); await ready(page);
+  await board().getByText('Ứng Viên Hiring').first().waitFor();
+  await openCandidate();
+  await page.locator('#makeOfferBtn').click();
+  await page.waitForSelector('dialog[open] input[name=start_date]');
+  await page.click('dialog[open] .app-primary');
+  assert.ok(await settle(async () => (await service.from('offers').select('id').eq('application_id', appId)).data?.length), 'offer not saved');
+  assert.equal((await app()).status, 'offered');
+  step('offer sent from the drawer');
+  await logout(page);
+  await login(page, student.email, DEMO_PASSWORD);
 
   await page.goto(`${APP}/pages/notifications/`); await ready(page);
   await page.waitForFunction(() => /phỏng vấn/i.test(document.querySelector('main')?.textContent || ''));
