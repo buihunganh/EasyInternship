@@ -13,6 +13,7 @@ import { normal } from '../../core/ui/actions';
 import { read, write } from '../../core/storage';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { presence } from '../../core/format';
+import { OPEN_CONVERSATION_EVENT, type OpenConversationDetail } from '../../core/chat';
 import { lastSeen, listConversations, type ConversationItem } from './api';
 import { openChatWindow } from './chatWindow';
 
@@ -163,6 +164,22 @@ export async function setupMessagesDock() {
   dock.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { setOpen(false); toggle.focus(); } });
 
   document.body.append(dock);
+  // "Nhắn tin" buttons elsewhere (core/chat.ts openConversation) open the chat window here instead of leaving the page.
+  // Hidden dock (small screens): leave the event alone so the caller falls back to the messages page.
+  window.addEventListener(OPEN_CONVERSATION_EVENT, event => {
+    if (getComputedStyle(dock).display === 'none') return;
+    event.preventDefault();
+    const { conversationId, fallbackHref } = (event as CustomEvent<OpenConversationDetail>).detail;
+    void (async () => {
+      let conv = items.find(c => c.id === conversationId);
+      if (!conv) {
+        conv = (await listConversations(0, conversationId).catch(() => []))[0];
+        if (conv && loaded === 'inbox') { items = [conv, ...items]; renderList(); }   // a brand-new conversation
+      }
+      if (conv) openChat(conv);
+      else location.assign(fallbackHref);
+    })();
+  });
   render();
   await load();   // also gives the collapsed bar its unread count
 

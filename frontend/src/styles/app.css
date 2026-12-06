@@ -183,6 +183,12 @@ body[data-page] .app-dialog .app-dialog-actions .app-danger:hover{background:var
 .workspace-footer{margin-top:auto;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ui-space-3);padding:var(--ui-space-4) var(--ui-space-6);border-top:1px solid var(--ui-border);background:transparent;color:var(--ui-muted);font:400 var(--ui-text-xs)/1.5 var(--ui-font)}
 .workspace-footer a{color:var(--ui-muted);text-decoration:none}.workspace-footer a:hover{color:var(--ui-primary);text-decoration:underline}.workspace-footer a:first-child{font-weight:600;color:var(--ui-text)}
 .admin-login-footer{margin-top:auto;flex-shrink:0}
+/* Student task pages (no recruiter sidebar): line the footer up with the centred .ui-shell content, not the viewport edge.
+   The right side stays clear of the message dock via dock.css. */
+@media(min-width:768px){
+  body:not(.recruiter-workspace)>.workspace-footer{padding-inline-start:max(var(--ui-space-6),calc((100% - var(--ui-shell-max)) / 2 + var(--ui-space-4)))}
+  body:not(.recruiter-workspace):not(:has(>.msg-dock))>.workspace-footer{padding-inline-end:max(var(--ui-space-6),calc((100% - var(--ui-shell-max)) / 2 + var(--ui-space-4)))}
+}
 @media(max-width:767px){body>.workspace-footer{margin-left:0!important;padding:var(--ui-space-4);justify-content:center}.workspace-footer span{order:3;width:100%;text-align:center}}
 
 /* ── Recruiter sidebar (core/layout/recruiterSidebar.ts) ──────────────────────────────────────────────── */

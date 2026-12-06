@@ -122,11 +122,12 @@ body[data-page=employer] .rc-shell{max-width:1320px}
 
 @media(max-width:1300px){
   .rc-job-head{display:none}
-  .rc-job.ui-row{grid-template-columns:minmax(0,1fr) auto;row-gap:var(--ui-space-2)}
-  .rc-job__main{grid-column:1/-1}
-  .rc-cell{display:flex;gap:6px;align-items:baseline}
+  /* Compact row: title block, then one wrapping line of status · counts · actions. */
+  .rc-job.ui-row{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--ui-space-4);row-gap:var(--ui-space-2)}
+  body .rc-job__main{flex:1 1 100%}
+  .rc-cell{display:inline-flex;gap:4px;align-items:baseline;white-space:nowrap}
   .rc-cell__label{position:static;width:auto;height:auto;clip:auto;color:var(--ui-muted);font-size:var(--ui-text-xs)}
-  .rc-job__actions{grid-column:1/-1;justify-content:flex-start;width:auto}
+  .rc-job__actions{width:auto;margin-left:auto}
 }
 @media(max-width:767px){
   .rc-title-row{padding:var(--ui-space-2) var(--ui-space-4) 0}
@@ -166,6 +167,10 @@ body[data-page=post-job] #jobForm label.font-label-md,body[data-page=post-job] #
 body[data-page=post-job] #jobForm .font-body-sm,body[data-page=post-job] #jobForm .text-label-sm{font-size:var(--ui-text-xs);color:var(--ui-muted)}
 body[data-page=post-job] #jobForm input:not([type=checkbox]):not([type=radio]),body[data-page=post-job] #jobForm select,body[data-page=post-job] #jobForm textarea{min-height:var(--ui-control-h);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);font:400 var(--ui-text-sm)/1.4 var(--ui-font)}
 body[data-page=post-job] #jobForm input:focus,body[data-page=post-job] #jobForm select:focus,body[data-page=post-job] #jobForm textarea:focus{outline:2px solid var(--ui-primary);outline-offset:-1px;border-color:var(--ui-primary)}
+/* Custom-chevron selects: keep long option text clear of the expand_more icon. */
+body[data-page=post-job] #jobForm select.appearance-none{padding-right:40px;text-overflow:ellipsis}
+/* Section badge ("Bắt buộc") must not wrap next to a long section title on mobile. */
+body[data-page=post-job] #jobForm .justify-between>span.rounded-full{flex-shrink:0;white-space:nowrap}
 body[data-page=post-job] #jobForm .min-h-\[220px\]{border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-control);background:var(--ui-surface)}
 /* Option tiles (work mode, years, perks) read as selectable rows; selected = soft accent */
 body[data-page=post-job] #jobForm .bg-surface-container-low,body[data-page=post-job] #jobForm .bg-secondary-container{background:var(--ui-subtle);border-radius:var(--ui-radius-control);box-shadow:inset 0 0 0 1px var(--ui-border)}
@@ -204,6 +209,8 @@ body[data-page=post-job] #jobForm .material-symbols-outlined{color:inherit}
 .rc-meta--2{color:var(--ui-faint)}
 .rc-job__main .rc-job__link{align-self:flex-start;margin-top:2px;color:var(--ui-muted);font-size:var(--ui-text-xs);font-weight:500;text-decoration:none}
 .rc-job__main .rc-job__link:hover{color:var(--ui-primary);text-decoration:underline}
+body .rc-job__links .ui-btn{min-height:0;height:auto;padding:0;margin-top:2px;background:none;color:var(--ui-primary);font-size:var(--ui-text-xs);font-weight:600}
+body .rc-job__links .ui-btn:hover{background:none;text-decoration:underline}
 .rc-side-note{margin:0;font-size:var(--ui-text-sm)}
 .rc-side--empty .ui-card__footer{display:none}
 .rc-side--empty .ui-card__header{margin-bottom:var(--ui-space-2)}

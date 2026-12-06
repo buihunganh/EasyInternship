@@ -280,6 +280,7 @@ body .jobs-co-jobs .jobs-row{padding:var(--ui-space-3) var(--ui-space-6)}
 
 body .jobs-co-score{flex-shrink:0;white-space:nowrap;display:inline-flex;align-items:center;gap:2px;color:var(--ui-text);font-weight:600;font-variant-numeric:tabular-nums}
 body .jobs-co-score .material-symbols-outlined{font-size:20px;color:var(--ui-muted);font-variation-settings:'FILL' 1}
+body .jobs-co-score[hidden]{display:none}
 body .jobs-co-reviews>.jobs-co-review-list{margin:0 calc(var(--ui-space-6) * -1)}
 body .jobs-co-review{display:flex;flex-direction:column;gap:var(--ui-space-2);padding:var(--ui-space-4) var(--ui-space-6)}
 body .jobs-co-review-list>.app-state{background:transparent;box-shadow:none;border-radius:0}

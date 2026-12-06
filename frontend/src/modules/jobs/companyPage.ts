@@ -166,8 +166,12 @@ function fillJobs(jobs: JobHit[], saved: Set<string>, companyLogo: string, total
 function fillReviews(reviews: Awaited<ReturnType<typeof companyReviews>>, rating: { review_count: number | null; avg_rating: number | null } | null) {
   const section = byText<HTMLElement>('main section h2', /Đánh giá từ thực tập sinh/i)?.closest('section');
   if (!section) return;
-  const score = section.querySelector('h2')?.nextElementSibling?.firstElementChild;
-  if (score) score.textContent = rating?.avg_rating ? String(rating.avg_rating) : '—';
+  const badge = section.querySelector<HTMLElement>('h2')?.nextElementSibling as HTMLElement | null;
+  // The "4.9 ★" badge only makes sense with real reviews; the empty state below explains the rest.
+  if (badge) {
+    badge.hidden = !rating?.review_count || rating.avg_rating == null;
+    if (!badge.hidden && badge.firstElementChild) badge.firstElementChild.textContent = String(rating!.avg_rating);
+  }
   const list = section.querySelector('h2')?.parentElement?.nextElementSibling as HTMLElement | null;
   const template = list?.firstElementChild as HTMLElement | null;
   if (!list || !template) return;

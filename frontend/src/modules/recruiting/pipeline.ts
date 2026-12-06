@@ -1,3 +1,4 @@
+import { openConversation } from '../../core/chat';
 import { pagedList, renderPager, pagerAfter } from '../../core/ui/pager';
 import { TABLE_SIZE } from '../../core/pagination';
 // Candidate board (Phase 7): real ATS pipeline, Kanban columns from pipeline_stages,
@@ -547,7 +548,7 @@ export async function setupCandidates() {
         bind(b, async () => {
           try {
             const convId = await startConversation(app.student_id, activeCompany.id);
-            location.assign(`${routes.messages}?workspace=employer&conversation=${convId}`);
+            openConversation(convId);
           } catch (err) {
             showError(err);
           }
@@ -1203,7 +1204,7 @@ export async function setupCandidates() {
               chatBtn.addEventListener('click', async () => {
                 try {
                   const convId = await startConversation(student.user_id, activeCompany.id);
-                  location.assign(`${routes.messages}?workspace=employer&conversation=${convId}`);
+                  openConversation(convId);
                 } catch (err) { showError(err); }
               });
             }

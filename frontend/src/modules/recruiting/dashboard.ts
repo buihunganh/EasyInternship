@@ -1,3 +1,4 @@
+import { openConversation } from '../../core/chat';
 import { renderPager, pagerAfter } from '../../core/ui/pager';
 import { allPages, TABLE_SIZE } from '../../core/pagination';
 // Employer dashboard (Phase 5, updated Phase 7): own jobs with status, counts and lifecycle actions; KPI tiles;
@@ -312,7 +313,7 @@ export async function setupDashboard() {
         bind(message, async () => {
           try {
             const convId = await startConversation(c.user_id, companyId);
-            location.assign(`${routes.messages}?workspace=employer&conversation=${convId}`);
+            openConversation(convId);
           } catch (err) { showError(err); }
         });
         return el('div', { className: 'rc-side-item' },
@@ -394,7 +395,7 @@ export async function setupDashboard() {
               chatBtn.addEventListener('click', async () => {
                 try {
                   const convId = await startConversation(student.user_id, companyId);
-                  location.assign(`${routes.messages}?workspace=employer&conversation=${convId}`);
+                  openConversation(convId);
                 } catch (err) { showError(err); }
               });
             }
