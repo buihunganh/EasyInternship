@@ -28,3 +28,4 @@ ones to apply. The builder updates the draft and preview through the regular edi
 - Changing university or MSSV resets verification (database trigger).
 - The profile's empty sections (`prof-empty--work`, `prof-empty--folder`) are built in `profilePage.ts` with their own icon (set in `profile-cv.css`), not `stateBlock`.
 - The "Chỉnh sửa CV › Hồ sơ › Tin nhắn" trail on `profile` and `cv-builder` comes from `core/layout/workflow.ts`; this module hides it with CSS (`display:none`) instead of editing core.
+- The profile edit dialog's "Tỉnh / thành phố" is a province select (`core/locations.ts`), so talent search can filter students by province.

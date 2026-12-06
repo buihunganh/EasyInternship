@@ -11,6 +11,7 @@ import { formatDate, formatDateTime, formatVnd, relativeTime, workTypeLabel } fr
 import { el, stateBlock } from '../../core/render';
 import { publicUrl } from '../../core/supabase';
 import { initialsAvatar } from '../../core/layout/siteHeader';
+import { bindLocationSelects } from '../../core/locations';
 import {
   applicationCount, applicationPage, createAlert, deleteAlert, listAlerts, listApplications, listIndustries, offerLetterUrl, respondInterview, respondOffer,
   setAlertActive, statusHistory, withdraw, getInternshipReport, submitInternshipReport, type MyApplication,
@@ -258,6 +259,7 @@ export async function setupApplicationsPage() {
       }));
   }, error => showError(error, alertsBox));
   const alertForm = document.getElementById('alert-form') as HTMLFormElement;
+  void bindLocationSelects(alertForm.querySelector<HTMLSelectElement>('#alert-city')!, null, { anyProvince: 'Tất cả tỉnh/thành' });
   alertForm.addEventListener('submit', async e => {
     e.preventDefault();
     if (!alertForm.reportValidity()) return;

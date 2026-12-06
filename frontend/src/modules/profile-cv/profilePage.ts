@@ -13,6 +13,7 @@ import { initialsAvatar } from '../../core/layout/siteHeader';
 import { renderRailFooter } from '../../core/layout/siteFooter';
 import { profileCompleteness } from '../../core/profileCompleteness';
 import type { CvContent } from '../../core/models';
+import { bindLocationSelects } from '../../core/locations';
 import {
   addSkill, cvFileUrl, getMyProfile, listUniversities, myCvs, recentApplications, removeSkill, requestVerification,
   updateProfile, uploadAvatar, type CvRow, type MyProfile,
@@ -258,7 +259,7 @@ export async function setupProfilePage() {
     const links = (s?.links ?? {}) as Record<string, string>;
     const uniOptions = ['<option value="">Chưa chọn</option>', ...universities.map(u => `<option value="${u.id}"${u.id === s?.university_id ? ' selected' : ''}>${esc(u.name)}</option>`)].join('');
     const f = (name: string, title: string, val: unknown, extra = '') => `<label>${title}<input name="${name}" value="${esc(val == null ? '' : String(val))}" ${extra}></label>`;
-    dialog('Chỉnh sửa hồ sơ', `
+    const modal = dialog('Chỉnh sửa hồ sơ', `
       ${f('full_name', 'Họ và tên', me.profile.full_name, 'required maxlength="120"')}
       ${f('headline', 'Tiêu đề hồ sơ', s?.headline, 'maxlength="160" placeholder="VD: Thực tập sinh Frontend / Sinh viên năm 3"')}
       <label>Giới thiệu bản thân<textarea name="bio" maxlength="3000">${esc(s?.bio ?? '')}</textarea></label>
@@ -267,7 +268,7 @@ export async function setupProfilePage() {
       ${f('major', 'Chuyên ngành', s?.major)}
       ${f('gpa', 'GPA (thang 4)', s?.gpa, 'type="number" step="0.01" min="0" max="4"')}
       ${f('graduation_year', 'Năm tốt nghiệp', s?.graduation_year, 'type="number" min="1990" max="2100"')}
-      ${f('city', 'Tỉnh / thành phố', s?.city)}
+      <label>Tỉnh / thành phố<select name="city"></select></label>
       ${f('phone', 'Số điện thoại', me.profile.phone, 'type="tel"')}
       ${f('github', 'GitHub', links.github)} ${f('linkedin', 'LinkedIn', links.linkedin)} ${f('portfolio', 'Portfolio / Website', links.portfolio)}
       <label class="app-setting-row"><span><strong>Đang tìm cơ hội thực tập</strong></span><input type="checkbox" name="looking" ${s?.is_looking_for_job ? 'checked' : ''}></label>
@@ -284,6 +285,7 @@ export async function setupProfilePage() {
       await reload();
       toast('Đã lưu hồ sơ.');
     }, { keepOpen: true });
+    void bindLocationSelects(modal.querySelector<HTMLSelectElement>('select[name=city]')!, null, { city: s?.city, anyProvince: 'Chưa chọn' });
   }
 
   render();

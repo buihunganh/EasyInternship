@@ -13,6 +13,7 @@ import { showState } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { createJobAlert, listIndustries, searchJobs, type JobHit } from './api';
 import { toast } from '../../core/ui/feedback';
+import { bindLocationSelects } from '../../core/locations';
 
 const PAGE_SIZE = 5;
 const DAY = 86_400_000;
@@ -71,8 +72,11 @@ export async function setupJobs() {
   });
 
   const form = document.querySelector<HTMLFormElement>('form')!;
-  const [keyword, city] = [...form.querySelectorAll<HTMLInputElement>('input')];
-  const selects = [...document.querySelectorAll<HTMLSelectElement>('select')];
+  const keyword = form.querySelector<HTMLInputElement>('input');
+  // Location: one of the 34 provinces, then optionally one of its wards (core/locations.ts)
+  const city = form.querySelector<HTMLSelectElement>('select[name=city]');
+  const ward = form.querySelector<HTMLSelectElement>('select[name=ward]');
+  const selects = [...document.querySelectorAll<HTMLSelectElement>('select')].filter(s => !form.contains(s));
   const industry = selects[0], sort = selects[1];
   const checks = [...document.querySelectorAll<HTMLInputElement>('aside input[type=checkbox]')];
   const checkFor = (re: RegExp) => checks.find(c => re.test(c.closest('label')?.textContent || c.parentElement?.textContent || ''));
@@ -101,10 +105,17 @@ export async function setupJobs() {
   checks.forEach(c => { c.checked = false; });
   if (range) { range.min = '0'; range.max = '20'; range.value = '0'; range.setAttribute('aria-label', 'Phụ cấp tối thiểu (triệu đồng)'); }
 
-  // Restore from the URL (?q=&city=&industry=)
+  // Restore from the URL (?q=&city=&ward=&industry=)
   const params = new URLSearchParams(location.search);
   if (keyword) keyword.value = params.get('q') ?? '';
-  if (city) city.value = params.get('city') ?? '';
+  if (city) {
+    const places = bindLocationSelects(city, ward, {
+      city: params.get('city'), ward: params.get('ward'), anyProvince: 'Tất cả tỉnh/thành', anyWard: 'Tất cả phường/xã',
+      onChange: () => restart(),
+    });
+    // Wait for the list only when the URL asks for a place, so a plain home visit is not slowed down
+    if (params.get('city')) await places;
+  }
   industry.value = params.get('industry') ?? '';
 
   let chip: Chip = '';
@@ -118,7 +129,7 @@ export async function setupJobs() {
     const minStipend = Math.max(Number(range?.value || 0), chip === 'salary' ? 8 : 0) * 1_000_000;
     const sortValue = sort.value === 'relevance' && currentRole() === 'student' && !keyword?.value.trim() ? 'match' : sort.value;
     return {
-      p_query: keyword?.value.trim() || undefined, p_city: city?.value.trim() || undefined,
+      p_query: keyword?.value.trim() || undefined, p_city: city?.value || undefined, p_ward: ward?.value || undefined,
       p_industry_id: industry.value ? Number(industry.value) : undefined,
       p_min_stipend: minStipend || undefined, p_sort: sortValue,
       p_work_types: workTypes.length ? [...new Set(workTypes)] : undefined,
@@ -235,7 +246,7 @@ export async function setupJobs() {
       const caption = range?.previousElementSibling?.lastElementChild;
       if (caption) caption.textContent = `Từ ${range!.value} triệu / tháng`;
       const url = new URL(location.href);
-      for (const [k, v] of [['q', keyword?.value.trim()], ['city', city?.value.trim()], ['industry', industry.value]] as const) v ? url.searchParams.set(k, v) : url.searchParams.delete(k);
+      for (const [k, v] of [['q', keyword?.value.trim()], ['city', city?.value], ['ward', ward?.value], ['industry', industry.value]] as const) v ? url.searchParams.set(k, v) : url.searchParams.delete(k);
       history.replaceState(null, '', url);
       if (scroll) document.querySelector('main')?.scrollIntoView({ behavior: 'smooth' });
     } catch (error) {
@@ -250,7 +261,8 @@ export async function setupJobs() {
 
   /** "Thiết lập lại": clear the keyword, city and every filter, then re-run the search. */
   function resetFilters() {
-    if (keyword) keyword.value = ''; if (city) city.value = '';
+    if (keyword) keyword.value = '';
+    if (city?.value) { city.value = ''; city.dispatchEvent(new Event('change')); }   // also empties and disables the ward select
     checks.forEach(c => { c.checked = false; }); industry.value = ''; if (range) range.value = '0'; chip = '';
     quickButtons.forEach(b => { const all = /^Tất cả$/.test(label(b)); b.classList.remove('demo-selected'); b.setAttribute('aria-pressed', String(all)); });
     restart();
@@ -304,7 +316,7 @@ export async function setupJobs() {
     bind(alertButton, async () => {
       if (!requireSignIn()) return;
       if (currentRole() !== 'student') { toast('Thông báo việc làm dành cho tài khoản sinh viên.'); return; }
-      const q = keyword?.value.trim() || null, c = city?.value.trim() || null;
+      const q = keyword?.value.trim() || null, c = city?.value || null;
       const industryName = industry.selectedIndex > 0 ? industry.selectedOptions[0].text : '';
       try {
         await createJobAlert({ name: [q, c, industryName].filter(Boolean).join(' · ') || 'Tất cả việc làm mới', keywords: q, city: c, industry_id: industry.value ? Number(industry.value) : null });

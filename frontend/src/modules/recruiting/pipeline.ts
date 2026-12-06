@@ -1,9 +1,8 @@
 import { openConversation } from '../../core/chat';
-import { pagedList, renderPager, pagerAfter } from '../../core/ui/pager';
-import { TABLE_SIZE } from '../../core/pagination';
+import { pagedList } from '../../core/ui/pager';
 // Candidate board (Phase 7): real ATS pipeline, Kanban columns from pipeline_stages,
 // applicant drawer with CV preview, screening answers, status history, interview scheduling,
-// scorecards, offers, talent search, and Excel export.
+// scorecards, offers, and Excel export (talent search lives on the dashboard).
 import { flash } from '../../core/auth';
 import { jobHref, label, routes } from '../../core/navigation';
 import { dialog, toast } from '../../core/ui/feedback';
@@ -26,7 +25,7 @@ import { renderCvSheet } from '../../core/cvSheet';
 import {
   addPipelineStage, companyJobs, dashboardJobById, createPipelineStage, cvSignedUrl, deletePipelineStage, getApplicationDetail, getJobApplications,
   getPipelineStages, markApplicationViewed, moveApplicationStage, myCompany, myEvaluation,
-  rateIntern, requestApplicationReview, rescoreApplication, saveEvaluation, scheduleInterview, searchCandidates, sendOffer,
+  rateIntern, requestApplicationReview, rescoreApplication, saveEvaluation, scheduleInterview, sendOffer,
   startConversation, updateApplicationStatus, updateInterview, updatePipelineStage,
   uploadOfferLetter, withdrawOffer, type ApplicationDetail, type DashboardJob,
   type JobApplication, type MyCompany, type PipelineStage, sendTextMessage } from './api';
@@ -1136,86 +1135,6 @@ export async function setupCandidates() {
       rejectBtn.parentElement?.parentElement?.prepend(main);
       rejectBtn.before(side);
     }
-  }
-
-  // Talent Search Modal (D7)
-  function openTalentSearch() {
-    let version = 0;
-    let nav: HTMLElement | undefined;
-    dialog('Tìm kiếm hồ sơ sinh viên tiềm năng', `
-      <div class="flex flex-col gap-sm">
-        <label>Từ khóa (Tên, chuyên ngành, kỹ năng...)
-          <input type="text" name="query" placeholder="vd: React, NodeJS, Bách Khoa...">
-        </label>
-        <div class="grid grid-cols-2 gap-sm">
-          <label>Tỉnh/Thành phố
-            <input type="text" name="city" placeholder="vd: TP. Hồ Chí Minh">
-          </label>
-          <label>Năm tốt nghiệp
-            <input type="number" name="grad_year" placeholder="vd: 2025">
-          </label>
-        </div>
-      </div>
-      <div id="talent-results" style="margin-top:16px; max-height:300px; overflow-y:auto;">
-        <p class="ei-muted">Nhập từ khóa và bấm Tìm kiếm để khám phá ứng viên đã bật chế độ tìm việc.</p>
-      </div>
-    `, 'Tìm kiếm', async form => {
-      const resultsEl = document.getElementById('talent-results');
-      if (!resultsEl) return;
-      resultsEl.innerHTML = '<p class="ei-muted">Đang tìm kiếm...</p>';
-      const q = value(form, 'query');
-      const cty = value(form, 'city');
-      const yr = Number(value(form, 'grad_year')) || undefined;
-
-      const results = resultsEl;
-      nav ??= pagerAfter(results);
-      async function searchPage(page: number) {
-        const request = ++version;
-      try {
-        const hits = await searchCandidates({ query: q, city: cty, graduationYear: yr, limit: TABLE_SIZE, offset: (page - 1) * TABLE_SIZE });
-        if (request !== version) return;
-        renderPager(nav!, page, hits[0]?.total_count ?? 0, 'ứng viên', searchPage);
-        if (!hits.length) {
-          results.innerHTML = '<p class="ei-muted">Không tìm thấy sinh viên nào phù hợp hoặc đã bật tìm việc.</p>';
-          return;
-        }
-        results.replaceChildren(
-          ...hits.map(student => {
-            const card = el('div', { className: 'p-sm bg-surface-container-low rounded-xl mb-2 flex items-center justify-between' },
-              el('div', { className: 'flex items-center gap-sm' },
-                el('img', {
-                  className: 'w-10 h-10 rounded-full object-cover',
-                  src: publicUrl('avatars', student.avatar_path) || initialsAvatar(student.full_name || 'SV'),
-                  alt: student.full_name || 'SV'
-                }),
-                el('div', {},
-                  el('strong', { className: 'font-label-md text-on-surface' }, student.full_name || 'Sinh viên'),
-                  el('p', { className: 'font-body-sm text-on-surface-variant' }, `${student.major || 'Chuyên ngành'} • ${student.university_name || ''}`),
-                  el('div', { className: 'flex gap-1 mt-0.5' }, ...(student.skills || []).slice(0, 3).map(sk => el('span', { className: 'ui-chip ui-chip--neutral', style: 'font-size:10px' } as never, sk)))
-                )
-              ),
-              el('button', {
-                type: 'button',
-                className: 'px-sm py-1 rounded bg-primary text-on-primary font-label-sm text-[12px] flex items-center gap-1',
-              }, el('span', { className: 'material-symbols-outlined text-[16px]' }, 'chat'), 'Nhắn tin')
-            );
-            const chatBtn = card.querySelector('button');
-            if (chatBtn) {
-              chatBtn.addEventListener('click', async () => {
-                try {
-                  const convId = await startConversation(student.user_id, activeCompany.id);
-                  openConversation(convId);
-                } catch (err) { showError(err); }
-              });
-            }
-            return card;
-          })
-        );
-      } catch (err) { showError(err, results); }
-      }
-      await searchPage(1);
-      return false;
-    }, { keepOpen: true });
   }
 
   bind(document.querySelector('[data-candidate-action="export"]'), () => exportCandidates(getFilteredApplications()));

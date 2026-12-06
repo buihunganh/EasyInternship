@@ -14,6 +14,7 @@ import { el, stateBlock, verifiedBadge } from '../../core/render';
 import { areaChart } from '../../core/ui/charts';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { publicUrl } from '../../core/supabase';
+import { bindLocationSelects } from '../../core/locations';
 import { openPostingBilling, showPostingQuotaError } from './billing';
 import {
   applicationsByDay, companyJobCount, departments, applicationStats, changeJobStatus, companyFunnel, companyJobs, deleteDraft, duplicateJob, myCompany,
@@ -333,41 +334,47 @@ export async function setupDashboard() {
   function openTalentSearch(companyId: string) {
     let version = 0;
     let nav: HTMLElement | undefined;
-    dialog('Tìm kiếm hồ sơ sinh viên', `
-      <div class="flex flex-col gap-sm">
-        <label>Từ khóa (Tên, chuyên ngành, kỹ năng...)
-          <input type="text" name="query" placeholder="vd: React, NodeJS, Bách Khoa...">
+    // Keywords are matched one by one (spaces / commas) against name, major, headline, bio, university, city and
+    // skills; the city is one of the 34 provinces. Only students who turned on "cho phép nhà tuyển dụng tìm thấy" appear.
+    const modal = dialog('Tìm kiếm hồ sơ sinh viên', `
+      <div class="rc-talent-form">
+        <label>Từ khóa (tên, chuyên ngành, kỹ năng, trường…)
+          <input type="search" name="query" placeholder="vd: React, NodeJS, Bách Khoa">
         </label>
-        <div class="grid grid-cols-2 gap-sm">
-          <label>Tỉnh / Thành phố
-            <input type="text" name="city" placeholder="vd: TP. Hồ Chí Minh">
+        <div class="rc-talent-form__row">
+          <label>Tỉnh / thành phố
+            <select name="city"></select>
           </label>
           <label>Năm tốt nghiệp
-            <input type="number" name="grad_year" placeholder="vd: 2025">
+            <input type="number" name="grad_year" min="2000" max="2100" placeholder="vd: 2026">
           </label>
         </div>
       </div>
-      <div id="dashboard-talent-results" style="margin-top:16px; max-height:280px; overflow-y:auto;">
-        <p class="ei-muted">Nhập từ khóa và bấm Tìm kiếm để khám phá ứng viên đã bật chế độ tìm việc.</p>
-      </div>
+      <div id="dashboard-talent-results" class="rc-talent-results" aria-live="polite"></div>
     `, 'Tìm kiếm', async form => {
-      const resultsEl = document.getElementById('dashboard-talent-results');
-      if (!resultsEl) return;
-      resultsEl.innerHTML = '<p class="ei-muted">Đang tìm kiếm...</p>';
-      const q = value(form, 'query');
-      const cty = value(form, 'city');
-      const yr = Number(value(form, 'grad_year')) || undefined;
+      await searchPage(1, form);
+      return false;
+    }, { keepOpen: true });
+    const form = modal.querySelector('form')!;
+    const results = modal.querySelector<HTMLElement>('#dashboard-talent-results')!;
+    void bindLocationSelects(form.querySelector<HTMLSelectElement>('select[name=city]')!, null, { anyProvince: 'Tất cả tỉnh/thành' });
+    void searchPage(1, form);   // show discoverable students right away instead of an empty dialog
 
-      const results = resultsEl;
+    async function searchPage(page: number, f: HTMLFormElement = form) {
+      const request = ++version;
+      const q = value(f, 'query');
+      const cty = value(f, 'city');
+      const yr = Number(value(f, 'grad_year')) || undefined;
+      results.replaceChildren(el('p', { className: 'ei-muted' }, 'Đang tìm kiếm...'));
       nav ??= pagerAfter(results);
-      async function searchPage(page: number) {
-        const request = ++version;
       try {
         const hits = await searchCandidates({ query: q, city: cty, graduationYear: yr, limit: TABLE_SIZE, offset: (page - 1) * TABLE_SIZE });
         if (request !== version) return;
-        renderPager(nav!, page, hits[0]?.total_count ?? 0, 'ứng viên', searchPage);
+        renderPager(nav!, page, hits[0]?.total_count ?? 0, 'ứng viên', next => searchPage(next));
         if (!hits.length) {
-          results.innerHTML = '<p class="ei-muted">Không tìm thấy sinh viên nào phù hợp.</p>';
+          results.replaceChildren(el('p', { className: 'ei-muted' }, q || cty || yr
+            ? 'Không tìm thấy sinh viên phù hợp. Thử bớt từ khóa hoặc bỏ bộ lọc tỉnh/thành, năm tốt nghiệp.'
+            : 'Chưa có sinh viên nào bật "Cho phép nhà tuyển dụng tìm thấy hồ sơ".'));
           return;
         }
         results.replaceChildren(
@@ -380,9 +387,11 @@ export async function setupDashboard() {
                   alt: student.full_name || 'SV'
                 }),
                 el('div', { className: 'rc-person__body' },
-                  el('strong', {}, student.full_name || 'Sinh viên'),
-                  el('p', { className: 'ui-meta' }, el('span', {}, student.major || 'Chuyên ngành'), student.university_name ? el('span', {}, student.university_name) : null),
-                  el('div', { className: 'ui-pills' }, ...(student.skills || []).slice(0, 3).map(sk => el('span', { className: 'ui-chip ui-chip--neutral' }, sk)))
+                  el('span', { className: 'rc-person__name' }, el('strong', {}, student.full_name || 'Sinh viên'), student.is_verified ? verifiedBadge() : null),
+                  student.headline ? el('p', { className: 'ui-meta' }, student.headline) : null,
+                  el('p', { className: 'ui-meta' }, el('span', {}, student.major || 'Chuyên ngành'), student.university_name ? el('span', {}, student.university_name) : null,
+                    student.city ? el('span', {}, student.city) : null, student.graduation_year ? el('span', {}, `Tốt nghiệp ${student.graduation_year}`) : null),
+                  el('div', { className: 'ui-pills' }, ...(student.skills || []).slice(0, 4).map(sk => el('span', { className: 'ui-chip ui-chip--neutral' }, sk)))
                 )
               ),
               el('button', {
@@ -402,11 +411,8 @@ export async function setupDashboard() {
             return card;
           })
         );
-      } catch (err) { showError(err, results); }
-      }
-      await searchPage(1);
-      return false;
-    }, { keepOpen: true });
+      } catch (err) { if (request === version) showError(err, results); }
+    }
   }
 
   let timer = 0;

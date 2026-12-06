@@ -49,8 +49,10 @@ try {
   await employer.fill('#company-name', companyName);
   await employer.fill('#tax-code', `0${stamp}99`);
   await employer.selectOption('#industry', { label: 'Công nghệ thông tin' });
-  await employer.fill('#city', 'TP. Hồ Chí Minh');
-  await employer.fill('#address', 'Quận 3, TP. Hồ Chí Minh');
+  // Location: province → ward selects + street (34-province map)
+  await employer.selectOption('#city', 'TP. Hồ Chí Minh');
+  await employer.selectOption('#ward', 'Phường Xuân Hòa');
+  await employer.fill('#address', '12 Võ Văn Tần');
   await employer.fill('#description', 'Doanh nghiệp kiểm thử tự động cho luồng đăng tin.');
   await Promise.all([employer.waitForNavigation(), employer.click('#company-save')]);
   await ready(employer);
@@ -76,7 +78,10 @@ try {
   await employer.goto(`${APP}/pages/post-job/`);
   await ready(employer);
   await employer.fill('#job-title', jobTitle);
-  await employer.fill('#location', 'Quận 3, TP. Hồ Chí Minh');
+  // The company's province, ward and street prefill the workplace
+  assert.equal(await employer.inputValue('#job-city'), 'TP. Hồ Chí Minh');
+  assert.equal(await employer.inputValue('#job-ward'), 'Phường Xuân Hòa');
+  assert.equal(await employer.inputValue('#location'), '12 Võ Văn Tần');
   await expect(employer.locator('form button[type=submit]')).toBeHidden();
   await employer.click('#posting-next');
   const descriptionEditor = employer.getByRole('textbox', { name: 'Mô tả công việc', exact: true });

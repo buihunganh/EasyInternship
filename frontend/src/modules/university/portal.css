@@ -128,3 +128,12 @@ body[data-page=university-portal], body[data-page=verify] { background: var(--ui
 
 /* One view per tab visit (portal.ts show()): same layout the panel used to have */
 .up-view { display: flex; flex-direction: column; gap: var(--ui-space-4); min-width: 0; }
+
+/* "Hồ sơ trường" tab */
+.up-profile { display: flex; flex-direction: column; gap: var(--ui-space-3); max-width: 760px; }
+.up-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--ui-text-sm); font-weight: 500; color: var(--ui-text); }
+.up-field small { font-weight: 400; }
+.up-profile .up-actions { justify-content: flex-end; }
+.up-profile :is(input, select, textarea) { box-sizing: border-box; width: 100%; min-height: var(--ui-control-h); padding: 0 var(--ui-space-3); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-text); font: 400 var(--ui-text-sm)/1.45 var(--ui-font); }
+.up-profile textarea { padding: var(--ui-space-2) var(--ui-space-3); resize: vertical; }
+.up-profile :is(input, select, textarea):focus { outline: 0; border-color: var(--ui-primary); box-shadow: 0 0 0 1px var(--ui-primary); }

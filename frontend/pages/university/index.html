@@ -78,14 +78,10 @@
 </div>
 <div id="university-about-text" style="font-size:var(--ui-text-md);line-height:1.6;color:var(--ui-text);display:flex;flex-direction:column;gap:var(--ui-space-3)"></div>
 </article>
-<article class="ui-card" data-hcmut-only hidden>
+<!-- Faculties (universities.faculties), hidden when the university has none -->
+<article class="ui-card" id="university-faculties-card" hidden>
 <h2 class="university-section-title">Khoa và ngành đào tạo</h2>
-<ul class="university-faculties">
-<li>Khoa Khoa học &amp; Kỹ thuật Máy tính</li>
-<li>Khoa Điện - Điện tử</li>
-<li>Khoa Cơ khí</li>
-<li>Khoa Quản lý Công nghiệp</li>
-</ul>
+<ul class="university-faculties" id="university-faculties"></ul>
 </article>
 <!-- Section: Top Strategic Corporate Partners -->
 <article class="ui-card">
@@ -154,21 +150,15 @@
 <a class="ui-btn ui-btn--tertiary ui-btn--sm ui-btn--block" style="margin-top:var(--ui-space-3);text-align:center;text-decoration:none" href="/pages/help/#doanh-nghiep"> Xem hướng dẫn cho doanh nghiệp </a>
 </div>
 
-<!-- Widget 4: Campus Map Snapshot -->
-<div class="ui-card" data-hcmut-only>
+<!-- Widget 4: Campuses (universities.campuses, else the main address) with a map of the first one -->
+<div class="ui-card" id="university-campus-card" hidden>
 <div class="ui-card__header">
 <h3 style="margin:0;font-size:var(--ui-text-sm);font-weight:600;color:var(--ui-text);display:flex;align-items:center;gap:var(--ui-space-2)">
 <span class="material-symbols-outlined text-[20px]" style="color:var(--ui-primary)">map</span>
-<span>Vị trí &amp; Cơ sở Đào tạo</span>
+<span>Vị trí &amp; Cơ sở đào tạo</span>
 </h3>
 </div>
-<div style="width:100%;height:140px;border-radius:var(--ui-radius-media);overflow:hidden;margin-top:var(--ui-space-2)">
-<img alt="Bản đồ cơ sở Đại học Bách Khoa" data-location="268 Lý Thường Kiệt, Thành phố Hồ Chí Minh" src="/assets/images/1bc9a9c322747c42.png" style="width:100%;height:100%;object-fit:cover">
-</div>
-<div style="margin-top:var(--ui-space-3);display:flex;flex-direction:column;gap:4px;font-size:var(--ui-text-xs);color:var(--ui-muted)">
-<p style="margin:0"><strong style="color:var(--ui-text)">Cơ sở 1:</strong> 268 Lý Thường Kiệt, TP. Hồ Chí Minh</p>
-<p style="margin:0"><strong style="color:var(--ui-text)">Cơ sở 2:</strong> Khu đô thị ĐHQG-HCM, TP. Hồ Chí Minh</p>
-</div>
+<div id="university-campuses" class="university-campuses"></div>
 </div>
 </aside>
 </div>
