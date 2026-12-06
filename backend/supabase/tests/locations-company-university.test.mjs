@@ -116,6 +116,20 @@ describe('company page tabs', () => {
     assert.ok(!('email' in people[0]));
   });
 
+  it('members set their own contact name; managers set anyone\'s; recruiters cannot change others', async () => {
+    const recruiter = await db.createUser({ role: 'employer', email: 'hr.contact@example.com' });
+    await db.rpc(owner, 'add_company_member', { p_company: company, p_email: 'hr.contact@example.com', p_role: 'recruiter' });
+    await db.rpc(recruiter, 'update_member_contact', { p_company: company, p_user: recruiter, p_contact_name: ' Nguyễn An ', p_position_title: 'HR' });
+    await db.rpc(owner, 'update_member_contact', { p_company: company, p_user: owner, p_contact_name: 'Trần Bình', p_position_title: 'Trưởng nhóm tuyển dụng' });
+    await rejects(db.rpc(recruiter, 'update_member_contact', { p_company: company, p_user: owner, p_contact_name: 'X', p_position_title: null }), /quản lý công ty/);
+    const people = await db.rpc(null, 'company_people', { p_company: company });
+    const byId = Object.fromEntries(people.map(p => [p.user_id, p]));
+    assert.equal(byId[recruiter].contact_name, 'Nguyễn An');
+    assert.equal(byId[recruiter].position_title, 'HR');
+    assert.equal(byId[owner].contact_name, 'Trần Bình');
+    assert.equal((await db.one('select member_role from public.company_members where user_id = $1 and company_id = $2', [recruiter, company])).member_role, 'recruiter');
+  });
+
   it('company_posts shows the team\'s posts and posts about the company, never revealing anonymous authors', async () => {
     const student = await db.createUser({ full_name: 'Sinh viên Ẩn' });
     await db.q(owner, `insert into public.posts (type, title, body) values ('experience', 'Tuyển thực tập', 'Chào các bạn')`);
@@ -167,5 +181,55 @@ describe('update_university_profile', () => {
   it('officers cannot write the table directly', async () => {
     await db.q(officer, `update public.universities set name = 'Hack' where id = $1`, [uni]);
     assert.notEqual((await db.one('select name from public.universities where id = $1', [uni])).name, 'Hack');
+  });
+});
+
+describe('screening form: multiple choice and short answers (<= 50 words)', () => {
+  it('needs 2+ options for multiple choice and refuses short answers over 50 words', async () => {
+    const job = await db.activeJob(admin, owner, company, { title: 'Intern biểu mẫu' });
+    await rejects(db.q(owner, `insert into public.screening_questions (job_id, question, kind, options) values ($1, 'Chọn một', 'single_choice', '["A"]')`, [job]), /ít nhất 2 lựa chọn/);
+    const [{ id: mc }] = await db.q(owner, `insert into public.screening_questions (job_id, position, question, kind, options) values ($1, 0, 'Bạn đi làm được mấy buổi?', 'single_choice', '["3 buổi","5 buổi"]') returning id`, [job]);
+    const [{ id: short }] = await db.q(owner, `insert into public.screening_questions (job_id, position, question, kind) values ($1, 1, 'Giới thiệu ngắn về bạn', 'short_text') returning id`, [job]);
+    const student = await db.studentWithCv();
+    const long = Array.from({ length: 51 }, (_, i) => `từ${i}`).join(' ');
+    await rejects(db.rpc(student, 'apply_to_job', { p_job: job, p_answers: [{ question_id: mc, answer: '5 buổi' }, { question_id: short, answer: long }] }), /tối đa 50 từ/);
+    const ok = Array.from({ length: 50 }, (_, i) => `từ${i}`).join(' ');
+    const [{ apply_to_job: app }] = await db.rpc(student, 'apply_to_job', { p_job: job, p_answers: [{ question_id: mc, answer: '5 buổi' }, { question_id: short, answer: ok }] });
+    assert.equal((await db.sql('select 1 from public.application_answers where application_id = $1', [app])).length, 2);
+  });
+});
+
+describe('ATS: restoring a rejected application', () => {
+  it('employers restore a rejection (reason cleared); withdrawals stay final', async () => {
+    const { owner, company } = await db.verifiedCompany(admin);   // own company: the shared one is at its posting quota
+    const job = await db.activeJob(admin, owner, company, { title: 'Intern khôi phục' });
+    const student = await db.studentWithCv();
+    const [{ apply_to_job: app }] = await db.rpc(student, 'apply_to_job', { p_job: job });
+    await db.rpc(owner, 'update_application_status', { p_application: app, p_status: 'rejected', p_note: 'Nhầm hồ sơ' });
+    await db.rpc(owner, 'update_application_status', { p_application: app, p_status: 'shortlisted', p_note: 'Khôi phục hồ sơ' });
+    const row = await db.one('select status, rejection_reason from public.applications where id = $1', [app]);
+    assert.deepEqual([row.status, row.rejection_reason], ['shortlisted', null]);
+    const history = (await db.sql('select to_status from public.application_status_history where application_id = $1 order by changed_at, id', [app])).map(r => r.to_status);
+    assert.ok(history.includes('rejected') && history.at(-1) === 'shortlisted');
+    const other = await db.studentWithCv();
+    const [{ apply_to_job: gone }] = await db.rpc(other, 'apply_to_job', { p_job: job });
+    await db.rpc(other, 'withdraw_application', { p_application: gone, p_reason: 'Đã có việc' });
+    await rejects(db.rpc(owner, 'update_application_status', { p_application: gone, p_status: 'shortlisted' }), /Không thể chuyển trạng thái/);
+  });
+});
+
+describe('ATS: stage moves keep column and status consistent', () => {
+  it('finished applications stay put and the hired column needs an accepted offer', async () => {
+    const { owner, company } = await db.verifiedCompany(admin);
+    const job = await db.activeJob(admin, owner, company, { title: 'Intern chuyển vòng' });
+    const stages = await db.sql('select id, kind from public.pipeline_stages where job_id = $1 order by position', [job]);
+    const hiredStage = stages.find(s => s.kind === 'hired').id, screening = stages.find(s => s.kind === 'screening').id;
+    const student = await db.studentWithCv();
+    const [{ apply_to_job: app }] = await db.rpc(student, 'apply_to_job', { p_job: job });
+    await rejects(db.rpc(owner, 'move_application_stage', { p_application: app, p_stage: hiredStage }), /nhận offer/);
+    await db.rpc(owner, 'move_application_stage', { p_application: app, p_stage: screening });
+    assert.equal((await db.one('select status from public.applications where id = $1', [app])).status, 'shortlisted');
+    await db.rpc(student, 'withdraw_application', { p_application: app, p_reason: 'Thôi' });
+    await rejects(db.rpc(owner, 'move_application_stage', { p_application: app, p_stage: stages[0].id }), /đã kết thúc/);
   });
 });

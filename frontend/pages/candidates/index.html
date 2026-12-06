@@ -128,7 +128,7 @@
 <label class="font-label-sm text-label-sm text-on-surface-variant">Điểm AI Match</label>
 <select class="w-full bg-surface-container-low text-on-surface px-sm py-xs rounded-lg font-body-sm text-body-sm focus:outline-none focus:bg-surface-container transition-colors">
 <option>Tất cả mức điểm</option>
-<option selected="">Rất cao (&gt; 90%)</option>
+<option>Rất cao (&gt; 90%)</option>
 <option>Tiềm năng (&gt; 80%)</option>
 <option>Trung bình (60% - 80%)</option>
 </select>
@@ -137,12 +137,7 @@
 <div class="flex flex-col gap-1">
 <label class="font-label-sm text-label-sm text-on-surface-variant">Trường Đại học</label>
 <select class="w-full bg-surface-container-low text-on-surface px-sm py-xs rounded-lg font-body-sm text-body-sm focus:outline-none focus:bg-surface-container transition-colors">
-<option>Tất cả trường</option>
-<option selected="">ĐH Bách Khoa TP.HCM</option>
-<option>ĐH Công nghệ Thông tin (UIT)</option>
-<option>ĐH Khoa học Tự nhiên</option>
-<option>Đại học FPT</option>
-<option>Đại học RMIT</option>
+<option value="">Tất cả trường</option>
 </select>
 </div>
 <!-- Year of Study -->
@@ -151,7 +146,7 @@
 <select class="w-full bg-surface-container-low text-on-surface px-sm py-xs rounded-lg font-body-sm text-body-sm focus:outline-none focus:bg-surface-container transition-colors">
 <option>Tất cả các năm</option>
 <option>Năm 3</option>
-<option selected="">Năm 4</option>
+<option>Năm 4</option>
 <option>Mới tốt nghiệp</option>
 </select>
 </div>
@@ -159,11 +154,7 @@
 <div class="flex flex-col gap-1">
 <label class="font-label-sm text-label-sm text-on-surface-variant">Kỹ năng / Stack</label>
 <select class="w-full bg-surface-container-low text-on-surface px-sm py-xs rounded-lg font-body-sm text-body-sm focus:outline-none focus:bg-surface-container transition-colors">
-<option>Tất cả kỹ năng</option>
-<option selected="">ReactJS, TypeScript</option>
-<option>Node.js, Express</option>
-<option>Python, Django</option>
-<option>Golang, Microservices</option>
+<option value="">Tất cả kỹ năng</option>
 </select>
 </div>
 <!-- GPA -->
@@ -172,31 +163,13 @@
 <select class="w-full bg-surface-container-low text-on-surface px-sm py-xs rounded-lg font-body-sm text-body-sm focus:outline-none focus:bg-surface-container transition-colors">
 <option>Tất cả GPA</option>
 <option>GPA &gt; 3.0 / 4.0</option>
-<option selected="">GPA &gt; 3.2 / 4.0</option>
+<option>GPA &gt; 3.2 / 4.0</option>
 <option>GPA Xuất sắc &gt; 3.6</option>
 </select>
 </div>
 </div>
-<!-- Active Tag Badges -->
-<div class="flex flex-wrap items-center gap-xs pt-xs">
-<span class="font-label-sm text-label-sm text-on-surface-variant mr-1">Đang lọc:</span>
-<span class="inline-flex items-center gap-1 bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded-full font-label-sm text-label-sm">
-        Match: &gt;90%
-        <span class="material-symbols-outlined text-[14px] cursor-pointer">close</span>
-</span>
-<span class="inline-flex items-center gap-1 bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded-full font-label-sm text-label-sm">
-        ĐH Bách Khoa TP.HCM &amp; UIT
-        <span class="material-symbols-outlined text-[14px] cursor-pointer">close</span>
-</span>
-<span class="inline-flex items-center gap-1 bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded-full font-label-sm text-label-sm">
-        ReactJS / TypeScript
-        <span class="material-symbols-outlined text-[14px] cursor-pointer">close</span>
-</span>
-<span class="inline-flex items-center gap-1 bg-surface-container text-on-surface-variant px-2 py-0.5 rounded-full font-label-sm text-label-sm">
-        GPA &gt; 3.2
-        <span class="material-symbols-outlined text-[14px] cursor-pointer">close</span>
-</span>
-</div>
+<!-- Active filters (pipeline.ts renders one chip per chosen filter; hidden when none) -->
+<div class="cand-active-filters" data-active-filters hidden></div>
 </details>
 <!-- Main Recruitment Kanban Board + Drawer Layout Container -->
 <div class="relative w-full flex items-start gap-md">

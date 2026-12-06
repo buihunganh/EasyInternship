@@ -52,9 +52,10 @@ test('status changes never pull a card back; a hire always moves it', async () =
     await db.rpc(owner, 'move_application_stage', { p_application: app, p_stage: stages.offer.id });
     await db.rpc(owner, 'schedule_interview', { p_application: app, p_scheduled_at: future(2), p_meeting_url: 'https://meet.example.com/y' });
     assert.equal(await stageOf(), 'offer', 'interviewing does not move the card back from "Offer"');
-    await db.rpc(owner, 'move_application_stage', { p_application: app, p_stage: stages.hired.id });
+    // The "Đã tuyển" column is reached only by accepting an offer (20261207080000_recruiting_stage_move_rules)
+    await rejects(db.rpc(owner, 'move_application_stage', { p_application: app, p_stage: stages.hired.id }), /nhận offer/);
     const [{ send_offer: offer }] = await db.rpc(owner, 'send_offer', { p_application: app, p_start_date: today(7), p_expires_at: future(5) });
-    assert.equal(await stageOf(), 'hired', 'offered does not move it back either');
+    assert.equal(await stageOf(), 'offer', 'offered keeps the card in "Offer"');
     await db.rpc(owner, 'move_application_stage', { p_application: app, p_stage: stages.screening.id });
     await db.rpc(student, 'respond_offer', { p_offer: offer, p_accept: true });
     assert.equal(await stageOf(), 'hired');

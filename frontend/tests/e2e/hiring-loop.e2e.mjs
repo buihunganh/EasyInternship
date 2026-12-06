@@ -46,7 +46,7 @@ try {
   }
 
   // 4. The candidate export downloads an Excel workbook.
-  const exportBtn = page.locator('button[title="Xuất Excel"]');
+  const exportBtn = page.locator('[data-candidate-action="export"]');
   const [download] = await Promise.all([page.waitForEvent('download'), exportBtn.click()]);
   assert.match(download.suggestedFilename(), /^ung-vien-.*\.xlsx$/);
   assert.equal(await download.failure(), null);

@@ -38,6 +38,7 @@
 | Khách | Đăng nhập, đăng ký | `design/login-0.js`, `design/register-0.js` | Ẩn/hiện mật khẩu và chọn vai trò đã do `authForms.ts` xử lý |
 | Nhà tuyển dụng | Ứng viên, đăng tin | `design/candidates-0.js` (có cả đoạn giả "Đang chuẩn bị thư…"), `design/post-job-0.js` (bộ đếm "/100" sai, thật là 200) | `pipeline.ts` / `posting.ts` đã `bind()` các nút đó |
 | Khách | Đăng nhập | Dấu placeholder trên link "Quên mật khẩu?" | Link mở hộp đặt lại mật khẩu, không phải link chết |
+| Sinh viên, nhà tuyển dụng | Tin nhắn | Ảnh chân dung mẫu của design làm ảnh đại diện mặc định (`messages.ts`) | Người chưa có ảnh hiện chân dung người lạ; nay dùng chữ viết tắt tên |
 | — | — | 3 ảnh không ai tham chiếu (`1bc9a9c322747c42.png` bản đồ HCMUT, `3be818bf9b9a5cf8.png` logo mẫu, `54fe20fcfe7f0a9d.png` ảnh mentor mẫu) | File chết |
 
 ## 4. Còn lại: việc cần làm hoặc chờ quyết định
