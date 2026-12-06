@@ -5,7 +5,7 @@ import { bind, field, value } from '../../core/ui/actions';
 import { currentRole, isActive, refreshProfile, roleHome, signOut, updatePassword, type Role } from '../../core/session';
 import { showError, toAppError } from '../../core/errors';
 import { el } from '../../core/render';
-import { employerHasCompany, listUniversities, sendPasswordReset, signIn, signUp } from './api';
+import { employerHasCompany, listUniversities, sendPasswordReset, signIn, signInWithGoogle, signUp } from './api';
 
 /** Register page role buttons → database role. */
 const registerRoles: Record<string, Exclude<Role, 'admin'>> = { student: 'student', employer: 'employer', university: 'university_officer' };
@@ -105,8 +105,45 @@ async function finishSignIn(form: HTMLFormElement) {
   location.assign(await destinationAfterLogin());
 }
 
+/** Supabase returns OAuth errors in the fragment or query, depending on the auth flow. */
+function googleCallbackError() {
+  const url = new URL(location.href);
+  if (url.searchParams.get('oauth') !== 'google') return null;
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const errors = ['error', 'error_code', 'error_description'].map(key => {
+    const value = fragment.get(key) ?? url.searchParams.get(key);
+    url.searchParams.delete(key);
+    return value;
+  });
+  url.searchParams.delete('oauth');
+  history.replaceState(history.state, '', url.pathname + url.search);
+  if (errors.some(error => error?.includes('google_student_only'))) {
+    return 'Đăng nhập bằng Google chỉ dành cho tài khoản sinh viên đang hoạt động.';
+  }
+  return errors.some(Boolean) ? 'Đăng nhập Google chưa thành công. Vui lòng thử lại hoặc dùng email và mật khẩu.' : null;
+}
+
 async function setupLogin(form: HTMLFormElement) {
+  const googleError = googleCallbackError();
   if (isActive()) { location.replace(await destinationAfterLogin()); return; }
+  if (googleError) {
+    const box = formError(form);
+    box.textContent = googleError;
+    box.hidden = false;
+  }
+  const google = document.getElementById('login-google') as HTMLButtonElement | null;
+  google?.addEventListener('click', async () => {
+    const box = formError(form);
+    box.hidden = true;
+    google.disabled = true;
+    google.setAttribute('aria-busy', 'true');
+    try { await signInWithGoogle(nextParam()); }
+    catch (error) {
+      showError(error, box);
+      google.disabled = false;
+      google.removeAttribute('aria-busy');
+    }
+  });
   // No role picker: the role comes from the account's profile, and destinationAfterLogin() routes by it.
   const submit = form.querySelector<HTMLButtonElement>('button[type=submit]');
   form.addEventListener('submit', async event => {

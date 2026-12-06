@@ -29,6 +29,16 @@ export async function signIn(email: string, password: string) {
   if (error) throw toAppError(error);
 }
 
+export async function signInWithGoogle(next: string | null) {
+  const callback = new URL('/pages/login/', location.origin);
+  callback.searchParams.set('oauth', 'google');
+  if (next) callback.searchParams.set('next', next);
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google', options: { redirectTo: callback.href },
+  });
+  if (error) throw toAppError(error);
+}
+
 export async function sendPasswordReset(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/pages/reset-password/` });
   if (error) throw toAppError(error);

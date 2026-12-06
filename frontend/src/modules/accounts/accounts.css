@@ -213,6 +213,50 @@ body[data-page] .accounts-role-btn.is-selected {
 .accounts-submit:active { transform: translateY(1px); }
 .accounts-submit:disabled { opacity: .6; cursor: not-allowed; }
 
+/* Login form: one even rhythm (the gap), not gap + field margins. */
+.accounts-login-form { display: flex; flex-direction: column; gap: var(--ui-space-4); }
+.accounts-login-form .accounts-field { margin-bottom: 0; }
+.accounts-login-form .accounts-submit { margin-top: var(--ui-space-2); }
+
+/* "hoặc" divider between e-mail sign-in and Google. */
+.accounts-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  margin: var(--ui-space-5) 0;
+  color: var(--ui-faint);
+  font-size: var(--ui-text-xs);
+}
+.accounts-divider::before,
+.accounts-divider::after { content: ""; flex: 1; height: 1px; background: var(--ui-border); }
+
+body .accounts-google .ui-btn {
+  min-height: 44px;
+  gap: var(--ui-space-3);
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-weight: 600;
+}
+body .accounts-google .ui-btn:hover { background: var(--ui-subtle); border-color: var(--ui-text); box-shadow: none; }
+.accounts-google img { flex: none; }
+.accounts-google__note {
+  margin: var(--ui-space-2) 0 0;
+  color: var(--ui-faint);
+  font-size: var(--ui-text-xs);
+  text-align: center;
+}
+
+/* Browser autofill paints inputs blue/yellow; keep the token surface. */
+.accounts-field input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 100px var(--ui-surface) inset;
+  -webkit-text-fill-color: var(--ui-text);
+  caret-color: var(--ui-text);
+}
+.accounts-field input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 100px var(--ui-surface) inset, 0 0 0 2px var(--ui-primary-soft);
+}
+
 /* ── Forgot password link ────────────────────────────────────────── */
 .accounts-forgot {
   font-size: var(--ui-text-xs);
@@ -225,12 +269,15 @@ body[data-page] .accounts-role-btn.is-selected {
 /* ── Footer link ─────────────────────────────────────────────────── */
 .accounts-footer-link {
   text-align: center;
-  margin-top: var(--ui-space-4);
+  margin-top: var(--ui-space-5);
+  padding-top: var(--ui-space-4);
+  border-top: 1px solid var(--ui-border);
   font-size: var(--ui-text-sm);
   color: var(--ui-muted);
 }
 .accounts-footer-link a {
   margin-left: .3em;
+  white-space: nowrap;
   color: var(--ui-primary);
   font-weight: 600;
   text-decoration: none;
