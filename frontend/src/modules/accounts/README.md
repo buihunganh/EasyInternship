@@ -13,6 +13,7 @@
 
 **Watch out**
 - `authForms.ts` owns the registration role switcher. Left/Right arrows move focus, and Enter/Space selects the focused role. Selection updates the email guidance, the submit label and the role sent to sign-up.
+- Organisation accounts carry the organisation's name, not a person's: for **Doanh nghiệp** the name field is "Tên doanh nghiệp" (sent as `company_name`; the sign-up trigger names the profile after it and creates the unverified company with the account as owner, migration `…07030000`); for **Trường ĐH** there is no name field, "Tên trường" (a listed university, no "Trường khác") moves to the top and the profile takes the university's name. Renaming the company renames member accounts that still carry the old name; adding a member to a team removes their unused sign-up company.
 - Login offers e-mail + password for all roles and Google for students. The role comes from `profiles.role` and decides where the user lands. Registration leads with the role selector and asks “Bạn muốn tạo tài khoản cho ai?”.
 - After login (by role, via `roleHome()`): employers without a company go to `/pages/company-settings/`; `next` is used only if it passes `safeReturnPath()` and the role may open it.
 - Pending or suspended accounts are signed out again with a clear message (BR-02, BR-03).

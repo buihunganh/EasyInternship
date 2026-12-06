@@ -9,6 +9,8 @@ export async function listUniversities() {
 export interface SignUpInput {
   email: string; password: string; role: Exclude<Role, 'admin'>;
   full_name: string; phone?: string; university_id?: string | null; student_code?: string | null;
+  /** Employers: the company's name. The sign-up trigger names the account after it and creates the company. */
+  company_name?: string | null;
 }
 
 /** Returns true when a session was created right away (e-mail confirmation off). */

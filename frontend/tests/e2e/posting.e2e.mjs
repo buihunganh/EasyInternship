@@ -34,7 +34,7 @@ try {
   await employer.goto(`${APP}/pages/register/`);
   await ready(employer);
   await employer.click('[data-role="employer"]');
-  await employer.fill('#fullname', 'Tuyển Dụng E2E');
+  await employer.fill('#fullname', companyName);   // "Tên doanh nghiệp": the company is created at sign-up
   await employer.fill('#phone', '0912345678');
   await employer.fill('#email', email);
   await employer.fill('#password', 'Matkhau@123');
@@ -42,11 +42,10 @@ try {
   await employer.check('form input[type=checkbox][required]');
   await Promise.all([employer.waitForURL('**/pages/company-settings/'), employer.click('#submit-btn')]);
   await ready(employer);
-  assert.match(await employer.textContent('#settings-title'), /Tạo hồ sơ doanh nghiệp/);
-  step('employer sign-up lands on company settings');
+  assert.match(await employer.textContent('#settings-title'), new RegExp(companyName));
+  step('employer sign-up creates the company and lands on its settings');
 
-  // 2. Create the company
-  await employer.fill('#company-name', companyName);
+  // 2. Complete the company
   await employer.fill('#tax-code', `0${stamp}99`);
   await employer.selectOption('#industry', { label: 'Công nghệ thông tin' });
   // Location: province → ward selects + street (34-province map)
@@ -54,10 +53,10 @@ try {
   await employer.selectOption('#ward', 'Phường Xuân Hòa');
   await employer.fill('#address', '12 Võ Văn Tần');
   await employer.fill('#description', 'Doanh nghiệp kiểm thử tự động cho luồng đăng tin.');
-  await Promise.all([employer.waitForNavigation(), employer.click('#company-save')]);
-  await ready(employer);
+  await employer.click('#company-save');
+  await toast(employer, /Đã lưu thông tin doanh nghiệp/);
   assert.match(await employer.textContent('#verification-banner'), /Chưa xác thực/);
-  step('company created (unverified)');
+  step('company completed (unverified)');
 
   // 3. Unverified companies cannot submit jobs yet (BR-08): submit without GPKD fails (BR-07)
   await employer.click('#submit-verification');

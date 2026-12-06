@@ -88,6 +88,8 @@ export async function setupCompanySettings() {
   }
 
   if (company) fillCompany(company);
+  // Accounts created before company names were asked at sign-up: start from the account's name
+  else if (currentProfile()?.full_name) (form.elements.namedItem('name') as HTMLInputElement).value = currentProfile()!.full_name;
   else {
     $('settings-title').textContent = 'Tạo hồ sơ doanh nghiệp';
     $<HTMLButtonElement>('company-save').textContent = 'Tạo hồ sơ doanh nghiệp';
