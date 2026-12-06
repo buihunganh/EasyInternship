@@ -259,3 +259,46 @@ body .rc-job__links .ui-btn:hover{background:none;text-decoration:underline}
 .rc-place select{height:var(--ui-control-h);padding:0 var(--ui-space-3);border:1px solid var(--ui-border);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);font:400 var(--ui-text-sm)/1.2 var(--ui-font)}
 .rc-place select:disabled{color:var(--ui-faint);background:var(--ui-subtle)}
 @media(max-width:600px){.rc-place{grid-template-columns:minmax(0,1fr)}}
+
+/* Screening form builder (post-job, Google Forms style) */
+.rc-qb{display:flex;flex-direction:column;gap:var(--ui-space-3)}
+.rc-qb__card{display:flex;flex-direction:column;gap:var(--ui-space-3);padding:var(--ui-space-4);border:1px solid var(--ui-border);border-left:4px solid var(--ui-primary);border-radius:var(--ui-radius-control);background:var(--ui-surface)}
+.rc-qb__head{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:var(--ui-space-3);align-items:center}
+.rc-qb__title{min-height:44px;padding:0 var(--ui-space-3);border:0;border-bottom:1px solid var(--ui-border);border-radius:var(--ui-radius-control) var(--ui-radius-control) 0 0;background:var(--ui-subtle);color:var(--ui-text);font:500 var(--ui-text-md)/1.4 var(--ui-font)}
+.rc-qb__title:focus{outline:0;border-bottom:2px solid var(--ui-primary)}
+.rc-qb__type{height:var(--ui-control-h);padding:0 var(--ui-space-3);border:1px solid var(--ui-border);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);font:400 var(--ui-text-sm)/1.2 var(--ui-font)}
+.rc-qb__choices{display:flex;flex-direction:column;gap:var(--ui-space-1)}
+.rc-qb__choice{display:flex;align-items:center;gap:var(--ui-space-2)}
+.rc-qb__choice input[type=radio]{flex:none;width:18px;height:18px;margin:0;accent-color:var(--ui-success, #1e7d4f);cursor:pointer}
+.rc-qb__option{flex:1;min-width:0;height:36px;padding:0 var(--ui-space-1);border:0;border-bottom:1px solid transparent;background:transparent;color:var(--ui-text);font:400 var(--ui-text-sm)/1.4 var(--ui-font)}
+.rc-qb__option:hover{border-bottom-color:var(--ui-border)}
+.rc-qb__option:focus{outline:0;border-bottom:2px solid var(--ui-primary)}
+.rc-qb__add-option{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;margin-left:26px;padding:4px 0;border:0;background:transparent;color:var(--ui-muted);font:500 var(--ui-text-sm)/1.4 var(--ui-font);cursor:pointer}
+.rc-qb__add-option:hover{color:var(--ui-primary)}
+.rc-qb__add-option .material-symbols-outlined{font-size:18px}
+.rc-qb__hint{margin:var(--ui-space-1) 0 0 26px;color:var(--ui-muted);font-size:var(--ui-text-xs)}
+.rc-qb__short{padding:var(--ui-space-2) 0;border-bottom:1px dotted var(--ui-border-strong);color:var(--ui-muted);font-size:var(--ui-text-sm)}
+.rc-qb__foot{display:flex;align-items:center;gap:var(--ui-space-2);padding-top:var(--ui-space-3);border-top:1px solid var(--ui-border);font-size:var(--ui-text-sm);color:var(--ui-text)}
+.rc-qb__spacer{flex:1}
+.rc-qb__divider{width:1px;height:24px;background:var(--ui-border)}
+.rc-qb__icon{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ui-muted);cursor:pointer}
+.rc-qb__icon:hover{background:var(--ui-subtle);color:var(--ui-text)}
+.rc-qb__icon .material-symbols-outlined{font-size:20px}
+.rc-qb__check,.rc-qb__switch{display:inline-flex;align-items:center;gap:var(--ui-space-2);cursor:pointer}
+.rc-qb__check input:disabled+*,.rc-qb__check:has(input:disabled){color:var(--ui-faint);cursor:not-allowed}
+.rc-qb__switch input{appearance:none;position:relative;width:36px;height:20px;margin:0;border-radius:999px;background:var(--ui-border-strong);cursor:pointer;transition:background var(--ui-fast) var(--ui-ease)}
+.rc-qb__switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--ui-surface);transition:transform var(--ui-fast) var(--ui-ease)}
+.rc-qb__switch input:checked{background:var(--ui-primary)}
+.rc-qb__switch input:checked::after{transform:translateX(16px)}
+.rc-qb__switch input:disabled{opacity:.6;cursor:not-allowed}
+.rc-qb__add{align-self:flex-start;display:inline-flex;align-items:center;gap:var(--ui-space-2);padding:var(--ui-space-2) var(--ui-space-3);border:1px dashed var(--ui-border-strong);border-radius:var(--ui-radius-control);background:transparent;color:var(--ui-primary);font:600 var(--ui-text-sm)/1.2 var(--ui-font);cursor:pointer}
+.rc-qb__add:hover{background:var(--ui-subtle)}
+.rc-qb :is(input,select):disabled{cursor:not-allowed}
+@media(max-width:600px){.rc-qb__head{grid-template-columns:minmax(0,1fr)}}
+/* #jobForm styles every input and checked checkbox label; the builder keeps the Google Forms look */
+body[data-page=post-job] #jobForm .rc-qb input.rc-qb__option{min-height:0;height:36px;padding:0 var(--ui-space-1);border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;box-shadow:none;outline:0}
+body[data-page=post-job] #jobForm .rc-qb input.rc-qb__option:hover{border-bottom-color:var(--ui-border)}
+body[data-page=post-job] #jobForm .rc-qb input.rc-qb__option:focus{border-bottom:2px solid var(--ui-primary);outline:0}
+body[data-page=post-job] #jobForm .rc-qb input.rc-qb__title{border:0;border-bottom:1px solid var(--ui-border);border-radius:var(--ui-radius-control) var(--ui-radius-control) 0 0;background:var(--ui-subtle);box-shadow:none;outline:0}
+body[data-page=post-job] #jobForm .rc-qb input.rc-qb__title:focus{border-bottom:2px solid var(--ui-primary);outline:0}
+body[data-page=post-job] #jobForm .rc-qb :is(.rc-qb__check,.rc-qb__switch),body[data-page=post-job] #jobForm .rc-qb label:has(input[type=checkbox]:checked){padding:0;border:0;background:transparent;box-shadow:none;color:var(--ui-text)}

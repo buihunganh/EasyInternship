@@ -29,7 +29,6 @@ const departmentIndustry: Record<string, string> = {
 };
 /** Student year checkboxes → target_study_years (5 = graduated less than a year ago). */
 const yearValues: [RegExp, number][] = [[/Năm 3/, 3], [/Năm 4/, 4], [/Mới tốt nghiệp/, 5]];
-const kindLabel: Record<string, string> = { yes_no: 'Có / Không', short_text: 'Trả lời ngắn', single_choice: 'Trắc nghiệm' };
 
 const money = (text: string) => { const n = Number(text.replace(/\D/g, '')); return n > 0 ? n : null; };
 const formatMoney = (n: number | null) => (n ? n.toLocaleString('vi-VN') : '');
@@ -105,9 +104,7 @@ export async function setupPosting() {
   const paid = [...form.querySelectorAll<HTMLInputElement>('input[type=checkbox]')].find(c => /có lương/i.test(c.closest('div')?.parentElement?.textContent || ''))!;
   const skillInput = form.querySelector<HTMLInputElement>('input[placeholder^="+ Thêm"]')!;
   const skillsHost = skillInput.parentElement!;
-  const questionHeader = [...form.querySelectorAll('h2')].find(h => /Câu hỏi sàng lọc/.test(h.textContent || ''))!.closest('div')!.parentElement!.parentElement!;
-  const questionList = questionHeader.nextElementSibling as HTMLElement;
-  const questionTemplate = questionList.firstElementChild!.cloneNode(true) as HTMLElement;
+  const questionList = document.getElementById('question-builder')!;
 
   // Exclusive posting for a partner university (Phase 10): only universities with an active MoU; the
   // jobs_before_write trigger sets university_approval = 'pending' and the officer approves in their portal.
@@ -158,46 +155,120 @@ export async function setupPosting() {
     skillInput.value = '';
   });
 
-  // --- Questions ---------------------------------------------------------------------
+  // --- Screening form (Google Forms style) -------------------------------------------------
+  // Two types: "Trắc nghiệm" (single_choice: 2–10 options, optional correct answer → optional knockout) and
+  // "Trả lời ngắn" (short_text: at most 50 words, checked again by the database). Cards are edited in place.
   let questions: QuestionInput[] = [];
   let questionsLocked = false;
-  function renderQuestions() {
-    if (!questions.length) {
-      questionList.replaceChildren(el('p', { className: 'ei-muted' }, questionsLocked ? 'Tin đã có hồ sơ ứng tuyển nên không thể thay đổi câu hỏi sàng lọc.' : 'Chưa có câu hỏi sàng lọc. Bấm "Thêm câu hỏi" để lọc nhanh ứng viên.'));
-      return;
-    }
-    questionList.replaceChildren(...questions.map((q, i) => {
-      const card = questionTemplate.cloneNode(true) as HTMLElement;
-      const [head, text, answer] = [...card.children] as HTMLElement[];
-      const [name, kind] = [...head.children] as HTMLElement[];
-      name.textContent = `Câu hỏi ${i + 1}${q.is_knockout ? ' · Loại trực tiếp' : ''}${q.is_required ? '' : ' · Không bắt buộc'}`;
-      if (kind) kind.textContent = kindLabel[q.kind];
-      text.textContent = q.question + (q.options.length ? ` (${q.options.join(' / ')})` : '');
-      if (answer) answer.textContent = q.ideal_answer ? `Đáp án yêu cầu: ${q.kind === 'yes_no' ? (q.ideal_answer === 'yes' ? 'Có' : 'Không') : q.ideal_answer}` : '';
-      if (!questionsLocked) {
-        const remove = button('Xóa câu hỏi', () => { questions.splice(i, 1); renderQuestions(); refresh(); });
-        remove.className = 'ei-button ei-button-danger'; remove.style.marginTop = '8px';
-        card.append(remove);
-      }
-      return card;
-    }));
+  const MAX_QUESTIONS = 10, MAX_OPTIONS = 10;
+  const LOCKED = 'Tin đã có hồ sơ ứng tuyển nên không thể thay đổi câu hỏi sàng lọc.';
+  const blankQuestion = (): QuestionInput => ({ question: '', kind: 'single_choice', options: ['', ''], ideal_answer: '', is_required: true, is_knockout: false });
+  const icon = (name: string) => el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, name);
+  const iconButton = (name: string, label: string, onClick: () => void) => {
+    const b = el('button', { type: 'button', className: 'rc-qb__icon', title: label, 'aria-label': label }, icon(name));
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  const changed = () => { renderQuestions(); refresh(); };
+  function addQuestion(copy?: QuestionInput) {
+    if (questionsLocked) { toast(LOCKED); return; }
+    if (questions.length >= MAX_QUESTIONS) { toast(`Tối đa ${MAX_QUESTIONS} câu hỏi sàng lọc.`); return; }
+    questions.push(copy ? { ...copy, options: [...copy.options] } : blankQuestion());
+    changed();
+    questionList.querySelectorAll<HTMLInputElement>('.rc-qb__title')[questions.length - 1]?.focus();
   }
-  function questionDialog() {
-    if (questionsLocked) { toast('Tin đã có hồ sơ ứng tuyển nên không thể thay đổi câu hỏi sàng lọc.'); return; }
-    dialog('Thêm câu hỏi sàng lọc', `${field('question', 'Câu hỏi')}
-      <label>Loại câu hỏi<select name="kind"><option value="yes_no">Có / Không</option><option value="single_choice">Trắc nghiệm (một đáp án)</option><option value="short_text">Trả lời ngắn</option></select></label>
-      <label>Các lựa chọn (trắc nghiệm, cách nhau bởi dấu phẩy)<input name="options" placeholder="VD: 2 buổi, 3 buổi, 4 buổi"></label>
-      <label>Đáp án yêu cầu (không bắt buộc; Có/Không: nhập "yes" hoặc "no")<input name="ideal" placeholder="VD: yes"></label>
-      <label class="app-setting-row"><span>Bắt buộc trả lời</span><input type="checkbox" name="required" checked></label>
-      <label class="app-setting-row"><span>Loại trực tiếp nếu trả lời sai (knockout)</span><input type="checkbox" name="knockout"></label>`, 'Thêm câu hỏi', f => {
-      const kind = (f.elements.namedItem('kind') as HTMLSelectElement).value as QuestionInput['kind'];
-      const options = value(f, 'options').split(',').map(o => o.trim()).filter(Boolean);
-      let ideal = value(f, 'ideal');
-      if (kind === 'yes_no' && ideal) ideal = /^(c[oó]|yes|y)$/i.test(ideal) ? 'yes' : 'no';
-      if (kind === 'single_choice' && options.length < 2) { toast('Câu hỏi trắc nghiệm cần ít nhất 2 lựa chọn.'); return; }
-      questions.push({ question: value(f, 'question'), kind, options: kind === 'single_choice' ? options : [], ideal_answer: kind === 'short_text' ? '' : ideal,
-        is_required: (f.elements.namedItem('required') as HTMLInputElement).checked, is_knockout: (f.elements.namedItem('knockout') as HTMLInputElement).checked });
-      renderQuestions(); refresh();
+  function questionCard(q: QuestionInput, i: number) {
+    const disabled = questionsLocked;
+    const title = el('input', { className: 'rc-qb__title', value: q.question, placeholder: `Câu hỏi ${i + 1}`, maxLength: 500, disabled, 'aria-label': `Nội dung câu hỏi ${i + 1}` });
+    title.addEventListener('input', () => { q.question = title.value; refresh(); });
+    const type = el('select', { className: 'rc-qb__type', disabled, 'aria-label': `Loại câu hỏi ${i + 1}` },
+      new Option('Trắc nghiệm', 'single_choice'), new Option('Trả lời ngắn', 'short_text'));
+    type.value = q.kind === 'short_text' ? 'short_text' : 'single_choice';
+    type.addEventListener('change', () => {
+      q.kind = type.value as QuestionInput['kind'];
+      if (q.kind === 'short_text') { q.ideal_answer = ''; q.is_knockout = false; }
+      else while (q.options.length < 2) q.options.push('');
+      changed();
+    });
+
+    let body: HTMLElement;
+    if (q.kind === 'short_text') {
+      body = el('div', { className: 'rc-qb__short' }, 'Câu trả lời ngắn (tối đa 50 từ)');
+    } else {
+      const rows = q.options.map((option, k) => {
+        const correct = el('input', { type: 'radio', name: `qb-correct-${i}`, checked: !!option.trim() && q.ideal_answer === option, disabled,
+          title: 'Đánh dấu là đáp án đúng', 'aria-label': `Lựa chọn ${k + 1} là đáp án đúng` });
+        correct.addEventListener('click', () => {
+          const value = q.options[k];
+          if (!value.trim()) { toast('Nhập nội dung lựa chọn trước khi đánh dấu đáp án đúng.'); changed(); return; }
+          if (q.ideal_answer === value) { q.ideal_answer = ''; q.is_knockout = false; } else q.ideal_answer = value;   // click again to clear
+          changed();
+        });
+        const text = el('input', { className: 'rc-qb__option', value: option, placeholder: `Lựa chọn ${k + 1}`, maxLength: 200, disabled, 'aria-label': `Lựa chọn ${k + 1}` });
+        text.addEventListener('input', () => {
+          if (q.ideal_answer && q.ideal_answer === q.options[k]) q.ideal_answer = text.value;
+          q.options[k] = text.value;
+        });
+        text.addEventListener('keydown', e => {   // Enter adds the next option, like Google Forms
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          if (q.options.length < MAX_OPTIONS) { q.options.splice(k + 1, 0, ''); changed(); questionList.querySelectorAll<HTMLElement>(`[data-q="${i}"] .rc-qb__option`)[k + 1]?.focus(); }
+        });
+        const remove = !disabled && q.options.length > 2 ? iconButton('close', `Xóa lựa chọn ${k + 1}`, () => {
+          if (q.ideal_answer === q.options[k]) { q.ideal_answer = ''; q.is_knockout = false; }
+          q.options.splice(k, 1); changed();
+        }) : null;
+        return el('div', { className: 'rc-qb__choice' }, correct, text, remove);
+      });
+      const addOption = !disabled && q.options.length < MAX_OPTIONS ? el('button', { type: 'button', className: 'rc-qb__add-option' }, icon('add'), 'Thêm lựa chọn') : null;
+      addOption?.addEventListener('click', () => {
+        q.options.push(''); changed();
+        const inputs = questionList.querySelectorAll<HTMLInputElement>(`[data-q="${i}"] .rc-qb__option`);
+        inputs[inputs.length - 1]?.focus();
+      });
+      body = el('div', { className: 'rc-qb__choices' }, ...rows, addOption,
+        el('p', { className: 'rc-qb__hint' }, q.ideal_answer ? `Đáp án đúng: ${q.ideal_answer}` : 'Chọn ô tròn cạnh một lựa chọn để đặt làm đáp án đúng (không bắt buộc).'));
+    }
+
+    const knockout = el('label', { className: 'rc-qb__check', title: 'Hồ sơ chọn sai đáp án được đánh dấu "không đạt" để lọc nhanh' },
+      el('input', { type: 'checkbox', checked: q.is_knockout, disabled: disabled || q.kind !== 'single_choice' || !q.ideal_answer }), 'Loại nếu chọn sai');
+    knockout.querySelector('input')!.addEventListener('change', e => { q.is_knockout = (e.target as HTMLInputElement).checked; changed(); });
+    knockout.hidden = q.kind !== 'single_choice';
+    const required = el('label', { className: 'rc-qb__switch' }, 'Bắt buộc',
+      el('input', { type: 'checkbox', role: 'switch', checked: q.is_required, disabled }));
+    required.querySelector('input')!.addEventListener('change', e => { q.is_required = (e.target as HTMLInputElement).checked; refresh(); });
+    const tools = disabled ? [] : [
+      iconButton('content_copy', 'Nhân bản câu hỏi', () => { if (questions.length >= MAX_QUESTIONS) { toast(`Tối đa ${MAX_QUESTIONS} câu hỏi sàng lọc.`); return; } questions.splice(i + 1, 0, { ...q, options: [...q.options] }); changed(); }),
+      iconButton('delete', 'Xóa câu hỏi', () => { questions.splice(i, 1); changed(); }),
+    ];
+    const card = el('section', { className: 'rc-qb__card', 'aria-label': `Câu hỏi ${i + 1}` },
+      el('div', { className: 'rc-qb__head' }, title, type),
+      body,
+      el('div', { className: 'rc-qb__foot' }, knockout, el('span', { className: 'rc-qb__spacer' }), ...tools, tools.length ? el('span', { className: 'rc-qb__divider', 'aria-hidden': 'true' }) : null, required));
+    card.dataset.q = String(i);
+    return card;
+  }
+  function renderQuestions() {
+    const cards = questions.map(questionCard);
+    const empty = !questions.length ? el('p', { className: 'ei-muted' }, questionsLocked ? LOCKED : 'Chưa có câu hỏi sàng lọc. Thêm câu hỏi trắc nghiệm hoặc trả lời ngắn để lọc nhanh ứng viên.') : null;
+    const locked = questionsLocked && questions.length ? el('p', { className: 'ei-muted' }, LOCKED) : null;
+    const add = !questionsLocked && questions.length < MAX_QUESTIONS ? el('button', { type: 'button', className: 'rc-qb__add' }, icon('add_circle'), 'Thêm câu hỏi') : null;
+    add?.addEventListener('click', () => addQuestion());
+    questionList.replaceChildren(...[locked, ...cards, empty, add].filter((n): n is HTMLElement => !!n));
+  }
+  /** Questions ready to save: blank cards dropped, options trimmed; throws with the question number when incomplete. */
+  function screeningForm(): QuestionInput[] {
+    const filled = questions.filter(q => q.question.trim() || (q.kind === 'single_choice' && q.options.some(o => o.trim())));
+    return filled.map((q, n) => {
+      const label = `Câu hỏi sàng lọc ${n + 1}`;
+      const fail = (message: string) => { showStep(4); throw toAppError({ code: 'P0001', message: `${label}: ${message}` }); };
+      if (q.question.trim().length < 3) fail('nhập nội dung câu hỏi (tối thiểu 3 ký tự).');
+      if (q.kind === 'short_text') return { ...q, question: q.question.trim(), options: [], ideal_answer: '', is_knockout: false };
+      const options = q.options.map(o => o.trim()).filter(Boolean);
+      if (options.length < 2) fail('câu trắc nghiệm cần ít nhất 2 lựa chọn.');
+      if (new Set(options.map(o => o.toLocaleLowerCase('vi'))).size !== options.length) fail('các lựa chọn không được trùng nhau.');
+      const ideal = q.ideal_answer.trim();
+      return { ...q, question: q.question.trim(), options, ideal_answer: options.includes(ideal) ? ideal : '', is_knockout: q.is_knockout && options.includes(ideal) };
     });
   }
 
@@ -230,10 +301,13 @@ export async function setupPosting() {
     const approval: Record<string, string> = { pending: 'Nhà trường: chờ duyệt', approved: 'Nhà trường: đã duyệt', rejected: 'Nhà trường: từ chối' };
     universityStatus.textContent = j.university_id && j.university_approval ? `${approval[j.university_approval] ?? ''}${j.university_note ? ` – ${j.university_note}` : ''}` : '';
     setTags(skillsHost, (j.skills ?? []).map(s => s.skill?.name ?? '').filter(Boolean), skillInput);
-    questions = [...(j.questions ?? [])].sort((a, b) => a.position - b.position).map(q => ({
-      question: q.question, kind: q.kind, options: Array.isArray(q.options) ? q.options.map(String) : [], is_required: q.is_required, is_knockout: q.is_knockout,
-      ideal_answer: (Array.isArray(q.key) ? q.key[0]?.ideal_answer : (q.key as { ideal_answer?: string } | null)?.ideal_answer) ?? '',
-    }));
+    questions = [...(j.questions ?? [])].sort((a, b) => a.position - b.position).map(q => {
+      const ideal = (Array.isArray(q.key) ? q.key[0]?.ideal_answer : (q.key as { ideal_answer?: string } | null)?.ideal_answer) ?? '';
+      // Old "Có / Không" questions open as multiple choice with those two options
+      if (q.kind === 'yes_no') return { question: q.question, kind: 'single_choice' as const, options: ['Có', 'Không'], is_required: q.is_required, is_knockout: q.is_knockout,
+        ideal_answer: ideal === 'yes' ? 'Có' : ideal === 'no' ? 'Không' : '' };
+      return { question: q.question, kind: q.kind, options: Array.isArray(q.options) ? q.options.map(String) : [], is_required: q.is_required, is_knockout: q.is_knockout, ideal_answer: ideal };
+    });
     questionsLocked = j.application_count > 0;
   }
 
@@ -289,7 +363,7 @@ export async function setupPosting() {
       [!!(f.stipend_min || f.stipend_max), 'Có khoảng phụ cấp thực tập rõ ràng'],
       [tagTexts(skillsHost).length > 0, 'Đã thêm kỹ năng chuyên môn yêu cầu'],
       [(f.perks ?? []).length > 0, 'Đã chọn đặc quyền cho thực tập sinh'],
-      [questions.length > 0, 'Có câu hỏi sàng lọc ứng viên'],
+      [questions.some(q => q.question.trim()), 'Có câu hỏi sàng lọc ứng viên'],
       [!!f.address, 'Có địa chỉ làm việc thực tế'],
     ];
     const done = checks.filter(c => c[0]).length;
@@ -383,11 +457,12 @@ export async function setupPosting() {
     try {
       const f = collect();
       validate(f, submit);
+      const screening = questionsLocked ? [] : screeningForm();   // checked before anything is saved
       const wasActive = job?.status === 'active';
       const submitting = submit && (!job || ['draft', 'rejected'].includes(job.status));
       jobId = await saveJob(company!.id, jobId, f);
       await syncSkills(jobId, tagTexts(skillsHost));
-      if (!questionsLocked) await replaceQuestions(jobId, questions);
+      if (!questionsLocked) { await replaceQuestions(jobId, screening); questions = screening.map(q => ({ ...q, options: [...q.options] })); renderQuestions(); }
       history.replaceState(null, '', `${location.pathname}?id=${jobId}`);
       if (submitting) await submitJob(jobId);
       job = await getJobForEdit(jobId);
@@ -460,7 +535,7 @@ export async function setupPosting() {
     else if (/Lưu.*nháp/.test(text)) bind(b, () => void save(false));
     else if (/Xem trước/.test(text)) bind(b, () => dialog('Xem trước tin tuyển dụng', `<h3>${esc(title.value || 'Tên vị trí')}</h3><p class="app-muted">${esc(company!.name)} · ${esc(collect().city ?? '')}</p><p class="demo-prewrap">${esc(collect().description ?? '')}</p>`, 'Đóng'));
     else if (/Hủy bỏ/.test(text)) bind(b, () => dialog('Hủy thay đổi?', '<p>Các thay đổi chưa lưu sẽ bị bỏ.</p>', 'Hủy thay đổi', () => location.assign(jobId ? `${location.pathname}?id=${jobId}` : routes.employer)));
-    else if (/Thêm câu hỏi/.test(text)) bind(b, questionDialog);
+    else if (/Thêm câu hỏi/.test(text)) bind(b, () => addQuestion());
     else if (/Khung chuẩn|Đồ án tốt nghiệp|Chuyển đổi ngành/.test(text)) bind(b, () => {
       editor.innerText = `Trách nhiệm công việc chính:\n- Tham gia phát triển sản phẩm cùng mentor\n- Thực hành dự án thực tế và báo cáo tiến độ hằng tuần\n\nYêu cầu năng lực ứng viên:\n- Nền tảng kiến thức chuyên ngành vững\n- Tinh thần ham học hỏi, chủ động\n\n(${text})`;
       refresh();
