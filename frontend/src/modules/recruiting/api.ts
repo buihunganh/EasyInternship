@@ -120,10 +120,11 @@ export async function departments(id: string) {
     result.push([previous, await companyJobCount(id, [], previous)]);
   }
 }
-export function applicationStats(company: string, status?: Enums<'application_status'>, today = false, job?: string) {
+export function applicationStats(company: string, status?: Enums<'application_status'> | Enums<'application_status'>[], today = false, job?: string) {
   let q = supabase.from('applications').select('id, jobs!inner(company_id)', head).eq('jobs.company_id', company);
   if (job) q = q.eq('job_id', job);
-  if (status) q = q.eq('status', status);
+  if (Array.isArray(status)) q = q.in('status', status);
+  else if (status) q = q.eq('status', status);
   if (today) { const start = new Date(); start.setHours(0, 0, 0, 0); q = q.gte('applied_at', start.toISOString()); }
   return exactCount(q);
 }
@@ -261,6 +262,19 @@ export async function updatePipelineStage(id: string, name: string) {
 
 export async function createPipelineStage(jobId: string, name: string, position: number) {
   return unwrap(await supabase.from('pipeline_stages').insert({ job_id: jobId, name, position }).select('id').single()).id;
+}
+
+/**
+ * Add a column before "Offer": extra rounds (test, second interview…) sit between screening and the offer, as in
+ * common ATS interview plans; columns from "Offer" on move one place right. Without an "Offer" column it goes last.
+ */
+export async function addPipelineStage(jobId: string, name: string, stages: PipelineStage[]) {
+  const offer = stages.find(s => s.kind === 'offer');
+  const position = offer ? offer.position : Math.max(-1, ...stages.map(s => s.position)) + 1;
+  for (const s of stages.filter(s => s.position >= position).sort((a, b) => b.position - a.position)) {
+    unwrap(await supabase.from('pipeline_stages').update({ position: s.position + 1 }).eq('id', s.id));
+  }
+  return createPipelineStage(jobId, name, position);
 }
 
 export async function deletePipelineStage(id: string) {

@@ -45,10 +45,11 @@ function renderHeader(company: MyCompany) {
   }
 }
 
-function renderKpis(active: number, pending: number, total: number, newToday: number, interviewing: number, offered: number, hired: number, interviewsToday: number) {
+function renderKpis(active: number, pending: number, awaiting: number, newToday: number, interviewing: number, offered: number, hired: number, interviewsToday: number) {
   const tiles: [string, string, string][] = [
     [String(active), 'vị trí mở', pending ? `Thêm ${pending} tin đang chờ duyệt` : 'Không có tin chờ duyệt'],
-    [String(total), 'hồ sơ', newToday ? `+${newToday} hồ sơ mới hôm nay` : 'Chưa có hồ sơ mới hôm nay'],
+    // Applications still waiting for a decision (new or CV opened), like an ATS "applications to review" list
+    [String(awaiting), 'hồ sơ', newToday ? `+${newToday} hồ sơ mới hôm nay` : 'Chưa có hồ sơ mới hôm nay'],
     [String(interviewing), 'ứng viên', interviewsToday ? `${interviewsToday} ca phỏng vấn hôm nay` : 'Không có phỏng vấn hôm nay'],
     [String(offered + hired), 'ứng viên', hired ? `${hired} ứng viên đã chấp thuận` : 'Chưa có ứng viên chấp thuận'],
   ];
@@ -136,13 +137,13 @@ export async function setupDashboard() {
   async function load() {
     list.replaceChildren(stateBlock('loading'));
     try {
-      const [totals, total, fresh, interviewing, offered, hired, interviews, depts] = await Promise.all([
+      const [totals, awaiting, fresh, interviewing, offered, hired, interviews, depts] = await Promise.all([
         Promise.all(statusFilters.map(async ([key, , statuses]) => [key, await companyJobCount(id, statuses)] as const)),
-        applicationStats(id), applicationStats(id, undefined, true), applicationStats(id, 'interviewing'), applicationStats(id, 'offered'),
+        applicationStats(id, ['applied', 'cv_viewed']), applicationStats(id, undefined, true), applicationStats(id, 'interviewing'), applicationStats(id, 'offered'),
         applicationStats(id, 'hired'), loadInterviews(), departments(id),
       ]);
       counts = new Map(totals);
-      renderKpis(counts.get('active')!, counts.get('pending_approval')!, total, fresh, interviewing, offered, hired, interviews);
+      renderKpis(counts.get('active')!, counts.get('pending_approval')!, awaiting, fresh, interviewing, offered, hired, interviews);
       void renderTalentMatching(id);
       void renderFunnel(id);
       void renderTrend(id);

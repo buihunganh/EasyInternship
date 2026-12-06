@@ -69,8 +69,17 @@ export async function setupPosting() {
     const heading = panels.find(panel => !panel.hidden)?.querySelector('h2');
     if (heading) { heading.tabIndex = -1; heading.focus(); }
   }
+  /** "Tiếp tục" checks the current step first (the step tabs stay free, so a draft can be filled in any order). */
+  function goNext() {
+    const panel = panels.find(p => Number(p.dataset.panel) === step);
+    const invalid = panel && [...panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea')]
+      .find(f => !f.disabled && f.offsetParent !== null && !f.checkValidity());
+    if (invalid) { invalid.reportValidity(); return; }
+    if (step === 1 && title.value.trim().length < 3) { title.focus(); toast('Vui lòng nhập chức danh tuyển dụng (tối thiểu 3 ký tự).'); return; }
+    showStep(step + 1);
+  }
   stepButtons.forEach(b => bind(b, () => showStep(Number(b.dataset.step))));
-  bind(next, () => showStep(step + 1));
+  bind(next, goNext);
   bind(back, () => showStep(step - 1));
   editor.contentEditable = 'true'; editor.setAttribute('role', 'textbox'); editor.setAttribute('aria-label', 'Mô tả công việc'); editor.setAttribute('aria-multiline', 'true');
   const preview = document.querySelector<HTMLElement>('.post-job-preview');
@@ -375,7 +384,7 @@ export async function setupPosting() {
         dialog('Đã gửi tin để duyệt', `<p><strong>${esc(f.title)}</strong> đang chờ quản trị viên kiểm duyệt. Bạn sẽ nhận được thông báo khi tin được xuất bản.</p>`, 'Về trang quản lý tin', () => location.assign(routes.employer));
       } else if (wasActive && job?.status === 'pending_approval') {
         toast('Đã lưu. Tin được gửi duyệt lại do có thay đổi nội dung quan trọng.');
-      } else toast(submit ? 'Đã cập nhật tin tuyển dụng.' : 'Đã lưu bản nháp.');
+      } else toast(submit || !['draft', 'rejected'].includes(job?.status ?? 'draft') ? 'Đã cập nhật tin tuyển dụng.' : 'Đã lưu bản nháp.');
     } catch (error) {
       if (!showPostingQuotaError(error, company!)) showError(error);
     } finally { saving = false; }
@@ -385,7 +394,7 @@ export async function setupPosting() {
   function renderBanner(j: EditableJob) {
     document.getElementById('post-job-banner')?.remove();
     const messages: Record<string, [string, string]> = {
-      rejected: ['ei-banner-danger', `Tin bị từ chối: ${j.rejection_reason ?? 'không có lý do'}. Chỉnh sửa rồi bấm "Gửi duyệt" để gửi duyệt lại.`],
+      rejected: ['ei-banner-danger', `Tin bị từ chối: ${(j.rejection_reason ?? 'không có lý do').trim().replace(/[.!]+$/, '')}. Chỉnh sửa rồi bấm "Gửi duyệt" để gửi duyệt lại.`],
       active: ['ei-banner-warning', 'Tin đang hiển thị. Thay đổi tiêu đề, mô tả, quyền lợi hoặc mức phụ cấp sẽ đưa tin về trạng thái chờ duyệt.'],
       pending_approval: ['ei-banner', 'Tin đang chờ quản trị viên duyệt. Bạn vẫn có thể chỉnh sửa nội dung.'],
       paused: ['ei-banner', 'Tin đang tạm dừng nhận đơn. Mở lại từ trang quản lý tin.'],
@@ -400,7 +409,11 @@ export async function setupPosting() {
     if (j.status === 'active') banner.append(' ', el('a', { href: jobHref(j.id) }, 'Xem tin'));
     document.querySelector('main section')?.append(banner);
     const submitButton = form.querySelector<HTMLButtonElement>('button[type=submit] span');
-    if (submitButton) submitButton.textContent = ['draft', 'rejected'].includes(j.status) ? 'Gửi duyệt' : 'Lưu thay đổi';
+    const editable = ['draft', 'rejected'].includes(j.status);
+    if (submitButton) submitButton.textContent = editable ? 'Gửi duyệt' : 'Lưu thay đổi';
+    // A published / pending job has no draft: "Lưu thay đổi" saves it, so the header's "Lưu bản nháp" would only mislead
+    const draftButton = [...document.querySelectorAll<HTMLButtonElement>('main button')].find(b => /Lưu.*nháp/.test(b.textContent || ''));
+    if (draftButton) draftButton.hidden = !editable;
   }
 
   if (jobId) {
@@ -425,7 +438,7 @@ export async function setupPosting() {
   editor.addEventListener('input', refresh);
   salaryMin.addEventListener('blur', () => { salaryMin.value = formatMoney(money(salaryMin.value)); });
   salaryMax.addEventListener('blur', () => { salaryMax.value = formatMoney(money(salaryMax.value)); });
-  form.addEventListener('submit', e => { e.preventDefault(); if (step === stepButtons.length) void save(true); else showStep(step + 1); });
+  form.addEventListener('submit', e => { e.preventDefault(); if (step === stepButtons.length) void save(true); else goNext(); });
 
   document.querySelectorAll<HTMLButtonElement>('main button').forEach(b => {
     const text = label(b), icon = b.querySelector('.material-symbols-outlined')?.textContent?.trim() || b.textContent?.trim() || '';
