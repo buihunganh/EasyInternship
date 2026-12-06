@@ -5,7 +5,18 @@ const app = process.env.APP_URL || 'http://127.0.0.1:5173';
 const browser = await chromium.launch();
 
 try {
-  for (const slug of ['login', 'register']) {
+  // Login has no role picker: the account's role decides where the user lands after signing in.
+  {
+    const page = await browser.newPage();
+    await page.goto(`${app}/pages/login/`);
+    await page.locator('body[data-ready="true"]').waitFor();
+    assert.equal(await page.locator('#role-selector, .role-btn').count(), 0);
+    assert.equal((await page.locator('label[for="email"]').innerText()).trim(), 'Email');
+    await page.close();
+    console.log('login: no role switcher.');
+  }
+
+  for (const slug of ['register']) {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -55,7 +66,7 @@ try {
         const emailHint = await page.locator('.accounts-field:has(#email) .accounts-field__hint').innerText();
         assert.equal(emailLabel.trim(), ['Email học tập hoặc cá nhân *', 'Email công việc *', 'Email cơ quan *'][index]);
         assert.equal(emailHint, [
-          'Dùng email trường cấp để nhận ngay huy hiệu Sinh viên đã xác minh và ưu tiên hồ sơ với nhà tuyển dụng.',
+          'Bạn sẽ dùng email này để đăng nhập.',
           'Dùng email do doanh nghiệp cấp.',
           'Dùng email do trường hoặc viện cấp.',
         ][index]);

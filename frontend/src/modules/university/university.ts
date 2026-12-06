@@ -134,7 +134,7 @@ function renderIdentity(u: api.University, showcase: boolean) {
     if (site) parts.push(item('language', el('a', { href: site, target: '_blank', rel: 'noopener' }, site.replace(/^https?:\/\//, '').replace(/\/$/, ''))));
     if (u.email_domain) parts.push(item('alternate_email', `Email sinh viên: @${u.email_domain}`));
     if (u.founded_year) parts.push(item('history_edu', `Thành lập ${u.founded_year}`));
-    meta.replaceChildren(...parts.flatMap((p, i) => i ? [el('span', { className: 'university-meta__sep', 'aria-hidden': 'true' }, '•'), p] : [p]));
+    meta.replaceChildren(...parts);
   }
 
   // Introduction (universities.description; blank lines separate paragraphs)

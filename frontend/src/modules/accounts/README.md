@@ -12,9 +12,9 @@
 **Data:** Supabase Auth. The `on_auth_user_created` trigger creates `profiles` (+ `student_profiles` / `university_officers`). Officers start `pending_verification` until an admin activates them.
 
 **Watch out**
-- `authForms.ts` owns both role switchers. Left/Right arrows move focus, and Enter/Space selects the focused role. Selection updates the email guidance and, on registration, the submit label and role sent to sign-up.
-- The login and registration forms lead directly with the action and role selector. Registration asks “Bạn muốn tạo tài khoản cho ai?”.
-- After login: employers without a company go to `/pages/company-settings/`; `next` is used only if it passes `safeReturnPath()` and the role may open it.
+- `authForms.ts` owns the registration role switcher. Left/Right arrows move focus, and Enter/Space selects the focused role. Selection updates the email guidance, the submit label and the role sent to sign-up.
+- Login asks only for e-mail + password (no role picker): the role comes from `profiles.role` and decides where the user lands. Registration leads with the role selector and asks “Bạn muốn tạo tài khoản cho ai?”.
+- After login (by role, via `roleHome()`): employers without a company go to `/pages/company-settings/`; `next` is used only if it passes `safeReturnPath()` and the role may open it.
 - Pending or suspended accounts are signed out again with a clear message (BR-02, BR-03).
 - No social or SSO sign-in: no provider is configured in Supabase Auth, so login and register only offer e-mail + password. Add the buttons back (markup + a handler) when a provider is enabled.
 - Supabase Auth settings (password length, redirect URLs) live in `backend/supabase/config.toml` → `npx supabase --workdir backend config push`.

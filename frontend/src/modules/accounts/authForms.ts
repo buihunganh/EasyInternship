@@ -107,17 +107,7 @@ async function finishSignIn(form: HTMLFormElement) {
 
 async function setupLogin(form: HTMLFormElement) {
   if (isActive()) { location.replace(await destinationAfterLogin()); return; }
-  const emailLabel = form.querySelector('#email-label');
-  const email = form.querySelector<HTMLInputElement>('#email');
-  const roleEmail: Record<string, [string, string]> = {
-    candidate: ['Email sinh viên / Email liên hệ', 'minhthu@hcmut.edu.vn hoặc email cá nhân'],
-    recruiter: ['Email công việc / Doanh nghiệp', 'hr@vinagame.com hoặc hr@company.vn'],
-    university: ['Email quản trị trường đại học', 'career-center@edu.vn'],
-  };
-  setupRoleSwitcher(role => {
-    if (!emailLabel || !email || !roleEmail[role]) return;
-    [emailLabel.textContent, email.placeholder] = roleEmail[role];
-  });
+  // No role picker: the role comes from the account's profile, and destinationAfterLogin() routes by it.
   const submit = form.querySelector<HTMLButtonElement>('button[type=submit]');
   form.addEventListener('submit', async event => {
     event.preventDefault();
