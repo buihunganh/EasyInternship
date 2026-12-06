@@ -44,5 +44,5 @@ form.addEventListener('submit', async event => {
   }
 });
 
-renderSiteFooter();
+renderSiteFooter('admin-login');
 initSession().then(() => { if (currentRole() === 'admin') location.replace('/pages/admin/'); });

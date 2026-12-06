@@ -15,11 +15,12 @@ const footerLinks: [label: string, href: string | null][] = [
 
 const workspacePages = ['candidates', 'employer', 'post-job', 'company-settings', 'messages', 'cv-builder', 'profile', 'applications', 'notifications', 'reset-password'];
 
-function linkRow(className: string) {
+function linkRow(className: string, omitAdminLink = false) {
   const nav = document.createElement('nav');
   nav.className = className;
   nav.setAttribute('aria-label', 'Liên kết chân trang');
   for (const [label, href] of footerLinks) {
+    if (omitAdminLink && href === '/pages/admin-login/') continue;
     const a = document.createElement('a');
     a.textContent = label;
     a.href = href ?? '#';
@@ -47,15 +48,15 @@ function copyright() {
  * Page footer. Public pages: a centred, small muted link row plus copyright (no dark mega-footer).
  * Task pages (workspacePages) keep the slim `.workspace-footer` bar.
  */
-export function renderSiteFooter() {
+export function renderSiteFooter(page: string) {
   document.querySelectorAll('body > footer, footer.internships-footer, footer.itviec-footer, footer.workspace-footer, footer.site-footer').forEach(footer => footer.remove());
   const footer = document.createElement('footer');
-  if (workspacePages.includes(document.body.dataset.page || '')) {
+  if (workspacePages.includes(page)) {
     footer.className = 'workspace-footer';
     footer.innerHTML = `<a href="/" aria-label="Internship — Trang chủ">Internship</a><span>© ${new Date().getFullYear()} Internship</span><a href="/pages/help/#lien-he">Liên hệ hỗ trợ</a>`;
   } else {
     footer.className = 'site-footer';
-    footer.append(linkRow('site-footer-links'), copyright());
+    footer.append(linkRow('site-footer-links', page === 'login' || page === 'admin-login'), copyright());
   }
   document.body.append(footer);
 }

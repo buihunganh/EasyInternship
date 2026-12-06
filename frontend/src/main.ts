@@ -53,7 +53,7 @@ async function main() {
   startPresence();
   // Only buttons from the page's design HTML get core's generic fallback; buttons modules create never do
   document.querySelectorAll<HTMLElement>('button').forEach(b => { b.dataset.designButton = ''; });
-  renderSiteFooter(); renderRecruiterSidebar(page); renderSiteHeader(page);
+  renderSiteFooter(page); renderRecruiterSidebar(page); renderSiteHeader(page);
   await iconFontOrTimeout();
   document.body.dataset.shell = '';   // the real header/footer are in place: app.css stops hiding the static markup
   setupNavigation(); setupWorkflow(page);
