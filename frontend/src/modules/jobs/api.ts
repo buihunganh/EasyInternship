@@ -145,7 +145,7 @@ export async function followedCompanyIds() {
 
 /** Next published events (career fairs, workshops), soonest first. */
 export async function upcomingEvents(limit = 2) {
-  return unwrap(await supabase.from('events').select('id, title, starts_at, location, is_virtual, university:organizer_university_id(name, short_name)')
+  return unwrap(await supabase.from('events').select('id, title, starts_at, location, is_virtual, organizer_university_id, university:organizer_university_id(name, short_name)')
     .eq('status', 'published').gte('ends_at', new Date().toISOString()).order('starts_at').limit(limit));
 }
 
@@ -158,4 +158,47 @@ export async function companyStipends(companyId: string) {
   }
   return (await Promise.all([edge('stipend_min', true), edge('stipend_min', false), edge('stipend_max', true), edge('stipend_max', false)]))
     .filter((v): v is number => v !== null);
+}
+
+// --- Company page tabs (Bài đăng, Mọi người) -----------------------------------------------
+export type CompanyPost = Database['public']['Functions']['company_posts']['Returns'][number];
+export type CompanyPerson = Database['public']['Functions']['company_people']['Returns'][number];
+export type PostType = Database['public']['Enums']['post_type'];
+
+/** Published community posts about the company plus its team's own posts (anonymous authors stay hidden). */
+export async function companyPosts(companyId: string, type: PostType | null, page: number, size: number) {
+  const rows = unwrap(await supabase.rpc('company_posts', { p_company: companyId, p_type: type ?? undefined, p_limit: size, p_offset: (page - 1) * size }));
+  return { rows, total: Number(rows[0]?.total_count ?? 0), page };
+}
+
+/** The company's active team members (name, avatar, title) as shown on its public page. */
+export async function companyPeople(companyId: string) {
+  return unwrap(await supabase.rpc('company_people', { p_company: companyId, p_limit: 48 }));
+}
+
+// --- Home "Sự kiện tuyển dụng sắp tới" side panel ----------------------------------------------
+/** One published event with its organizer, for the home page side panel. */
+export async function eventDetail(id: string) {
+  return unwrapMaybe(await supabase.from('events')
+    .select('id, title, description, starts_at, ends_at, location, is_virtual, capacity, status, organizer_university_id, university:organizer_university_id(name, short_name, logo_path)')
+    .eq('id', id).maybeSingle());
+}
+export type EventDetail = NonNullable<Awaited<ReturnType<typeof eventDetail>>>;
+
+/** The signed-in student's ticket for an event, if registered. */
+export async function myEventTicket(eventId: string) {
+  const user = currentSession()?.user.id;
+  if (!user) return null;
+  return unwrapMaybe(await supabase.from('event_registrations').select('ticket_code, checked_in_at')
+    .eq('event_id', eventId).eq('student_id', user).maybeSingle());
+}
+
+/** RPC register_for_event (capacity, deadline and role checks happen there); returns the ticket code. */
+export async function registerForEvent(eventId: string) {
+  return unwrap(await supabase.rpc('register_for_event', { p_event: eventId })) as string;
+}
+
+export async function cancelEventRegistration(eventId: string) {
+  const user = currentSession()?.user.id ?? '';
+  unwrap(await supabase.from('event_registrations').delete().eq('event_id', eventId).eq('student_id', user));
 }

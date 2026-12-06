@@ -245,3 +245,17 @@ body .rc-job__links .ui-btn:hover{background:none;text-decoration:underline}
 .rc-funnel__rates dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 .rc-person__name{display:flex;align-items:center;min-width:0}
 .rc-person__name .ui-verified{flex:none}
+
+/* Talent search dialog (dashboard "Tìm kiếm hồ sơ sinh viên tài năng") */
+.rc-talent-form{display:flex;flex-direction:column;gap:var(--ui-space-3)}
+.rc-talent-form__row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--ui-space-3)}
+.rc-talent-results{margin-top:var(--ui-space-4);max-height:320px;overflow-y:auto}
+.rc-talent-results .ui-meta{flex-wrap:wrap}
+@media(max-width:520px){.rc-talent-form__row{grid-template-columns:minmax(0,1fr)}}
+
+/* Post-job workplace: province → ward selects above the street input (core/locations.ts) */
+.rc-place{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ui-space-3)}
+.rc-place .ei-field{display:flex;flex-direction:column;gap:4px;font-size:var(--ui-text-sm);font-weight:500;color:var(--ui-text)}
+.rc-place select{height:var(--ui-control-h);padding:0 var(--ui-space-3);border:1px solid var(--ui-border);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);font:400 var(--ui-text-sm)/1.2 var(--ui-font)}
+.rc-place select:disabled{color:var(--ui-faint);background:var(--ui-subtle)}
+@media(max-width:600px){.rc-place{grid-template-columns:minmax(0,1fr)}}

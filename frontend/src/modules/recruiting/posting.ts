@@ -11,6 +11,7 @@ import { el } from '../../core/render';
 import { publicUrl } from '../../core/supabase';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import { showPostingQuotaError } from './billing';
+import { bindLocationSelects, composeAddress, splitAddress } from '../../core/locations';
 import {
   generateJobDescription, getJobForEdit, listIndustries, myCompany, partnerUniversities,
   replaceQuestions, saveJob, submitJob, syncSkills,
@@ -44,7 +45,18 @@ export async function setupPosting() {
   title.required = true; title.maxLength = 200; title.minLength = 3;
   const department = document.querySelector<HTMLSelectElement>('#department')!;
   const headcount = document.querySelector<HTMLInputElement>('#headcount')!;
+  // Workplace: province → ward selects + street input; saved as city = province, address = "street, ward, province"
   const address = document.querySelector<HTMLInputElement>('#location')!;
+  const citySelect = document.querySelector<HTMLSelectElement>('#job-city')!;
+  const wardSelect = document.querySelector<HTMLSelectElement>('#job-ward')!;
+  const provinces = await bindLocationSelects(citySelect, wardSelect);
+  function setPlace(addressText: string | null | undefined, city: string | null | undefined) {
+    const place = splitAddress(provinces, addressText, city);
+    citySelect.value = place.province?.name ?? '';
+    citySelect.dispatchEvent(new Event('change', { bubbles: true }));   // fills the ward list
+    wardSelect.value = place.ward ?? '';
+    address.value = place.street;
+  }
   const salaryMin = document.querySelector<HTMLInputElement>('#salary-min')!;
   const salaryMax = document.querySelector<HTMLInputElement>('#salary-max')!;
   const editor = document.querySelector<HTMLElement>('div.min-h-\\[220px\\]')!;
@@ -201,7 +213,7 @@ export async function setupPosting() {
     const mode = Object.entries(workModes).find(([, m]) => m.work_type === j.work_type && m.schedule === j.schedule)?.[0]
       ?? (j.work_type === 'remote' ? 'remote' : j.work_type === 'hybrid' ? 'hybrid' : j.schedule === 'part_time' ? 'parttime' : 'fulltime');
     form.querySelectorAll<HTMLInputElement>('input[name=work_mode]').forEach(r => { r.checked = r.value === mode; });
-    address.value = j.address ?? j.city ?? '';
+    setPlace(j.address, j.city);
     deadline.value = j.deadline ? j.deadline.slice(0, 10) : '';
     yearBoxes.forEach(box => { const year = yearValues.find(([re]) => re.test(box.closest('label')?.textContent || ''))?.[1]; box.checked = !!year && j.target_study_years.includes(year); });
     setTags(majorsHost, j.target_majors, addMajorButton);
@@ -227,13 +239,13 @@ export async function setupPosting() {
 
   function collect(): JobFields {
     const mode = form.querySelector<HTMLInputElement>('input[name=work_mode]:checked')?.value ?? 'hybrid';
-    const addr = address.value.trim();
+    const addr = composeAddress(address.value, wardSelect.value, citySelect.value);
     const deptText = department.selectedOptions[0]?.text.trim() || null;
     const industrySlug = departmentIndustry[department.value];
     return {
       title: title.value.trim(), description: (step === 2 ? editor.innerText : description).trim(), department: deptText,
       openings: Math.max(1, Math.min(50, Number(headcount.value) || 1)), ...workModes[mode],
-      address: addr || null, city: addr ? addr.split(',').pop()!.trim() : null,
+      address: addr || null, city: citySelect.value || null,
       target_study_years: yearBoxes.filter(b => b.checked).map(b => yearValues.find(([re]) => re.test(b.closest('label')?.textContent || ''))?.[1]).filter((y): y is number => !!y),
       target_majors: tagTexts(majorsHost), perks: perkBoxes.filter(b => b.checked).map(b => b.closest('label')?.querySelector('span:last-child')?.textContent?.trim() || '').filter(Boolean),
       stipend_min: paid.checked ? money(salaryMin.value) : null, stipend_max: paid.checked ? money(salaryMax.value) : null,
@@ -360,6 +372,7 @@ export async function setupPosting() {
   function validate(f: JobFields, forSubmit: boolean) {
     if (f.title.length < 3) { showStep(1); title.focus(); throw toAppError({ code: 'P0001', message: 'Vui lòng nhập chức danh tuyển dụng (tối thiểu 3 ký tự).' }); }
     if (f.stipend_min && f.stipend_max && f.stipend_max < f.stipend_min) { showStep(3); salaryMax.focus(); throw toAppError({ code: 'P0001', message: 'Mức phụ cấp tối đa phải lớn hơn hoặc bằng mức tối thiểu.' }); }
+    if (forSubmit && !f.city && f.work_type !== 'remote') { showStep(1); citySelect.focus(); throw toAppError({ code: 'P0001', message: 'Vui lòng chọn tỉnh/thành phố nơi làm việc.' }); }
     if (forSubmit && (f.description ?? '').length < 50) { showStep(2); editor.focus(); throw toAppError({ code: 'P0001', message: 'Mô tả công việc quá ngắn (tối thiểu 50 ký tự).' }); }
   }
 
@@ -422,7 +435,7 @@ export async function setupPosting() {
     fill(job); renderBanner(job);
   } else {
     // A fresh form instead of the design's sample content
-    title.value = ''; address.value = company.address ?? ''; headcount.value = '1'; editor.innerText = '';
+    title.value = ''; setPlace(company.address, company.city); headcount.value = '1'; editor.innerText = '';
     salaryMin.value = ''; salaryMax.value = ''; perkBoxes.forEach(b => { b.checked = false; }); yearBoxes.forEach(b => { b.checked = false; });
     setTags(majorsHost, [], addMajorButton); setTags(skillsHost, [], skillInput);
     if (status) status.textContent = 'Chưa lưu';

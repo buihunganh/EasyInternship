@@ -11,6 +11,7 @@ import { publicUrl } from '../../core/supabase';
 import { currentProfile } from '../../core/session';
 import { initialsAvatar } from '../../core/layout/siteHeader';
 import type { CompanyProfile } from '../../core/models';
+import { bindLocationSelects, composeAddress, splitAddress } from '../../core/locations';
 import {
   addMember, createCompany, deleteDocument, documentUrl, listDocuments, listIndustries, listMembers, myCompany,
   removeMember, setMemberRole, submitVerification, updateCompany, uploadCompanyAsset, uploadDocument,
@@ -38,10 +39,12 @@ function banner(company: MyCompany) {
 
 function readCompanyForm(form: HTMLFormElement): CompanyFields {
   const v = (name: string) => ((form.elements.namedItem(name) as HTMLInputElement).value || '').trim();
+  // Address = "street, ward, province" (core/locations.ts) so the selects can be restored on the next edit
+  const address = composeAddress(v('address'), v('ward'), v('city'));
   return {
     name: v('name'), tax_code: v('tax_code').replace(/\s/g, '') || null, industry_id: v('industry_id') ? Number(v('industry_id')) : null,
     company_size: v('company_size') || null, founded_year: v('founded_year') ? Number(v('founded_year')) : null,
-    website: v('website') || null, city: v('city') || null, address: v('address') || null, description: v('description') || null,
+    website: v('website') || null, city: v('city') || null, address: address || null, description: v('description') || null,
   };
 }
 
@@ -51,12 +54,19 @@ export async function setupCompanySettings() {
   const industries = await listIndustries().catch(() => []);
   $<HTMLSelectElement>('industry').append(...industries.map(i => new Option(i.name, String(i.id))));
   let company = await myCompany().catch(error => { showError(error); return null; });
+  const citySelect = $<HTMLSelectElement>('city'), wardSelect = $<HTMLSelectElement>('ward');
+  const provinces = await bindLocationSelects(citySelect, wardSelect);
   const manager = () => !company || company.member_role !== 'recruiter';
 
   function fillCompany(c: MyCompany) {
     const set = (name: string, value: unknown) => { (form.elements.namedItem(name) as HTMLInputElement).value = value == null ? '' : String(value); };
     set('name', c.name); set('tax_code', c.tax_code); set('industry_id', c.industry_id); set('company_size', c.company_size);
-    set('founded_year', c.founded_year); set('website', c.website); set('city', c.city); set('address', c.address); set('description', c.description);
+    set('founded_year', c.founded_year); set('website', c.website); set('description', c.description);
+    const place = splitAddress(provinces, c.address, c.city);
+    citySelect.value = place.province?.name ?? '';
+    citySelect.dispatchEvent(new Event('change'));   // fills the ward list of that province
+    wardSelect.value = place.ward ?? '';
+    set('address', place.street);
     $('settings-title').textContent = `Hồ sơ doanh nghiệp — ${c.name}`;
     $<HTMLButtonElement>('company-save').textContent = 'Lưu thông tin';
     banner(c);

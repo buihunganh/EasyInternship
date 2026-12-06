@@ -2569,10 +2569,14 @@ export type Database = {
       universities: {
         Row: {
           address: string | null
+          campuses: NonNullable<Json>
           city: string | null
+          contact_email: string | null
+          contact_phone: string | null
           created_at: string
           description: string | null
           email_domain: string | null
+          faculties: string[]
           founded_year: number | null
           id: string
           logo_path: string | null
@@ -2583,10 +2587,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string | null
+          campuses?: NonNullable<Json>
           city?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
           created_at?: string
           description?: string | null
           email_domain?: string | null
+          faculties?: string[]
           founded_year?: number | null
           id?: string
           logo_path?: string | null
@@ -2596,10 +2604,14 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          campuses?: NonNullable<Json>
           city?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
           created_at?: string
           description?: string | null
           email_domain?: string | null
+          faculties?: string[]
           founded_year?: number | null
           id?: string
           logo_path?: string | null
@@ -2982,6 +2994,47 @@ export type Database = {
           status: Database["public"]["Enums"]["interview_status"]
         }[]
       }
+      company_people: {
+        Args: { p_company: string; p_limit?: number; p_offset?: number }
+        Returns: {
+          avatar_path: string
+          department: string
+          full_name: string
+          joined_at: string
+          member_role: Database["public"]["Enums"]["company_member_role"]
+          position_title: string
+          total_count: number
+          user_id: string
+        }[]
+      }
+      company_posts: {
+        Args: {
+          p_company: string
+          p_limit?: number
+          p_offset?: number
+          p_type?: Database["public"]["Enums"]["post_type"]
+        }
+        Returns: {
+          attachment_path: string
+          author_avatar_path: string
+          author_id: string
+          author_name: string
+          body: string
+          comment_count: number
+          company_id: string
+          company_name: string
+          created_at: string
+          from_team: boolean
+          id: string
+          is_anonymous: boolean
+          like_count: number
+          rating: number
+          tags: string[]
+          title: string
+          total_count: number
+          type: Database["public"]["Enums"]["post_type"]
+        }[]
+      }
       create_company: {
         Args: {
           p_address?: string
@@ -3204,6 +3257,7 @@ export type Database = {
           p_sort?: string
           p_university_codes?: string[]
           p_urgent?: boolean
+          p_ward?: string
           p_work_type?: Database["public"]["Enums"]["work_type"]
           p_work_types?: Database["public"]["Enums"]["work_type"][]
         }
@@ -3329,6 +3383,21 @@ export type Database = {
           p_meeting_url?: string
           p_scheduled_at?: string
           p_status?: Database["public"]["Enums"]["interview_status"]
+        }
+        Returns: undefined
+      }
+      update_university_profile: {
+        Args: {
+          p_address: string
+          p_campuses: Json
+          p_city: string
+          p_contact_email: string
+          p_contact_phone: string
+          p_description: string
+          p_faculties: string[]
+          p_founded_year: number
+          p_university: string
+          p_website: string
         }
         Returns: undefined
       }

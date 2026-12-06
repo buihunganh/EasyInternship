@@ -376,3 +376,64 @@ body .jobs-row__meta{margin-top:2px}
 .jobs-match-chip[hidden] { display: none; }
 .apply-review { margin: 0; font-size: var(--ui-text-sm); color: var(--ui-text); }
 .apply-review-note { margin: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); }
+
+/* Home search: province → ward selects inside the location field (core/locations.ts) */
+body[data-page=jobs] .jobs-search__place{cursor:default}
+body[data-page=jobs] .jobs-search__place select{flex:1 1 0;min-width:0;height:100%;padding:0 var(--ui-space-1);border:0!important;outline:0!important;background:transparent;box-shadow:none;color:var(--ui-text);font:400 var(--ui-text-sm)/1.2 var(--ui-font);text-overflow:ellipsis;cursor:pointer}
+body[data-page=jobs] .jobs-search__place select+select{border-left:1px solid var(--ui-border)!important;padding-left:var(--ui-space-2)}
+body[data-page=jobs] .jobs-search__place select:disabled{color:var(--ui-faint);cursor:not-allowed}
+
+/* Company page tabs (LinkedIn pattern, modules/jobs/companyPage.ts) ------------------------------- */
+body .jobs-co-tabs .ui-chip{min-height:0;padding:0 6px;font-size:var(--ui-text-xs)}
+body .jobs-co-top .jobs-co-stats{display:none}
+body .jobs-co-section .jobs-co-stats{margin:0}
+body .jobs-co-clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+body .jobs-co-more{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;color:var(--ui-primary);font-size:var(--ui-text-sm);font-weight:600;text-decoration:none}
+body .jobs-co-more:hover{text-decoration:underline}
+body .jobs-co-more .material-symbols-outlined{font-size:18px}
+body .jobs-co-card-foot{display:flex;justify-content:center;padding:var(--ui-space-3) var(--ui-space-6);border-top:1px solid var(--ui-border)}
+body .jobs-co-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ui-space-3) var(--ui-space-4);margin:0}
+body .jobs-co-facts>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+body .jobs-co-facts dt{color:var(--ui-text);font-size:var(--ui-text-sm);font-weight:600}
+body .jobs-co-facts dd{margin:0;color:var(--ui-muted);font-size:var(--ui-text-sm);overflow-wrap:anywhere}
+body .jobs-co-map{width:100%;height:260px;border:0;border-radius:var(--ui-radius-control);background:var(--ui-subtle)}
+body .jobs-co-post-list{display:flex;flex-direction:column}
+body .jobs-co-post{display:flex;flex-direction:column;gap:var(--ui-space-2);padding:var(--ui-space-4) 0}
+body .jobs-co-post+.jobs-co-post{border-top:1px solid var(--ui-border)}
+body .jobs-co-post__head{display:flex;align-items:flex-start;gap:var(--ui-space-3)}
+body .jobs-co-post__head .ui-avatar{width:40px;height:40px;flex:none;border-radius:50%;object-fit:cover}
+body .jobs-co-post__who{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+body .jobs-co-post__who .ui-meta{flex-wrap:wrap}
+body[data-page=company] .jobs-co-post__title{margin:0;font-size:var(--ui-text-md);font-weight:600;color:var(--ui-text)}
+body .jobs-co-post__body{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;margin:0;color:var(--ui-text);font-size:var(--ui-text-sm);line-height:1.55;white-space:pre-line}
+body .jobs-co-post__foot{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-3)}
+body .jobs-co-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--ui-space-3)}
+body .jobs-co-person{display:flex;flex-direction:column;align-items:center;gap:4px;padding:var(--ui-space-4) var(--ui-space-3);border:1px solid var(--ui-border);border-radius:var(--ui-radius-control);text-align:center;min-width:0}
+body .jobs-co-person__avatar{width:72px;height:72px;margin-bottom:var(--ui-space-1);border-radius:50%;object-fit:cover}
+body .jobs-co-person__name{color:var(--ui-text);font-size:var(--ui-text-sm);overflow-wrap:anywhere}
+body .jobs-co-person__title{color:var(--ui-muted);font-size:var(--ui-text-xs);line-height:1.4}
+body .jobs-co-office .ui-btn{margin-top:var(--ui-space-2)}
+@media(max-width:600px){
+  body .jobs-co-facts{grid-template-columns:minmax(0,1fr)}
+  body .jobs-co-section .jobs-co-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:var(--ui-space-3)}
+  body .jobs-co-section .jobs-co-stats>div:nth-child(3){padding-left:0;border-left:0}
+  body .jobs-co-people{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Home "Sự kiện tuyển dụng sắp tới": each item is a button that opens the event side panel */
+body button.jobs-event-item{display:block;width:100%;margin:0;padding:var(--ui-space-2) 0;border:0;border-radius:var(--ui-radius-control);background:transparent;color:var(--ui-text);font:inherit;text-align:left;cursor:pointer}
+body button.jobs-event-item:hover .jobs-event-item__title{color:var(--ui-primary);text-decoration:underline}
+body button.jobs-event-item:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
+.jobs-event-panel{display:flex;flex-direction:column;gap:var(--ui-space-3)}
+.jobs-event-panel__top{display:flex;align-items:flex-start;gap:var(--ui-space-3)}
+.jobs-event-panel__date{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;width:56px;height:60px;border-radius:var(--ui-radius-control);background:var(--ui-primary);color:var(--ui-on-accent);line-height:1}
+.jobs-event-panel__date span{font-size:10px;text-transform:uppercase}
+.jobs-event-panel__date strong{margin-top:4px;font-size:22px}
+.jobs-event-panel__title{margin:var(--ui-space-1) 0 2px;font-size:var(--ui-text-lg);font-weight:600;line-height:1.35;color:var(--ui-text)}
+.jobs-event-panel__facts{display:flex;flex-direction:column;gap:var(--ui-space-2);margin:0;padding:var(--ui-space-3) 0;border-block:1px solid var(--ui-border);list-style:none}
+.jobs-event-panel__facts li{display:flex;align-items:flex-start;gap:var(--ui-space-2);color:var(--ui-text)}
+.jobs-event-panel__facts .material-symbols-outlined{flex:none;font-size:18px;color:var(--ui-muted)}
+.jobs-event-panel__label{margin:0;font-size:var(--ui-text-sm);font-weight:600}
+.jobs-event-panel__desc{margin:0;color:var(--ui-text);line-height:1.6;white-space:pre-line}
+.jobs-event-panel__ticket{display:flex;flex-direction:column;gap:2px;margin-top:var(--ui-space-4);padding:var(--ui-space-3);border:1px dashed var(--ui-border-strong);border-radius:var(--ui-radius-control);text-align:center}
+.jobs-event-panel__ticket strong{font-size:var(--ui-text-xl);letter-spacing:.08em;font-variant-numeric:tabular-nums}

@@ -44,10 +44,11 @@
 <span class="material-symbols-outlined">search</span>
 <input placeholder="Chức danh, vị trí (VD: Frontend, UI/UX, Data)..." type="text">
 </label>
-<label class="jobs-search__field">
+<div class="jobs-search__field jobs-search__place">
 <span class="material-symbols-outlined">location_on</span>
-<input placeholder="Địa điểm (TP.HCM, Hà Nội, Remote)..." type="text">
-</label>
+<select name="city" aria-label="Tỉnh/thành phố"><option value="">Tất cả tỉnh/thành</option></select>
+<select name="ward" aria-label="Phường/xã" disabled><option value="">Tất cả phường/xã</option></select>
+</div>
 <button class="ui-btn ui-btn--primary jobs-search__submit" type="submit">Tìm kiếm</button>
 </form>
 <div class="ui-pills jobs-quick">

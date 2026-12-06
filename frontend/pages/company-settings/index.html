@@ -60,12 +60,17 @@
             <label class="ei-field" for="website">Website
               <input id="website" name="website" type="url" placeholder="https://">
             </label>
+          </div>
+          <div class="ei-grid-2">
             <label class="ei-field" for="city">Tỉnh / thành phố
-              <input id="city" name="city" placeholder="VD: TP. Hồ Chí Minh">
+              <select id="city" name="city"><option value="">Chọn tỉnh/thành phố</option></select>
+            </label>
+            <label class="ei-field" for="ward">Phường / xã
+              <select id="ward" name="ward" disabled><option value="">Chọn phường/xã</option></select>
             </label>
           </div>
-          <label class="ei-field" for="address">Địa chỉ trụ sở
-            <input id="address" name="address" placeholder="Số nhà, đường, quận/huyện">
+          <label class="ei-field" for="address">Địa chỉ trụ sở (số nhà, tên đường, tòa nhà)
+            <input id="address" name="address" maxlength="200" placeholder="VD: Tầng 5, 123 Nguyễn Văn Linh">
           </label>
           <label class="ei-field" for="description">Giới thiệu doanh nghiệp
             <textarea id="description" name="description" maxlength="10000" placeholder="Lĩnh vực hoạt động, sản phẩm, văn hóa..."></textarea>

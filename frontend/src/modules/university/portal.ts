@@ -8,13 +8,14 @@ import { el, esc, showState } from '../../core/render';
 import { showError, toAppError } from '../../core/errors';
 import { applicationStatusLabel, formatDate, formatDateTime, formatStipend, formatVnd, jobStatusLabel, localDateTimeInput, verifyStatusLabel } from '../../core/format';
 import { currentProfile } from '../../core/session';
+import { bindLocationSelects } from '../../core/locations';
 import * as api from './api';
 
 /** Inline style for el(): the DOM accepts a string for `style` (it sets cssText). */
 const css = (text: string) => ({ style: text }) as Record<string, unknown>;
 
-type Tab = 'overview' | 'students' | 'jobs' | 'reports' | 'events' | 'partners' | 'inquiries';
-const TABS: Tab[] = ['overview', 'students', 'jobs', 'reports', 'events', 'partners', 'inquiries'];
+type Tab = 'overview' | 'students' | 'jobs' | 'reports' | 'events' | 'partners' | 'inquiries' | 'profile';
+const TABS: Tab[] = ['overview', 'students', 'jobs', 'reports', 'events', 'partners', 'inquiries', 'profile'];
 
 const approvalLabel: Record<string, string> = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối' };
 const certLabel: Record<string, string> = { draft: 'Nháp', submitted: 'Chờ chứng thực', certified: 'Đã chứng thực', rejected: 'Cần chỉnh sửa' };
@@ -571,7 +572,61 @@ export async function setupUniversityPortal() {
     renderPager(pager, result.page, result.total, 'liên hệ', next => { pageNo = next; void show(); });
   }
 
-  const renderers: Record<Tab, (view: HTMLElement) => Promise<void>> = { overview, students, jobs, reports, events, partners, inquiries };
+  // --- University profile (public page content) ---------------------------------------------
+  // Introduction, address, province, website, founding year, career-office contacts, faculties (one per line)
+  // and campuses ("Tên cơ sở | Địa chỉ" per line), saved with update_university_profile.
+  async function profile(panel: HTMLElement) {
+    const u = await api.getUniversity(uniId);
+    if (!u) throw new Error('Không tìm thấy trường.');
+    const field = (label: string, control: HTMLElement, hint?: string) => el('label', { className: 'up-field' }, label, control, hint ? el('small', { className: 'up-muted' }, hint) : null);
+    const input = (name: string, value: string | number | null, extra: Record<string, unknown> = {}) => el('input', { name, value: value == null ? '' : String(value), ...extra });
+    const area = (name: string, value: string, rows: number, extra: Record<string, unknown> = {}) => { const t = el('textarea', { name, rows, ...extra }); t.value = value; return t; };
+    const city = el('select', { name: 'city' });
+    const form = el('form', { className: 'up-profile', noValidate: true },
+      field('Giới thiệu trường', area('description', u.description ?? '', 6, { maxLength: 4000 }), 'Hiển thị ở mục "Giới thiệu" trên trang công khai. Dòng trống tách đoạn.'),
+      el('div', { className: 'up-form-2' },
+        field('Địa chỉ trụ sở chính', input('address', u.address, { maxLength: 300 })),
+        field('Tỉnh / thành phố', city)),
+      el('div', { className: 'up-form-2' },
+        field('Website', input('website', u.website, { type: 'url', placeholder: 'https://' })),
+        field('Năm thành lập', input('founded_year', u.founded_year, { type: 'number', min: 1800, max: 2100 }))),
+      el('div', { className: 'up-form-2' },
+        field('Email phòng hợp tác doanh nghiệp', input('contact_email', u.contact_email, { type: 'email' })),
+        field('Điện thoại', input('contact_phone', u.contact_phone, { type: 'tel', maxLength: 30 }))),
+      field('Khoa và ngành đào tạo', area('faculties', u.faculties.join('\n'), 6), 'Mỗi dòng một khoa hoặc ngành (tối đa 40).'),
+      field('Cơ sở đào tạo', area('campuses', api.campusesOf(u).map(c => [c.name, c.address].filter(Boolean).join(' | ')).join('\n'), 4),
+        'Mỗi dòng một cơ sở: "Tên cơ sở | Địa chỉ" (tối đa 10). Bản đồ trên trang công khai lấy cơ sở đầu tiên.'),
+      el('p', { className: 'app-form-error', role: 'alert', hidden: true }),
+      el('div', { className: 'up-actions' },
+        el('a', { className: 'ui-btn ui-btn--neutral ui-btn--sm', href: `/pages/university/?id=${encodeURIComponent(uniId)}`, target: '_blank' }, 'Xem trang công khai'),
+        el('button', { type: 'submit', className: 'ui-btn ui-btn--primary ui-btn--sm' }, 'Lưu hồ sơ')));
+    panel.replaceChildren(head('Hồ sơ trường', 'Nội dung hiển thị trên trang công khai của trường'), form);
+    void bindLocationSelects(city, null, { city: u.city });
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = (n: string) => ((form.elements.namedItem(n) as HTMLInputElement).value || '').trim();
+      const error = form.querySelector<HTMLElement>('.app-form-error')!;
+      const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+      error.hidden = true;
+      const lines = (n: string) => v(n).split('\n').map(l => l.trim()).filter(Boolean);
+      const campuses = lines('campuses').map(l => { const [a, b] = l.split('|').map(x => x.trim()); return b ? { name: a, address: b } : { name: null, address: a }; });
+      try {
+        if (lines('faculties').length > 40) throw new Error('Tối đa 40 khoa/ngành.');
+        if (campuses.length > 10) throw new Error('Tối đa 10 cơ sở.');
+        submit.disabled = true;
+        await api.updateUniversityProfile(uniId, {
+          description: v('description') || null, address: v('address') || null, city: v('city') || null, website: v('website') || null,
+          founded_year: v('founded_year') ? Number(v('founded_year')) : null, faculties: lines('faculties'), campuses,
+          contact_email: v('contact_email') || null, contact_phone: v('contact_phone') || null,
+        });
+        toast('Đã lưu hồ sơ trường.');
+      } catch (err) {
+        error.textContent = toAppError(err).message; error.hidden = false;
+      } finally { submit.disabled = false; }
+    });
+  }
+
+  const renderers: Record<Tab, (view: HTMLElement) => Promise<void>> = { overview, students, jobs, reports, events, partners, inquiries, profile };
   window.addEventListener('hashchange', () => { pageNo = 1; void show(); });
   refreshCounts().catch(() => undefined);
   await show();

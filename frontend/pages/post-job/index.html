@@ -137,9 +137,13 @@
 <!-- Working Location Address -->
 <div class="flex flex-col gap-xs">
 <label class="font-label-md text-label-md text-on-surface" for="location">Địa chỉ làm việc thực tế <span class="text-error">*</span></label>
+<div class="rc-place">
+<label class="ei-field" for="job-city">Tỉnh / thành phố<select id="job-city" name="job_city"><option value="">Chọn tỉnh/thành phố</option></select></label>
+<label class="ei-field" for="job-ward">Phường / xã<select id="job-ward" name="job_ward" disabled><option value="">Chọn phường/xã</option></select></label>
+</div>
 <div class="relative flex items-center">
 <span class="material-symbols-outlined absolute left-3 text-primary">location_on</span>
-<input class="w-full pl-10 pr-md py-sm rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-md transition-all" id="location" type="text" value="Tầng 14, Bitexco Financial Tower, Số 2 Hải Triều, Bến Nghé, Quận 1, TP. Hồ Chí Minh">
+<input class="w-full pl-10 pr-md py-sm rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-md transition-all" id="location" type="text" maxlength="200" placeholder="Số nhà, tên đường, tòa nhà (VD: Tầng 14, Số 2 Hải Triều)" value="">
 </div>
 </div>
 </div>

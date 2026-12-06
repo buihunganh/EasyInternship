@@ -1,9 +1,15 @@
+// Company page (?id=<uuid>; employers without an id see their own company), LinkedIn pattern:
+// top card (cover, logo, name, tagline, "ngành · trụ sở · người theo dõi · quy mô", follow / jobs / share / report),
+// then tabs that each show one panel, kept in the URL hash so they can be linked and use the browser's back button:
+//   #home   Trang chủ   overview excerpt, hiring numbers, latest jobs, latest posts, intern reviews
+//   #about  Giới thiệu  description, facts (website, industry, size, HQ, founded), mission/vision, programme, map
+//   #posts  Bài đăng    community posts about the company + its team's posts (company_posts), filtered by type
+//   #jobs   Việc làm    every open job, paged (search_jobs)
+//   #people Mọi người   the recruiting team (company_people) and the mentors listed in the company profile
 import { pagedList } from '../../core/ui/pager';
 import { TABLE_SIZE } from '../../core/pagination';
-// Company page (?id=<uuid>; employers without an id see their own company): profile, open jobs,
-// rating and reviews, follow, report.
 import { requireSignIn } from '../../core/auth';
-import { companyHref, jobHref, label, routes } from '../../core/navigation';
+import { companyHref, jobHref, routes } from '../../core/navigation';
 import { toast } from '../../core/ui/feedback';
 import { bind, share } from '../../core/ui/actions';
 import { reportContent } from '../../core/report';
@@ -12,16 +18,33 @@ import { publicUrl } from '../../core/supabase';
 import { myCompanies, savedJobIds, setJobSaved } from '../../core/accountApi';
 import { showError } from '../../core/errors';
 import { formatDate, formatStipend, relativeTime, workTypeLabel } from '../../core/format';
-import { el, stateBlock, verifiedBadge } from '../../core/render';
+import { el, showState, stateBlock, verifiedBadge } from '../../core/render';
 import { initialsAvatar } from '../../core/layout/siteHeader';
-import { companyStipends, companyRating, companyReviews, getCompany, isFollowing, searchJobs, setFollowing, similarCompanies, type CompanyDetail, type JobHit } from './api';
-import { deadlineClock, setIconText } from './jobSearch';
 import { renderRailFooter } from '../../core/layout/siteFooter';
 import type { CompanyProfile } from '../../core/models';
+import {
+  companyPeople, companyPosts, companyRating, companyReviews, companyStipends, getCompany, isFollowing, searchJobs,
+  setFollowing, similarCompanies, type CompanyDetail, type CompanyPerson, type CompanyPost, type JobHit, type PostType,
+} from './api';
+import { deadlineClock } from './jobSearch';
 
+type Tab = 'home' | 'about' | 'posts' | 'jobs' | 'people';
+const TABS: Tab[] = ['home', 'about', 'posts', 'jobs', 'people'];
+type Rating = { review_count: number | null; avg_rating: number | null } | null;
+type Reviews = Awaited<ReturnType<typeof companyReviews>>;
 
-const byText = <T extends Element>(selector: string, re: RegExp, root: ParentNode = document) =>
-  [...root.querySelectorAll<T>(selector)].find(e => re.test(e.textContent || ''));
+const postTypeLabel: Record<PostType, string> = { experience: 'Chia sẻ kinh nghiệm', question: 'Hỏi đáp', review: 'Review công ty', document: 'Tài liệu' };
+const memberRoleLabel: Record<string, string> = { owner: 'Quản lý doanh nghiệp', admin: 'Quản lý tuyển dụng', recruiter: 'Nhà tuyển dụng' };
+const POSTS_PAGE = 5;
+
+const icon = (name: string) => el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, name);
+const card = (title: string, ...children: (Node | string | null | false)[]) =>
+  el('section', { className: 'ui-card ui-card--form jobs-co-section' }, el('h2', { className: 'jobs-co-section__title' }, title), ...children);
+/** Footer link of a home card that opens another tab ("Xem tất cả việc làm →"). */
+const moreLink = (tab: Tab, text: string) => el('a', { className: 'jobs-co-more', href: `#${tab}` }, text, icon('arrow_forward'));
+const siteLabel = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+const stars = (rating: number) => el('span', { className: 'jobs-co-stars', 'aria-label': `${rating}/5` },
+  ...[1, 2, 3, 4, 5].map(i => el('span', { className: `material-symbols-outlined${i > rating ? ' is-off' : ''}`, 'aria-hidden': 'true' }, 'star')));
 
 function notFound() {
   const main = document.querySelector<HTMLElement>('main')!;
@@ -29,307 +52,361 @@ function notFound() {
     stateBlock('empty', 'Không tìm thấy doanh nghiệp.'), el('a', { className: 'ei-button ei-button-primary', href: routes.jobs }, 'Xem việc làm')));
 }
 
-function fillHero(company: CompanyDetail, profile: CompanyProfile, total: number, stipends: number[], rating: { review_count: number | null; avg_rating: number | null } | null) {
-  const h1 = document.querySelector('main h1')!;
-  h1.textContent = company.name;
+// --- Top card ------------------------------------------------------------------------------------
+function fillHero(company: CompanyDetail, profile: CompanyProfile) {
   document.title = `${company.name} | Internship`;
-  const verified = company.verification_status === 'verified';
-  const tier = h1.nextElementSibling as HTMLElement | null;
-  if (tier) tier.hidden = true;
-  if (verified) h1.append(verifiedBadge());
-  const banner = byText<HTMLElement>('main span', /Đối tác tuyển dụng xác thực/i);
-  if (banner && !verified) banner.parentElement!.hidden = true;
-  const cover = document.querySelector<HTMLElement>('main [data-alt^="Modern open-concept"]');
+  const h1 = document.getElementById('co-name')!;
+  h1.textContent = company.name;
+  if (company.verification_status === 'verified') h1.append(verifiedBadge());
+  const cover = document.getElementById('co-cover');
   if (cover && company.cover_path) cover.style.backgroundImage = `url('${publicUrl('company-assets', company.cover_path)}')`;
-  const logo = document.querySelector<HTMLElement>('main [data-alt^="Minimalist abstract tech company logo"]');
-  if (logo) logo.style.backgroundImage = `url("${publicUrl('company-assets', company.logo_path) || initialsAvatar(company.name)}")`;
-  const tagline = h1.parentElement?.nextElementSibling as HTMLElement | null;
-  if (tagline) tagline.textContent = profile.tagline || (company.description ?? '').split(/(?<=\.)\s/)[0] || '';
-  const metaRow = tagline?.nextElementSibling;
-  if (metaRow) {
-    const metaSpan = (icon: string) => [...metaRow.querySelectorAll<HTMLElement>(':scope > span')].find(s => s.querySelector('.material-symbols-outlined')?.textContent?.trim() === icon);
-    setIconText(metaSpan('location_on'), company.address || company.city || '—');
-    setIconText(metaSpan('group'), company.company_size ? `${company.company_size} nhân viên` : 'Chưa cập nhật quy mô');
-    setIconText(metaSpan('laptop_mac'), (company.industry as { name: string } | null)?.name ?? 'Chưa cập nhật lĩnh vực');
-    const founded = metaSpan('calendar_today');
-    if (company.founded_year) setIconText(founded, `Thành lập ${company.founded_year}`); else if (founded) founded.hidden = true;
-    const site = metaRow.querySelector<HTMLAnchorElement>('a');
-    if (site) {
-      if (company.website) { site.href = company.website; setIconText(site, company.website.replace(/^https?:\/\//, '').replace(/\/$/, '')); site.rel = 'noopener noreferrer'; }
-      else site.hidden = true;
-    }
-  }
-  // Stats: real numbers instead of the design's sample figures
-  const stats: [string, string, string][] = [
-    ['jobs', String(total), 'Vị trí thực tập đang mở'],
-    ['followers', String(company.follower_count), 'Người theo dõi'],
-    ['stipend', stipends.length ? `${Math.min(...stipends) / 1e6} - ${Math.max(...stipends) / 1e6} tr` : '—', 'Trợ cấp thực tập hàng tháng'],
-    ['rating', rating?.review_count ? `${rating.avg_rating} / 5.0` : '—', `Đánh giá từ thực tập sinh (${rating?.review_count ?? 0} lượt)`],
-  ];
-  for (const [key, value, caption] of stats) {
-    const box = document.querySelector(`[data-stat="${key}"]`);
-    const [term, data] = [box?.querySelector('dt'), box?.querySelector('dd')];
-    if (term) term.textContent = caption;
-    if (data) data.textContent = value;
-  }
-  const jobsTab = document.querySelector('#tab-jobs span:last-child');
-  if (jobsTab) jobsTab.textContent = String(total);
+  const logo = document.getElementById('co-logo');
+  if (logo) { logo.style.backgroundImage = `url("${publicUrl('company-assets', company.logo_path) || initialsAvatar(company.name)}")`; logo.setAttribute('aria-label', `Logo ${company.name}`); }
+  const tagline = document.getElementById('co-tagline')!;
+  tagline.textContent = profile.tagline || (company.description ?? '').split(/(?<=\.)\s/)[0] || '';
+  tagline.hidden = !tagline.textContent;
+  // LinkedIn's meta line: industry · headquarters · followers · company size
+  const industry = (company.industry as { name: string } | null)?.name;
+  const parts = [industry, company.city, `${company.follower_count.toLocaleString('vi-VN')} người theo dõi`, company.company_size ? `${company.company_size} nhân viên` : null].filter(Boolean) as string[];
+  document.getElementById('co-meta')!.replaceChildren(...parts.map(p => el('span', {}, p)));   // jobs.css draws the dots
 }
 
-function fillOverview(company: CompanyDetail, profile: CompanyProfile) {
-  const overview = document.getElementById('content-overview');
-  if (!overview) return;
-  const [intro, program] = [...overview.querySelectorAll<HTMLElement>(':scope > section')];
-  if (intro) {
-    setIconText(intro.querySelector('h2'), `Giới thiệu về ${company.name}`);
-    const founded = intro.querySelector('h2')?.nextElementSibling as HTMLElement | null;
-    if (founded) { founded.textContent = company.founded_year ? `Thành lập ${company.founded_year}` : ''; founded.hidden = !company.founded_year; }
-    const p = intro.querySelector(':scope > p');
-    if (p) { p.textContent = company.description || 'Doanh nghiệp chưa cập nhật giới thiệu.'; (p as HTMLElement).style.whiteSpace = 'pre-line'; }
-    const cards = [...intro.querySelectorAll<HTMLElement>(':scope > div:last-child > div')];
-    const values = [profile.mission, profile.vision];
-    cards.forEach((card, i) => { const p2 = card.querySelector('p'); if (values[i] && p2) p2.textContent = values[i]!; else card.hidden = true; });
-  }
-  if (program) {
-    const highlights = profile.culture ?? [];
-    if (!profile.program?.title && !highlights.length) { program.hidden = true; return; }
-    setIconText(program.querySelector('h2'), profile.program?.title || 'Chương trình thực tập');
-    const p = program.querySelector(':scope > p');
-    if (p) p.textContent = profile.program?.description || '';
-    const grid = program.querySelector(':scope > p + div') as HTMLElement | null;
-    const card = grid?.firstElementChild as HTMLElement | null;
-    if (grid && card) {
-      if (highlights.length) grid.replaceChildren(...highlights.map(text => {
-        const c = card.cloneNode(true) as HTMLElement; c.querySelector('h4')!.textContent = text; c.querySelector('p')?.remove(); return c;
-      }));
-      else grid.hidden = true;
-    }
-    const photos = byText<HTMLElement>('h3', /Môi trường làm việc/, program)?.parentElement;
-    if (photos) photos.hidden = true;   // office photos are not part of the profile yet
-  }
+function setJobTotal(total: number) {
+  document.getElementById('co-jobs-count')!.textContent = String(total);
+  document.getElementById('co-jobs-chip')!.textContent = `${total} vị trí đang mở`;
 }
 
-function fillJobs(jobs: JobHit[], saved: Set<string>, companyLogo: string, total: number, template: HTMLElement) {
-  const section = document.getElementById('jobs-section');
-  if (!section) return;
-  const header = section.firstElementChild as HTMLElement;
-  const counter = header.querySelector(':scope > .ui-chip');
-  if (counter) counter.textContent = `${total} vị trí đang mở`;
-  const sub = header.querySelector('p');
-  if (sub) sub.textContent = 'Cập nhật trực tiếp từ các tin đã được duyệt.';
-  const list = header.nextElementSibling as HTMLElement;
-  if (!list || !template) return;
-  if (!jobs.length) { list.replaceChildren(stateBlock('empty', 'Doanh nghiệp chưa có vị trí nào đang tuyển.')); return; }
-  list.replaceChildren(...jobs.map(job => {
-    const card = template.cloneNode(true) as HTMLElement;
-    card.dataset.jobId = job.id;
-    card.dataset.demoClick = 'job';
-    const logo = card.querySelector<HTMLElement>('.jobs-co-rowlogo');
-    if (logo && companyLogo) logo.style.backgroundImage = `url("${companyLogo}")`;
-    const link = card.querySelector('h3 a');
-    if (link) { link.textContent = job.title; (link as HTMLAnchorElement).href = jobHref(job.id); }
-    else card.querySelector('h3')!.textContent = job.title;
-    const place = card.querySelector('.jobs-row__place');
-    if (place) place.textContent = `${job.city ?? 'Toàn quốc'} · ${workTypeLabel[job.work_type] ?? job.work_type}`;
-    const meta = card.querySelector('.jobs-row__meta');
-    if (meta) {
-      const stipend = el('span', { className: 'jobs-row__stipend' }, formatStipend(job.stipend_min, job.stipend_max));
-      meta.replaceChildren(stipend, el('span', {}, job.deadline ? `Hạn nộp: ${formatDate(job.deadline)}` : `Đăng ${relativeTime(job.published_at)}`));
-    }
-    const foot = card.querySelector<HTMLElement>('.jobs-row__foot');
-    if (foot) {
-      const clock = deadlineClock(job.deadline);
-      const skills = job.skills.length ? el('span', { className: 'jobs-row__skills' }, job.skills.slice(0, 3).join(' · ')) : null;
-      foot.replaceChildren(...[clock, skills].filter((n): n is HTMLElement => !!n));
-      foot.hidden = !foot.childElementCount;
-    }
-    const save = card.querySelector<HTMLButtonElement>('button[title="Lưu tin"]');
-    if (save) {
-      const render = () => {
-        const on = saved.has(job.id);
-        save.setAttribute('aria-pressed', String(on)); save.setAttribute('aria-label', on ? 'Bỏ lưu tin' : 'Lưu tin');
-        save.querySelector('span')!.textContent = on ? 'bookmark' : 'bookmark_border';
-      };
-      bind(save, async () => {
-        if (!requireSignIn() || currentRole() !== 'student') return;
-        const next = !saved.has(job.id);
-        try { await setJobSaved(job.id, next); next ? saved.add(job.id) : saved.delete(job.id); render(); toast(next ? 'Đã lưu tin.' : 'Đã bỏ lưu tin.'); }
-        catch (error) { showError(error); }
-      });
-      render();
-    }
-    bind(card, () => location.assign(jobHref(job.id)));
-    return card;
-  }));
+// --- Job rows (home + jobs tab) ------------------------------------------------------------------
+function jobRow(job: JobHit, saved: Set<string>, companyLogo: string) {
+  const save = el('button', { className: 'ui-btn ui-btn--icon', type: 'button', title: 'Lưu tin' }, icon('bookmark_border'));
+  const clock = deadlineClock(job.deadline);
+  const skills = job.skills.length ? el('span', { className: 'jobs-row__skills' }, job.skills.slice(0, 3).join(' · ')) : null;
+  const logo = el('div', { className: 'ui-logo jobs-row__logo jobs-co-rowlogo', 'aria-hidden': 'true' });
+  logo.style.backgroundImage = `url("${companyLogo}")`;
+  const row = el('article', { className: 'ui-row jobs-row' },
+    logo,
+    el('div', { className: 'ui-row__body' },
+      el('h3', { className: 'ui-row__title jobs-row__title' }, el('a', { href: jobHref(job.id) }, job.title)),
+      el('p', { className: 'ui-row__subtitle jobs-row__place' }, `${job.city ?? 'Toàn quốc'} · ${workTypeLabel[job.work_type] ?? job.work_type}`),
+      el('p', { className: 'ui-meta jobs-row__meta' }, el('span', { className: 'jobs-row__stipend' }, formatStipend(job.stipend_min, job.stipend_max)),
+        el('span', {}, job.deadline ? `Hạn nộp: ${formatDate(job.deadline)}` : `Đăng ${relativeTime(job.published_at)}`)),
+      clock || skills ? el('div', { className: 'jobs-row__foot' }, clock, skills) : null),
+    el('div', { className: 'ui-row__actions' }, save));
+  row.dataset.jobId = job.id;
+  const render = () => {
+    const on = saved.has(job.id);
+    save.setAttribute('aria-pressed', String(on)); save.setAttribute('aria-label', on ? 'Bỏ lưu tin' : 'Lưu tin');
+    save.querySelector('span')!.textContent = on ? 'bookmark' : 'bookmark_border';
+  };
+  bind(save, async () => {
+    if (!requireSignIn() || currentRole() !== 'student') return;
+    const next = !saved.has(job.id);
+    try { await setJobSaved(job.id, next); next ? saved.add(job.id) : saved.delete(job.id); render(); toast(next ? 'Đã lưu tin.' : 'Đã bỏ lưu tin.'); }
+    catch (error) { showError(error); }
+  });
+  render();
+  bind(row, () => location.assign(jobHref(job.id)));
+  return row;
 }
 
-function fillReviews(reviews: Awaited<ReturnType<typeof companyReviews>>, rating: { review_count: number | null; avg_rating: number | null } | null) {
-  const section = byText<HTMLElement>('main section h2', /Đánh giá từ thực tập sinh/i)?.closest('section');
-  if (!section) return;
-  const badge = section.querySelector<HTMLElement>('h2')?.nextElementSibling as HTMLElement | null;
-  // The "4.9 ★" badge only makes sense with real reviews; the empty state below explains the rest.
-  if (badge) {
-    badge.hidden = !rating?.review_count || rating.avg_rating == null;
-    if (!badge.hidden && badge.firstElementChild) badge.firstElementChild.textContent = String(rating!.avg_rating);
-  }
-  const list = section.querySelector('h2')?.parentElement?.nextElementSibling as HTMLElement | null;
-  const template = list?.firstElementChild as HTMLElement | null;
-  if (!list || !template) return;
-  if (!reviews.length) { list.replaceChildren(stateBlock('empty', 'Chưa có đánh giá. Chỉ thực tập sinh đã nhận việc tại công ty mới có thể viết đánh giá.')); return; }
-  list.replaceChildren(...reviews.map(r => {
-    const card = template.cloneNode(true) as HTMLElement;
+// --- Posts (home + posts tab) --------------------------------------------------------------------
+function postCard(post: CompanyPost, companyId: string) {
+  const name = post.author_name || 'Ẩn danh';
+  const avatar = (post.author_avatar_path && publicUrl('avatars', post.author_avatar_path)) || initialsAvatar(post.is_anonymous ? '?' : name);
+  const note = post.from_team ? el('span', { className: 'ui-chip ui-chip--neutral' }, 'Thành viên công ty')
+    : post.company_id === companyId && post.type !== 'review' ? el('span', {}, 'Nhắc đến công ty') : null;
+  return el('article', { className: 'jobs-co-post' },
+    el('header', { className: 'jobs-co-post__head' },
+      el('img', { className: 'ui-avatar', src: avatar, alt: '' }),
+      el('div', { className: 'jobs-co-post__who' },
+        el('strong', {}, name),
+        el('span', { className: 'ui-meta' }, el('span', {}, relativeTime(post.created_at)), el('span', {}, postTypeLabel[post.type]), note)),
+      post.type === 'review' && post.rating ? stars(post.rating) : null),
+    post.title ? el('h3', { className: 'jobs-co-post__title' }, post.title) : null,
+    el('p', { className: 'jobs-co-post__body' }, post.body),
+    post.tags.length ? el('div', { className: 'ui-pills' }, ...post.tags.slice(0, 4).map(t => el('span', { className: 'ui-chip ui-chip--neutral' }, `#${t}`))) : null,
+    el('footer', { className: 'jobs-co-post__foot' },
+      el('span', { className: 'ui-meta' }, `${post.like_count} lượt thích · ${post.comment_count} bình luận`),
+      el('a', { className: 'ui-link', href: `/pages/community/?post=${encodeURIComponent(post.id)}` }, 'Xem bài viết')));
+}
+
+// --- Reviews (home) --------------------------------------------------------------------------------
+function reviewsCard(reviews: Reviews, rating: Rating) {
+  const score = rating?.review_count && rating.avg_rating != null
+    ? el('div', { className: 'jobs-co-score' }, el('span', { className: 'jobs-co-score__value' }, String(rating.avg_rating)), icon('star'))
+    : null;
+  const list = el('div', { className: 'ui-list jobs-co-review-list' });
+  if (!reviews.length) list.append(stateBlock('empty', 'Chưa có đánh giá. Chỉ thực tập sinh đã nhận việc tại công ty mới có thể viết đánh giá.'));
+  else list.append(...reviews.map(r => {
     const name = r.author_name ?? 'Ẩn danh';
-    const avatar = card.querySelector('.ui-avatar');
-    if (avatar) avatar.textContent = name.split(/\s+/).slice(-2).map(w => w[0]).join('').toUpperCase();
-    const who = card.querySelector('.jobs-co-review__name');
-    if (who) who.textContent = name;
-    const sub = card.querySelector('.jobs-co-review__meta');
-    if (sub) sub.textContent = r.title || relativeTime(r.created_at);
-    const stars = [...card.querySelectorAll<HTMLElement>('.jobs-co-stars .material-symbols-outlined')];
-    stars.forEach((s, i) => s.classList.toggle('is-off', i >= (r.rating ?? 0)));
-    card.querySelector('.jobs-co-stars')?.setAttribute('aria-label', `${r.rating ?? 0}/5`);
-    const p = card.querySelector('p');
-    if (p) p.textContent = `"${r.body}"`;
-    return card;
+    return el('div', { className: 'jobs-co-review' },
+      el('div', { className: 'jobs-co-review__head' },
+        el('div', { className: 'jobs-co-review__who' },
+          el('div', { className: 'ui-avatar' }, name.split(/\s+/).slice(-2).map(w => w[0]).join('').toUpperCase()),
+          el('div', {}, el('div', { className: 'jobs-co-review__name' }, name), el('div', { className: 'jobs-co-review__meta' }, r.title || relativeTime(r.created_at)))),
+        stars(r.rating ?? 0)),
+      el('p', { className: 'jobs-co-review__body' }, `"${r.body}"`));
   }));
+  return el('section', { className: 'ui-card ui-card--form jobs-co-section jobs-co-reviews' },
+    el('div', { className: 'jobs-co-section__head' }, el('h2', { className: 'jobs-co-section__title' }, 'Đánh giá từ thực tập sinh'), score), list);
 }
 
-async function fillSidebar(company: CompanyDetail, profile: CompanyProfile) {
-  const office = byText<HTMLElement>('main h3', /Văn phòng/)?.parentElement;
-  if (office) {
-    const address = company.address || company.city || 'Chưa cập nhật địa chỉ';
-    const map = office.querySelector<HTMLElement>('[data-location]');
-    if (map) { map.dataset.location = address; setIconText(map.querySelector('div'), profile.office || address); }
-    const rows = [...office.querySelectorAll<HTMLElement>(':scope > div:not([data-location]) > div')];
-    const set = (row: HTMLElement | undefined, strong: string, value: string | null | undefined, href?: string) => {
-      if (!row) return;
-      if (!value) { row.hidden = true; return; }
-      const box = row.querySelector('div')!;
-      box.replaceChildren(el('strong', {}, strong + ' '), href ? el('a', { href }, value) : value);
-    };
-    set(rows[0], 'Địa chỉ:', address);
-    set(rows[1], 'Phụ trách tuyển sinh viên:', profile.hr_email, profile.hr_email ? `mailto:${profile.hr_email}` : undefined);
-    set(rows[2], 'Hotline Nhân sự:', profile.hotline);
-    const mail = office.querySelector<HTMLAnchorElement>(':scope > a');
-    if (mail) { if (profile.hr_email) mail.href = `mailto:${profile.hr_email}?subject=[Internship] Liên hệ tư vấn thực tập`; else mail.hidden = true; }
+// --- About -------------------------------------------------------------------------------------------
+function aboutPanel(company: CompanyDetail, profile: CompanyProfile) {
+  const industry = (company.industry as { name: string } | null)?.name;
+  const facts: [string, Node | string | null | undefined][] = [
+    ['Trang web', company.website ? el('a', { className: 'ui-link', href: company.website, target: '_blank', rel: 'noopener noreferrer' }, siteLabel(company.website)) : null],
+    ['Ngành', industry],
+    ['Quy mô công ty', company.company_size ? `${company.company_size} nhân viên` : null],
+    ['Trụ sở chính', company.address || company.city],
+    ['Năm thành lập', company.founded_year ? String(company.founded_year) : null],
+    ['Xác thực', company.verification_status === 'verified' ? 'Đã xác thực giấy phép kinh doanh' : null],
+  ];
+  const overview = card('Tổng quan',
+    el('p', { className: 'jobs-co-prose' }, company.description || 'Doanh nghiệp chưa cập nhật giới thiệu.'),
+    el('dl', { className: 'jobs-co-facts' }, ...facts.filter(([, v]) => v).map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v!)))));
+  const pair = [profile.mission && ['Sứ mệnh', profile.mission], profile.vision && ['Tầm nhìn', profile.vision]].filter(Boolean) as [string, string][];
+  if (pair.length) overview.append(el('div', { className: 'jobs-co-pair' }, ...pair.map(([t, v]) =>
+    el('div', { className: 'jobs-co-pair__item' }, el('h3', { className: 'jobs-co-pair__title' }, t), el('p', {}, v)))));
+
+  const sections: HTMLElement[] = [overview];
+  const highlights = profile.culture ?? [];
+  if (profile.program?.title || profile.program?.description || highlights.length) {
+    sections.push(card(profile.program?.title || 'Chương trình thực tập',
+      profile.program?.description ? el('p', { className: 'jobs-co-prose' }, profile.program.description) : null,
+      highlights.length ? el('div', { className: 'jobs-co-highlights' }, ...highlights.map(text =>
+        el('div', { className: 'jobs-co-highlight' }, icon('check'), el('div', {}, el('h4', { className: 'jobs-co-highlight__title' }, text))))) : null));
   }
-  const mentorsBox = byText<HTMLElement>('main h3', /Đội ngũ Tech Mentors/)?.parentElement?.parentElement;
-  if (mentorsBox) {
-    const mentors = profile.mentors ?? [];
-    const list = mentorsBox.lastElementChild as HTMLElement;
-    const template = list.firstElementChild as HTMLElement | null;
-    if (!mentors.length || !template) mentorsBox.hidden = true;
-    else list.replaceChildren(...mentors.map(m => {
-      const card = template.cloneNode(true) as HTMLElement;
-      const photo = card.querySelector<HTMLElement>('[data-alt]');
-      if (photo) photo.style.backgroundImage = `url("${initialsAvatar(m.name)}")`;
-      card.querySelector('h4')!.textContent = m.name;
-      const p = card.querySelector('p'); if (p) p.textContent = m.title ?? '';
-      const tag = card.querySelector('h4 ~ div span'); if (tag) { tag.textContent = m.expertise ?? ''; (tag as HTMLElement).hidden = !m.expertise; }
-      return card;
+  const address = company.address || company.city;
+  if (address) {
+    const query = encodeURIComponent(address);
+    sections.push(card('Địa điểm',
+      el('p', { className: 'jobs-co-prose' }, profile.office ? `${profile.office} — ${address}` : address),
+      el('iframe', { className: 'jobs-co-map', title: `Bản đồ ${company.name}`, loading: 'lazy', referrerPolicy: 'no-referrer-when-downgrade', src: `https://www.google.com/maps?q=${query}&output=embed` }),
+      el('a', { className: 'ui-link', href: `https://www.google.com/maps/search/?api=1&query=${query}`, target: '_blank', rel: 'noopener noreferrer' }, 'Chỉ đường')));
+  }
+  return sections;
+}
+
+// --- People ------------------------------------------------------------------------------------------
+function personCard(name: string, title: string, sub: string | null, avatar: string, badge?: string) {
+  return el('div', { className: 'jobs-co-person' },
+    el('img', { className: 'ui-avatar jobs-co-person__avatar', src: avatar, alt: '' }),
+    el('strong', { className: 'jobs-co-person__name' }, name),
+    el('span', { className: 'jobs-co-person__title' }, title),
+    sub ? el('span', { className: 'ui-meta' }, sub) : null,
+    badge ? el('span', { className: 'ui-chip ui-chip--neutral' }, badge) : null);
+}
+
+function peoplePanel(company: CompanyDetail, profile: CompanyProfile, people: CompanyPerson[]) {
+  const team = card(`Đội ngũ tuyển dụng của ${company.name}`,
+    people.length
+      ? el('div', { className: 'jobs-co-people' }, ...people.map(p => personCard(p.full_name || 'Thành viên', p.position_title || memberRoleLabel[p.member_role] || 'Thành viên',
+          p.department, publicUrl('avatars', p.avatar_path) || initialsAvatar(p.full_name || 'TV'))))
+      : stateBlock('empty', 'Doanh nghiệp chưa giới thiệu thành viên nào.'));
+  const mentors = profile.mentors ?? [];
+  const sections = [team];
+  if (mentors.length) sections.push(card('Mentor đồng hành cùng thực tập sinh',
+    el('div', { className: 'jobs-co-people' }, ...mentors.map(m => personCard(m.name, m.title || 'Mentor', null, initialsAvatar(m.name), m.expertise)))));
+  return sections;
+}
+
+// --- Right rail ---------------------------------------------------------------------------------------
+async function fillRail(company: CompanyDetail, profile: CompanyProfile) {
+  const contact = document.getElementById('co-contact')!;
+  const row = (name: string, title: string, value: Node | string) => el('div', { className: 'jobs-co-contact__row' }, icon(name), el('div', {}, el('strong', {}, `${title} `), value));
+  const rows = [
+    company.address || company.city ? row('location_on', 'Địa chỉ:', company.address || company.city!) : null,
+    company.website ? row('language', 'Website:', el('a', { className: 'ui-link', href: company.website, target: '_blank', rel: 'noopener noreferrer' }, siteLabel(company.website))) : null,
+    profile.hr_email ? row('mail', 'Phụ trách tuyển sinh viên:', el('a', { className: 'ui-link', href: `mailto:${profile.hr_email}` }, profile.hr_email)) : null,
+    profile.hotline ? row('call', 'Hotline nhân sự:', profile.hotline) : null,
+  ].filter((n): n is HTMLDivElement => !!n);
+  contact.replaceChildren(...(rows.length ? rows : [el('p', { className: 'ui-meta' }, 'Doanh nghiệp chưa cập nhật thông tin liên hệ.')]));
+  if (profile.hr_email) contact.after(el('a', { className: 'ui-btn ui-btn--neutral ui-btn--sm ui-btn--block', href: `mailto:${profile.hr_email}?subject=[Internship] Liên hệ tư vấn thực tập` }, 'Gửi email kết nối HR'));
+
+  const peersBox = document.getElementById('co-peers')!;
+  try {
+    const peers = await similarCompanies(company);
+    if (!peers.length) return;
+    peersBox.querySelector('.jobs-peer-list')!.replaceChildren(...peers.map(peer => {
+      const peerLogo = publicUrl('company-assets', peer.logo_path);
+      const badge = el('div', { className: 'ui-logo ui-logo--sm jobs-peer__badge' }, peerLogo ? '' : peer.name.split(/\s+/)[0].slice(0, 4).toUpperCase());
+      if (peerLogo) badge.style.backgroundImage = `url("${peerLogo}")`;
+      const a = el('a', { className: 'jobs-peer', href: companyHref(peer.id) },
+        el('div', { className: 'jobs-peer__main' }, badge, el('div', {}, el('div', { className: 'jobs-peer__name' }, peer.name), el('div', { className: 'jobs-peer__meta' }, `${peer.open_jobs} vị trí thực tập mở`))),
+        icon('chevron_right'));
+      a.dataset.appControl = 'peer-company';
+      return a;
     }));
-  }
-  const peersBox = byText<HTMLElement>('main h3', /Doanh nghiệp cùng ngành/)?.parentElement;
-  if (peersBox) {
-    const list = peersBox.querySelector(':scope > div') as HTMLElement | null;
-    const template = list?.querySelector('a');
-    if (!list || !template) return;
-    try {
-      const peers = await similarCompanies(company);
-      if (!peers.length) { peersBox.hidden = true; return; }
-      list.replaceChildren(...peers.map(peer => {
-        const a = template.cloneNode(true) as HTMLAnchorElement;
-        a.href = companyHref(peer.id); a.dataset.appControl = 'peer-company';
-        const badge = a.querySelector('div > div');
-        const peerLogo = publicUrl('company-assets', peer.logo_path);
-        if (badge instanceof HTMLElement) {
-          badge.textContent = peerLogo ? '' : peer.name.split(/\s+/)[0].slice(0, 4).toUpperCase();
-          badge.style.backgroundImage = peerLogo ? `url("${peerLogo}")` : '';
-        }
-        const info = badge?.nextElementSibling;
-        if (info?.children.length === 2) { info.children[0].textContent = peer.name; info.children[1].textContent = `${peer.open_jobs} vị trí thực tập mở`; }
-        return a;
-      }));
-    } catch { peersBox.hidden = true; }
-  }
+    peersBox.hidden = false;
+  } catch { /* the rail works without peers */ }
 }
 
+// --- Actions ------------------------------------------------------------------------------------------
 function wireActions(company: CompanyDetail) {
-  const follow = document.getElementById('btn-follow') as HTMLButtonElement | null;
-  const followText = document.getElementById('txt-follow');
+  const follow = document.getElementById('btn-follow') as HTMLButtonElement;
+  const followText = document.getElementById('txt-follow')!;
   let following = false;
   const render = () => {
-    if (followText) followText.textContent = following ? 'Đang theo dõi' : 'Theo dõi công ty';
-    follow?.querySelector('.material-symbols-outlined')?.replaceChildren(following ? 'check' : 'add');
-    follow?.setAttribute('aria-pressed', String(following));
+    followText.textContent = following ? 'Đang theo dõi' : 'Theo dõi';
+    follow.querySelector('.material-symbols-outlined')!.textContent = following ? 'check' : 'add';
+    follow.setAttribute('aria-pressed', String(following));
+    follow.className = `ui-btn ${following ? 'ui-btn--secondary' : 'ui-btn--primary'}`;
   };
-  if (follow) {
-    follow.removeAttribute('data-design-click');
-    if (currentRole() === 'employer' || currentRole() === 'admin') follow.hidden = true;
-    isFollowing(company.id).then(v => { following = v; render(); }).catch(() => {});
-    bind(follow, async () => {
-      if (!requireSignIn()) return;
-      try { await setFollowing(company.id, !following); following = !following; render(); toast(following ? `Đã theo dõi ${company.name}.` : 'Đã bỏ theo dõi.'); }
-      catch (error) { showError(error); }
-    });
-  }
-  const shareButton = document.querySelector<HTMLButtonElement>('main button[data-design-click="shareProfile()"]');
-  if (shareButton) {
-    shareButton.removeAttribute('data-design-click');
-    bind(shareButton, () => share('Chia sẻ trang công ty', location.origin + companyHref(company.id)));
-    const report = el('button', { type: 'button', className: shareButton.className, 'aria-label': 'Báo cáo doanh nghiệp' }, el('span', { className: 'material-symbols-outlined', 'aria-hidden': 'true' }, 'flag'), ' Báo cáo');
-    bind(report, () => reportContent(company.name, { type: 'company', id: company.id }));
-    shareButton.after(report);
-  }
-  // Tabs scroll to their section (design's switchTab expects the static sample layout)
-  document.querySelectorAll<HTMLButtonElement>('[data-design-click^="switchTab"]').forEach(b => bind(b, () => {
-    document.querySelectorAll('[data-design-click^="switchTab"]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-    const id = b.id.replace('tab-', '');
-    const target = id === 'jobs' ? document.getElementById('jobs-section')
-      : id === 'reviews' ? byText<HTMLElement>('main section h2', /Đánh giá/)?.closest('section')
-      : id === 'benefits' ? document.querySelector('#content-overview > section:nth-of-type(2)')
-      : document.getElementById('content-overview');
-    if (target && !(target as HTMLElement).hidden) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }));
-  // A tab whose section is empty (e.g. no benefits / career path yet) is hidden instead of opening a dialog that
-  // only says the company has not filled it in
-  document.querySelectorAll<HTMLButtonElement>('[data-design-click^="switchTab"]').forEach(b => {
-    const id = b.id.replace('tab-', '');
-    const target = id === 'jobs' ? document.getElementById('jobs-section')
-      : id === 'reviews' ? byText<HTMLElement>('main section h2', /Đánh giá/)?.closest('section')
-      : id === 'benefits' ? document.querySelector('#content-overview > section:nth-of-type(2)')
-      : document.getElementById('content-overview');
-    if (!target || (target as HTMLElement).hidden) b.hidden = true;
+  if (currentRole() === 'employer' || currentRole() === 'admin') follow.hidden = true;
+  isFollowing(company.id).then(v => { following = v; render(); }).catch(() => {});
+  bind(follow, async () => {
+    if (!requireSignIn()) return;
+    try { await setFollowing(company.id, !following); following = !following; render(); toast(following ? `Đã theo dõi ${company.name}.` : 'Đã bỏ theo dõi.'); }
+    catch (error) { showError(error); }
   });
-  document.getElementById('application-dialog')?.remove();   // replaced by the job detail page's apply flow
+  bind(document.getElementById('btn-share'), () => share('Chia sẻ trang công ty', location.origin + companyHref(company.id)));
+  bind(document.getElementById('btn-report'), () => reportContent(company.name, { type: 'company', id: company.id }));
+}
+
+// --- Tabs ---------------------------------------------------------------------------------------------
+function setupTabs(onShow: (tab: Tab) => void) {
+  const tabs = TABS.map(t => document.getElementById(`tab-${t}`) as HTMLAnchorElement);
+  const current = (): Tab => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'home'; };
+  const show = () => {
+    const tab = current();
+    tabs.forEach((a, i) => { const on = TABS[i] === tab; a.setAttribute('aria-selected', String(on)); a.tabIndex = on ? 0 : -1; });
+    TABS.forEach(t => { document.getElementById(`panel-${t}`)!.hidden = t !== tab; });
+    onShow(tab);
+  };
+  // Arrow keys move between tabs (WAI-ARIA tabs pattern)
+  document.querySelector('.jobs-co-tabs')?.addEventListener('keydown', e => {
+    const key = (e as KeyboardEvent).key;
+    if (key !== 'ArrowRight' && key !== 'ArrowLeft') return;
+    const i = TABS.indexOf(current());
+    const next = TABS[(i + (key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+    location.hash = next;
+    document.getElementById(`tab-${next}`)?.focus();
+  });
+  window.addEventListener('hashchange', () => {
+    show();
+    document.querySelector('.jobs-co-top')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  show();
 }
 
 export async function setupCompanyPage() {
   let id = new URLSearchParams(location.search).get('id');
   if (!id && currentRole() === 'employer') id = (await myCompanies().catch(() => []))[0]?.company.id ?? null;
   if (!id) { notFound(); return; }
-  let company: CompanyDetail | null = null;
-  try { company = await getCompany(id); } catch (error) { showError(error); }
-  if (!company) { notFound(); return; }
+  let found: CompanyDetail | null = null;
+  try { found = await getCompany(id); } catch (error) { showError(error); }
+  if (!found) { notFound(); return; }
+  const company = found;
   const profile = (company.profile ?? {}) as CompanyProfile;
-  const [stipends, rating, reviews] = await Promise.all([companyStipends(company.id), companyRating(company.id).catch(() => null), companyReviews(company.id).catch(() => [])]);
-  const detail = company;
-  const list = document.querySelector<HTMLElement>('#jobs-section > :nth-child(2)')!;
-  const template = list.firstElementChild as HTMLElement;
-  const logo = publicUrl('company-assets', company.logo_path) || initialsAvatar(company.name);
-  const loadJobs = pagedList(list, 'vị trí', async page => {
-    const rows = await searchJobs({ p_company_id: detail.id, p_limit: TABLE_SIZE, p_offset: (page - 1) * TABLE_SIZE, p_sort: 'newest' });
-    const saved = currentRole() === 'student' ? await savedJobIds(rows.map(j => j.id)) : new Set<string>();
-    return { rows: rows.map(job => ({ job, saved })), total: Number(rows[0]?.total_count ?? 0), page };
-  }, ({ rows, total }) => {
-    fillHero(detail, profile, total, stipends, rating);
-    fillJobs(rows.map(row => row.job), rows[0]?.saved ?? new Set(), logo, total, template);
-  }, error => showError(error, list));
-  await loadJobs();
-  fillOverview(company, profile);
-  fillReviews(reviews, rating);
+  fillHero(company, profile);
   wireActions(company);
   const rail = document.querySelector<HTMLElement>('.jobs-company-rail');
   if (rail) renderRailFooter(rail);
-  await fillSidebar(company, profile);
+
+  const logo = publicUrl('company-assets', company.logo_path) || initialsAvatar(company.name);
+  const panel = (tab: Tab) => document.getElementById(`panel-${tab}`)!;
+
+  // Jobs tab: every open job, paged. Its first page also feeds the home tab.
+  const jobList = document.getElementById('co-job-list')!;
+  const fetchJobs = async (page: number) => {
+    const rows = await searchJobs({ p_company_id: company.id, p_limit: TABLE_SIZE, p_offset: (page - 1) * TABLE_SIZE, p_sort: 'newest' });
+    const saved = currentRole() === 'student' ? await savedJobIds(rows.map(j => j.id)) : new Set<string>();
+    return { rows, total: Number(rows[0]?.total_count ?? 0), saved };
+  };
+  const firstJobs = fetchJobs(1);
+  const loadJobs = pagedList(jobList, 'vị trí', async page => {
+    const result = page === 1 ? await firstJobs : await fetchJobs(page);
+    return { rows: result.rows.map(job => ({ job, saved: result.saved })), total: result.total, page };
+  }, ({ rows, total }) => {
+    setJobTotal(total);
+    if (!rows.length) jobList.replaceChildren(stateBlock('empty', 'Doanh nghiệp chưa có vị trí nào đang tuyển.'));
+    else jobList.replaceChildren(...rows.map(({ job, saved }) => jobRow(job, saved, logo)));
+  }, error => showError(error, jobList));
+
+  // Posts tab: type filter chips + paged list, built on first visit
+  let postType: PostType | null = null;
+  let postsReady = false;
+  function setupPosts() {
+    if (postsReady) return;
+    postsReady = true;
+    const list = el('div', { className: 'jobs-co-post-list', 'aria-live': 'polite' });
+    const chips = el('div', { className: 'ui-pills', role: 'group', 'aria-label': 'Lọc bài đăng' });
+    const options: [PostType | null, string][] = [[null, 'Tất cả'], ['experience', 'Chia sẻ kinh nghiệm'], ['question', 'Hỏi đáp'], ['review', 'Review công ty'], ['document', 'Tài liệu']];
+    const load = pagedList(list, 'bài đăng', page => companyPosts(company.id, postType, page, POSTS_PAGE),
+      ({ rows }) => {
+        if (rows.length) list.replaceChildren(...rows.map(p => postCard(p, company.id)));
+        else showState(list, 'empty', postType ? 'Chưa có bài đăng nào thuộc loại này.' : `Chưa có bài đăng nào về ${company.name}. Bài viết của đội ngũ tuyển dụng và review từ thực tập sinh sẽ hiện ở đây.`);
+      }, error => showError(error, list));
+    for (const [value, text] of options) {
+      const chip = el('button', { type: 'button', className: 'ui-pill', 'aria-pressed': String(value === postType) }, text);
+      bind(chip, () => {
+        postType = value;
+        chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === chip)));
+        void load(1);
+      });
+      chips.append(chip);
+    }
+    panel('posts').replaceChildren(el('section', { className: 'ui-card ui-card--form jobs-co-section' },
+      el('div', { className: 'jobs-co-section__head' }, el('h2', { className: 'jobs-co-section__title' }, 'Bài đăng'),
+        el('a', { className: 'ui-link', href: routes.community }, 'Mở Cộng đồng')),
+      chips, list));
+    showState(list, 'loading');
+    void load(1);
+  }
+
+  // People tab: loaded on first visit
+  let peopleReady = false;
+  async function setupPeople() {
+    if (peopleReady) return;
+    peopleReady = true;
+    const host = panel('people');
+    showState(host, 'loading');
+    try { host.replaceChildren(...peoplePanel(company, profile, await companyPeople(company.id))); }
+    catch (error) { peopleReady = false; showError(error, host); }
+  }
+
+  // Home tab: overview excerpt + numbers, latest jobs, latest posts, reviews
+  async function setupHome() {
+    const host = panel('home');
+    showState(host, 'loading');
+    const [stipends, rating, reviews, jobs, posts] = await Promise.all([
+      companyStipends(company.id).catch(() => [] as number[]),
+      companyRating(company.id).catch(() => null),
+      companyReviews(company.id).catch(() => [] as Reviews),
+      firstJobs.catch(() => ({ rows: [] as JobHit[], total: 0, saved: new Set<string>() })),
+      companyPosts(company.id, null, 1, 2).catch(() => ({ rows: [] as CompanyPost[], total: 0, page: 1 })),
+    ]);
+    setJobTotal(jobs.total);
+    const stats: [string, string][] = [
+      [String(jobs.total), 'Vị trí thực tập đang mở'],
+      [company.follower_count.toLocaleString('vi-VN'), 'Người theo dõi'],
+      [stipends.length ? `${Math.min(...stipends) / 1e6} - ${Math.max(...stipends) / 1e6} tr` : '—', 'Trợ cấp thực tập hàng tháng'],
+      [rating?.review_count ? `${rating.avg_rating} / 5.0` : '—', `Đánh giá từ thực tập sinh (${rating?.review_count ?? 0} lượt)`],
+    ];
+    const overview = card('Tổng quan',
+      el('p', { className: 'jobs-co-prose jobs-co-clamp' }, company.description || 'Doanh nghiệp chưa cập nhật giới thiệu.'),
+      el('dl', { className: 'jobs-co-stats' }, ...stats.map(([v, k]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))),
+      moreLink('about', 'Xem tất cả thông tin'));
+    const latestJobs = el('section', { className: 'ui-card ui-card--flush jobs-co-jobs' },
+      el('div', { className: 'jobs-co-jobs__head' }, el('h2', { className: 'jobs-co-section__title' }, 'Việc làm mới nhất')),
+      el('div', { className: 'ui-list jobs-co-jobs__list' }, ...(jobs.rows.length ? jobs.rows.slice(0, 3).map(job => jobRow(job, jobs.saved, logo))
+        : [stateBlock('empty', 'Doanh nghiệp chưa có vị trí nào đang tuyển.')])),
+      jobs.total ? el('div', { className: 'jobs-co-card-foot' }, moreLink('jobs', `Xem tất cả ${jobs.total} việc làm`)) : null);
+    const sections: HTMLElement[] = [overview, latestJobs];
+    if (posts.rows.length) sections.push(el('section', { className: 'ui-card ui-card--form jobs-co-section' },
+      el('h2', { className: 'jobs-co-section__title' }, 'Bài đăng gần đây'),
+      el('div', { className: 'jobs-co-post-list' }, ...posts.rows.map(p => postCard(p, company.id))),
+      moreLink('posts', 'Xem tất cả bài đăng')));
+    sections.push(reviewsCard(reviews, rating));
+    host.replaceChildren(...sections);
+  }
+
+  panel('about').replaceChildren(...aboutPanel(company, profile));
+  setupTabs(tab => {
+    if (tab === 'posts') setupPosts();
+    if (tab === 'people') void setupPeople();
+  });
+  // The jobs list is filled up front (it shares the first page with the home tab), so links and tests find it
+  await Promise.all([setupHome(), loadJobs(), fillRail(company, profile)]);
 }

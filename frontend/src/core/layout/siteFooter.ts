@@ -1,26 +1,35 @@
 import { dialog } from '../ui/feedback';
+import { currentRole } from '../session';
 import { BRAND_MARK_SVG } from './brandMark';
 
-/** Footer links shared by the page footer and the right-rail footer. `null` = page not built yet. */
-const footerLinks: [label: string, href: string | null][] = [
+type Audience = 'guest' | NonNullable<ReturnType<typeof currentRole>>;
+
+/**
+ * Footer links shared by the page footer and the right-rail footer. `null` href = page not built yet.
+ * The last item lists who sees a link: sign-up pitches ("Dành cho nhà tuyển dụng", "Đối tác nhà trường") are for
+ * guests only, the community link for guests and students, and the admin console only for admins. A signed-in
+ * user never sees a link that advertises another role. No list = everyone.
+ */
+const footerLinks: [label: string, href: string | null, audiences?: Audience[]][] = [
   ['Về chúng tôi', '/pages/about/'],
   ['Trợ giúp', '/pages/help/'],
   ['Điều khoản', '/pages/terms/'],
   ['Quyền riêng tư', '/pages/privacy/'],
-  ['Dành cho nhà tuyển dụng', '/pages/register/'],
-  ['Đối tác nhà trường', '/pages/university/'],
-  ['Cộng đồng', '/pages/community/'],
-  ['Quản trị hệ thống', '/pages/admin-login/'],
+  ['Dành cho nhà tuyển dụng', '/pages/register/', ['guest']],
+  ['Đối tác nhà trường', '/pages/university/', ['guest']],
+  ['Cộng đồng', '/pages/community/', ['guest', 'student']],
+  ['Quản trị hệ thống', '/pages/admin/', ['admin']],
 ];
 
 const workspacePages = ['candidates', 'employer', 'post-job', 'company-settings', 'messages', 'cv-builder', 'profile', 'applications', 'notifications', 'reset-password'];
 
-function linkRow(className: string, omitAdminLink = false) {
+function linkRow(className: string) {
   const nav = document.createElement('nav');
   nav.className = className;
   nav.setAttribute('aria-label', 'Liên kết chân trang');
-  for (const [label, href] of footerLinks) {
-    if (omitAdminLink && href === '/pages/admin-login/') continue;
+  const audience: Audience = currentRole() ?? 'guest';
+  for (const [label, href, audiences] of footerLinks) {
+    if (audiences && !audiences.includes(audience)) continue;
     const a = document.createElement('a');
     a.textContent = label;
     a.href = href ?? '#';
@@ -56,7 +65,7 @@ export function renderSiteFooter(page: string) {
     footer.innerHTML = `<a href="/" aria-label="Internship — Trang chủ">Internship</a><span>© ${new Date().getFullYear()} Internship</span><a href="/pages/help/#lien-he">Liên hệ hỗ trợ</a>`;
   } else {
     footer.className = 'site-footer';
-    footer.append(linkRow('site-footer-links', page === 'login' || page === 'admin-login'), copyright());
+    footer.append(linkRow('site-footer-links'), copyright());
   }
   document.body.append(footer);
 }

@@ -1,216 +1,63 @@
 <!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"><title>TechNova Solutions | Internship</title><meta property="og:site_name" content="Internship"><meta property="og:type" content="website"><meta property="og:locale" content="vi_VN"><meta property="og:title" content="TechNova Solutions | Internship"><meta property="og:description" content="TechNova Solutions — Nền tảng kết nối sinh viên và doanh nghiệp."><meta name="twitter:card" content="summary"><meta name="description" content="TechNova Solutions — Nền tảng kết nối sinh viên và doanh nghiệp."><link rel="stylesheet" href="/src/styles/generated/company.css"><link rel="stylesheet" href="/src/styles/app.css"><link rel="stylesheet" href="/src/styles/tokens.css"><link rel="stylesheet" href="/src/styles/design-system.css"><link rel="stylesheet" href="/src/modules/jobs/jobs.css"><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body data-page="company" class="bg-background font-body-md text-on-background"><header class="fixed top-0 left-0 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-lg max-w-[1440px] mx-auto"><div class="flex items-center gap-sm"><img alt="Internship Logo" class="h-8 w-auto object-contain" src="/favicon.svg"><span class="font-headline-md text-headline-md text-primary">Internship</span></div><div class="flex items-center gap-xl"><nav class="flex items-center gap-lg font-label-md text-label-md"><a class="text-primary font-semibold transition-colors" data-path="jobs" href="#">Việc làm</a><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="applications" href="#">Đơn ứng tuyển</a><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="messages" href="#">Tin nhắn</a><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="community" href="#">Cộng đồng</a></nav><div class="flex items-center gap-md border-l border-outline-variant pl-xl"><button class="text-on-surface-variant hover:text-on-surface transition-colors p-1 rounded-full hover:bg-surface-container flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">chat</span></button><button class="text-on-surface-variant hover:text-on-surface transition-colors p-1 rounded-full hover:bg-surface-container flex items-center justify-center relative"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary"></span></button><a class="flex items-center gap-2.5 p-1 rounded-full hover:bg-surface-container transition-colors focus:outline-none focus:ring-2 focus:ring-primary" data-path="my-profile" href="#"><img alt="Nguyễn Minh Thư" class="w-8 h-8 rounded-full object-cover" src="/assets/images/b9998a7b65909586.png"><div class="hidden md:flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface leading-tight">Nguyễn Minh Thư</span><span class="font-label-sm text-label-sm text-on-surface-variant leading-tight text-[11px]">ĐH Bách Khoa TP.HCM</span></div></a></div></div></header><main class="jobs-company-page">
-<!-- Company page ("Giấy & Mực"): top card with a flat cover band, logo, tabs; overview, jobs, reviews | office, mentors, peers.
-     Enhanced by modules/jobs/companyPage.ts. -->
+<!-- Company page (LinkedIn pattern): top card with cover, logo, name, meta line and actions, then a tab bar
+     Trang chủ · Giới thiệu · Bài đăng · Việc làm · Mọi người (#home, #about, #posts, #jobs, #people), one panel per tab.
+     Right rail: office & contact, similar companies. Filled by modules/jobs/companyPage.ts. -->
 <div class="ui-shell ui-shell--main-right jobs-company">
 <div class="ui-main">
-<!-- Top card -->
 <div class="ui-card ui-card--flush jobs-co-top">
-<div class="jobs-co-cover" data-alt="Modern open-concept company office cover"></div>
+<div class="jobs-co-cover" id="co-cover"></div>
 <div class="jobs-co-body">
-<div class="jobs-co-logo">
-<div class="jobs-co-logo__img" data-alt="Minimalist abstract tech company logo" style="background-image: url('/assets/images/3be818bf9b9a5cf8.png')"></div>
-</div>
+<div class="jobs-co-logo"><div class="jobs-co-logo__img" id="co-logo" role="img" aria-label="Logo doanh nghiệp"></div></div>
 <div class="jobs-co-head">
-<div class="jobs-co-name">
-<h1 class="jobs-co-title">TechNova Solutions</h1>
-<span class="ui-chip ui-chip--neutral jobs-co-tier">Tech Tier-1 Partner</span>
+<div class="jobs-co-name"><h1 class="jobs-co-title" id="co-name">Doanh nghiệp</h1></div>
+<p class="jobs-co-tagline" id="co-tagline"></p>
+<p class="jobs-co-meta" id="co-meta"></p>
 </div>
-<p class="jobs-co-tagline">Tiên phong giải pháp chuyển đổi số và phát triển nền tảng phần mềm đám mây cho doanh nghiệp toàn cầu.</p>
-<div class="jobs-co-meta">
-<span><span class="material-symbols-outlined">laptop_mac</span> CNTT &amp; Phần mềm</span>
-<span><span class="material-symbols-outlined">location_on</span> Quận 1, TP. Hồ Chí Minh</span>
-<span><span class="material-symbols-outlined">group</span> 100 - 250 nhân viên</span>
-<span><span class="material-symbols-outlined">calendar_today</span> Thành lập 2018</span>
-<a class="ui-link jobs-co-site" href="https://technova.io" target="_blank"><span class="material-symbols-outlined">language</span> technova.io</a>
-</div>
-<div class="jobs-co-verified">
-<span class="jobs-co-verified__badge"><span class="material-symbols-outlined">verified</span> Đối tác tuyển dụng xác thực</span>
+<div class="jobs-co-actions" id="co-actions">
+<button class="ui-btn ui-btn--primary" type="button" id="btn-follow"><span class="material-symbols-outlined" aria-hidden="true">add</span><span id="txt-follow">Theo dõi</span></button>
+<a class="ui-btn ui-btn--secondary" href="#jobs" id="btn-jobs">Xem việc làm</a>
+<button class="ui-btn ui-btn--neutral" type="button" id="btn-share"><span class="material-symbols-outlined" aria-hidden="true">share</span>Chia sẻ</button>
+<button class="ui-btn ui-btn--neutral" type="button" id="btn-report" aria-label="Báo cáo doanh nghiệp"><span class="material-symbols-outlined" aria-hidden="true">flag</span>Báo cáo</button>
 </div>
 </div>
-<div class="jobs-co-actions">
-<button class="ui-btn ui-btn--primary" type="button" id="btn-follow" data-design-click="toggleFollow()">
-<span class="material-symbols-outlined">add</span>
-<span id="txt-follow" class="">Theo dõi công ty</span>
-</button>
-<a class="ui-btn ui-btn--secondary" href="#jobs-section">Tuyển sinh viên</a>
-<button class="ui-btn ui-btn--neutral" type="button" data-design-click="shareProfile()">
-<span class="material-symbols-outlined">share</span>
-            Chia sẻ
-          </button>
+<nav class="ui-tabs jobs-co-tabs" role="tablist" aria-label="Trang doanh nghiệp">
+<a class="ui-tab" role="tab" id="tab-home" href="#home" aria-controls="panel-home" aria-selected="true">Trang chủ</a>
+<a class="ui-tab" role="tab" id="tab-about" href="#about" aria-controls="panel-about" aria-selected="false">Giới thiệu</a>
+<a class="ui-tab" role="tab" id="tab-posts" href="#posts" aria-controls="panel-posts" aria-selected="false">Bài đăng</a>
+<a class="ui-tab" role="tab" id="tab-jobs" href="#jobs" aria-controls="panel-jobs" aria-selected="false">Việc làm <span class="ui-chip ui-chip--neutral" id="co-jobs-count">0</span></a>
+<a class="ui-tab" role="tab" id="tab-people" href="#people" aria-controls="panel-people" aria-selected="false">Mọi người</a>
+</nav>
 </div>
-<!-- Real numbers (companyPage.ts fills each [data-stat]) -->
-<dl class="jobs-co-stats">
-<div data-stat="jobs"><dt>Vị trí thực tập đang mở</dt><dd>4</dd></div>
-<div data-stat="followers"><dt>Người theo dõi</dt><dd>120</dd></div>
-<div data-stat="stipend"><dt>Trợ cấp thực tập hàng tháng</dt><dd>6 - 10 tr</dd></div>
-<div data-stat="rating"><dt>Đánh giá từ thực tập sinh</dt><dd>—</dd></div>
-</dl>
-</div>
-<div class="ui-tabs jobs-co-tabs" role="tablist">
-<button class="tab-btn ui-tab" type="button" role="tab" aria-selected="true" id="tab-overview" data-design-click="switchTab('overview')">Tổng quan &amp; Văn hóa</button>
-<button class="tab-btn ui-tab" type="button" role="tab" aria-selected="false" id="tab-jobs" data-design-click="switchTab('jobs')">
-        Vị trí đang tuyển
-        <span class="ui-chip ui-chip--neutral">4</span>
-</button>
-<button class="tab-btn ui-tab" type="button" role="tab" aria-selected="false" id="tab-benefits" data-design-click="switchTab('benefits')">Đãi ngộ &amp; Lộ trình</button>
-<button class="tab-btn ui-tab" type="button" role="tab" aria-selected="false" id="tab-reviews" data-design-click="switchTab('reviews')">Đánh giá từ thực tập sinh</button>
-</div>
-</div>
-<!-- Overview -->
-<div class="jobs-co-stack" id="content-overview">
-<section class="ui-card ui-card--form jobs-co-section">
-<div class="jobs-co-section__head">
-<h2 class="jobs-co-section__title">Giới thiệu về TechNova Solutions</h2>
-<span class="jobs-co-section__aside">Thành lập 2018</span>
-</div>
-<p class="jobs-co-prose">
-              TechNova Solutions là công ty kỹ thuật công nghệ tập trung phát triển các sản phẩm phần mềm SaaS B2B, kiến trúc Cloud Native, và các giải pháp tích hợp trí tuệ nhân tạo (AI/ML). Với môi trường kỹ thuật tinh gọn (Lean Engineering), chúng tôi tin tưởng giao quyền cho các nhân sự trẻ trải nghiệm môi trường code thực chiến ngay từ ngày đầu tiên.
-            </p>
-<div class="jobs-co-pair">
-<div class="jobs-co-pair__item">
-<h3 class="jobs-co-pair__title">Sứ mệnh phát triển</h3>
-<p>Xây dựng hệ sinh thái công nghệ chuẩn quốc tế và đào tạo thế hệ kỹ sư công nghệ tài năng.</p>
-</div>
-<div class="jobs-co-pair__item">
-<h3 class="jobs-co-pair__title">Tầm nhìn</h3>
-<p>Trở thành đối tác công nghệ kiến tạo giải pháp chuyển đổi số tại khu vực Đông Nam Á.</p>
-</div>
-</div>
-</section>
-<section class="ui-card ui-card--form jobs-co-section">
-<h2 class="jobs-co-section__title">Chương trình TechNova LaunchPad</h2>
-<p class="jobs-co-prose">Không đơn thuần chỉ là một kỳ thực tập, TechNova LaunchPad là bệ phóng 3 tháng giúp sinh viên ngành CNTT, Thiết kế và Sản phẩm bứt phá từ lý thuyết giảng đường sang thực tiễn môi trường Production.</p>
-<div class="jobs-co-highlights">
-<div class="jobs-co-highlight">
-<span class="material-symbols-outlined">check</span>
-<div>
-<h4 class="jobs-co-highlight__title">Kèm cặp 1-on-1 từ Tech Lead</h4>
-<p>Mỗi thực tập sinh đều được phân bổ 1 Senior Engineer định hướng kỹ thuật.</p>
-</div>
-</div>
-<div class="jobs-co-highlight">
-<span class="material-symbols-outlined">check</span>
-<div>
-<h4 class="jobs-co-highlight__title">Linh hoạt thời gian theo lịch học</h4>
-<p>Tạo điều kiện tối đa cho đồ án tốt nghiệp và kỳ thi.</p>
-</div>
-</div>
-</div>
-</section>
-</div>
-<!-- Open jobs: one card, hairline rows -->
+<div class="jobs-co-stack" id="panel-home" role="tabpanel" aria-labelledby="tab-home"></div>
+<div class="jobs-co-stack" id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden></div>
+<div class="jobs-co-stack" id="panel-posts" role="tabpanel" aria-labelledby="tab-posts" hidden></div>
+<div class="jobs-co-stack" id="panel-jobs" role="tabpanel" aria-labelledby="tab-jobs" hidden>
 <section class="ui-card ui-card--flush jobs-co-jobs" id="jobs-section">
 <div class="jobs-co-jobs__head">
 <div>
-<h2 class="jobs-co-section__title">Vị trí thực tập đang mở tuyển</h2>
+<h2 class="jobs-co-section__title">Việc làm đang tuyển</h2>
 <p class="jobs-co-jobs__sub">Cập nhật trực tiếp từ các tin đã được duyệt.</p>
 </div>
-<span class="ui-chip ui-chip--neutral">4 vị trí đang mở</span>
+<span class="ui-chip ui-chip--neutral" id="co-jobs-chip">0 vị trí đang mở</span>
 </div>
-<div class="ui-list jobs-co-jobs__list">
-<article class="ui-row jobs-row">
-<div class="ui-logo jobs-row__logo jobs-co-rowlogo" aria-hidden="true"></div>
-<div class="ui-row__body">
-<h3 class="ui-row__title jobs-row__title"><a href="/pages/job-detail/">Software Engineering Intern (Frontend / Backend)</a></h3>
-<p class="ui-row__subtitle jobs-row__place">Quận 1, TP. HCM · Hybrid</p>
-<p class="ui-meta jobs-row__meta"><span class="jobs-row__stipend">8 - 10 Triệu VNĐ</span><span>Đăng 2 ngày trước</span></p>
-<div class="jobs-row__foot"><span class="ui-deadline"><span class="material-symbols-outlined">schedule</span>Còn 14 ngày</span><span class="jobs-row__skills">React · Go</span></div>
-</div>
-<div class="ui-row__actions">
-<button class="ui-btn ui-btn--icon" type="button" title="Lưu tin"><span class="material-symbols-outlined">bookmark_border</span></button>
-</div>
-</article>
-</div>
-</section>
-<!-- Reviews -->
-<section class="ui-card ui-card--form jobs-co-section jobs-co-reviews">
-<div class="jobs-co-section__head">
-<h2 class="jobs-co-section__title">Đánh giá từ thực tập sinh tiền bối</h2>
-<div class="jobs-co-score"><span class="jobs-co-score__value">4.9</span><span class="material-symbols-outlined">star</span></div>
-</div>
-<div class="ui-list jobs-co-review-list">
-<div class="jobs-co-review">
-<div class="jobs-co-review__head">
-<div class="jobs-co-review__who">
-<div class="ui-avatar">TN</div>
-<div>
-<div class="jobs-co-review__name">Trần Nhật Nam</div>
-<div class="jobs-co-review__meta">Cựu FE Intern 2024</div>
-</div>
-</div>
-<div class="jobs-co-stars" aria-hidden="true">
-<span class="material-symbols-outlined">star</span><span class="material-symbols-outlined">star</span><span class="material-symbols-outlined">star</span><span class="material-symbols-outlined">star</span><span class="material-symbols-outlined">star</span>
-</div>
-</div>
-<p class="jobs-co-review__body">"Kỳ thực tập tại TechNova thực sự là bước ngoặt. Mình được anh Mentor sửa từng dòng pull request, giải thích cặn kẽ về tư duy viết Clean Architecture và cách test tự động."</p>
-</div>
-</div>
+<div class="ui-list jobs-co-jobs__list" id="co-job-list"></div>
 </section>
 </div>
-<!-- Right rail -->
-<aside class="ui-rail jobs-company-rail" aria-label="Thông tin liên hệ">
-<div class="ui-card jobs-rail-card jobs-co-office">
-<h3 class="jobs-rail-card__title">Văn phòng &amp; Trụ sở chính</h3>
-<div class="jobs-location" data-location="Quận 1, TP. Hồ Chí Minh">
-<div class="jobs-location__label"><span class="material-symbols-outlined">map</span> Tầng 18, Toà nhà Bitexco, Q.1</div>
+<div class="jobs-co-stack" id="panel-people" role="tabpanel" aria-labelledby="tab-people" hidden></div>
 </div>
-<div class="jobs-co-contact">
-<div class="jobs-co-contact__row">
-<span class="material-symbols-outlined">location_on</span>
-<div><strong>Địa chỉ:</strong> Số 2 Hải Triều, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh</div>
+<aside class="ui-rail jobs-company-rail" aria-label="Thông tin doanh nghiệp">
+<div class="ui-card jobs-rail-card jobs-co-office" id="co-office">
+<h3 class="jobs-rail-card__title">Văn phòng &amp; liên hệ</h3>
+<div class="jobs-co-contact" id="co-contact"></div>
 </div>
-<div class="jobs-co-contact__row">
-<span class="material-symbols-outlined">mail</span>
-<div><strong>Phụ trách tuyển sinh viên:</strong> <a class="ui-link" href="mailto:talent@technova.io">talent@technova.io</a></div>
-</div>
-<div class="jobs-co-contact__row">
-<span class="material-symbols-outlined">call</span>
-<div><strong>Hotline Nhân sự:</strong> (+84) 28 7300 8899</div>
-</div>
-</div>
-<a class="ui-btn ui-btn--neutral ui-btn--sm ui-btn--block" href="mailto:talent@technova.io?subject=[Internship] Liên hệ tư vấn thực tập">Gửi email kết nối HR</a>
-</div>
-<div class="ui-card jobs-rail-card">
-<div class="jobs-rail-card__header">
-<h3 class="jobs-rail-card__title">Đội ngũ Tech Mentors</h3>
-<span class="jobs-rail-card__hint">1-on-1 Guidance</span>
-</div>
-<div class="jobs-mentor-list">
-<div class="jobs-mentor">
-<div class="jobs-mentor__photo"><div class="jobs-mentor__img" data-alt="Mentor portrait" style="background-image: url('/assets/images/54fe20fcfe7f0a9d.png')"></div></div>
-<div class="jobs-mentor__text">
-<h4 class="jobs-mentor__name">Nguyễn Thành Long</h4>
-<p class="jobs-mentor__title">VP of Engineering</p>
-<div class="jobs-mentor__tags"><span class="ui-chip ui-chip--neutral">System Architecture</span></div>
-</div>
-</div>
-</div>
-</div>
-<div class="ui-card jobs-rail-card">
+<div class="ui-card jobs-rail-card" id="co-peers" hidden>
 <h3 class="jobs-rail-card__title">Doanh nghiệp cùng ngành</h3>
-<div class="jobs-peer-list">
-<a class="jobs-peer" href="#">
-<div class="jobs-peer__main">
-<div class="ui-logo ui-logo--sm jobs-peer__badge">VNG</div>
-<div>
-<div class="jobs-peer__name">VNG Corporation</div>
-<div class="jobs-peer__meta">12 vị trí thực tập mở</div>
-</div>
-</div>
-<span class="material-symbols-outlined">chevron_right</span>
-</a>
-</div>
+<div class="jobs-peer-list"></div>
 </div>
 </aside>
 </div>
-<div class="fixed inset-0 bg-inverse-surface/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" id="application-dialog"></div>
-<div class="jobs-co-design-toast" id="toast-message" hidden>
-<span class="material-symbols-outlined" id="toast-icon">check_circle</span>
-<span id="toast-text" class="">Thành công</span>
-</div>
-<script type="module" src="/src/design/company-0.js"></script>
 </main>
 
 

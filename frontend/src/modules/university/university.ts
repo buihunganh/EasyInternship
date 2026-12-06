@@ -26,7 +26,8 @@ async function pickUniversity(): Promise<api.University | null> {
     : role === 'student' ? await api.myStudentUniversity().catch(() => null) : null;
   if (own) return api.getUniversity(own);
   const all = await api.listUniversities();
-  return all.find(u => u.email_domain === HCMUT_DOMAIN) ?? all[0] ?? null;
+  const fallback = all.find(u => u.email_domain === HCMUT_DOMAIN) ?? all[0];
+  return fallback ? api.getUniversity(fallback.id) : null;
 }
 
 export async function setupUniversityPage() {
@@ -53,8 +54,9 @@ export async function setupUniversityPage() {
   if (!uni) { if (main) showState(main, 'empty', 'Không tìm thấy trường đại học.'); return; }
   const university = uni;
   const isShowcase = university.email_domain === HCMUT_DOMAIN;
-  document.querySelectorAll<HTMLElement>('[data-hcmut-only]').forEach(n => { n.hidden = !isShowcase; });
   renderIdentity(university, isShowcase);
+  renderFaculties(university);
+  renderCampuses(university);
 
   const officer = currentRole() === 'university_officer' ? await api.myOfficerUniversity().catch(() => null) : null;
   if (officer?.university_id === university.id) {
@@ -92,7 +94,7 @@ export async function setupUniversityPage() {
   const careerButton = document.getElementById('btn-contact-career');
   if (!inquiries && careerButton) careerButton.hidden = true;
   if (!inquiries) document.querySelector('#university-contact .university-contact-row:last-child')?.remove();
-  if (location.hash.startsWith('#event-')) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' });
+
 
   function openContactModal() {
     const modal = document.getElementById('contact-modal');
@@ -112,6 +114,10 @@ export async function setupUniversityPage() {
 
 function renderIdentity(u: api.University, showcase: boolean) {
   const name = u.short_name ? `${u.name} (${u.short_name})` : u.name;
+  // The design's campus photo is HCMUT's: other universities get the plain cover band instead
+  const coverImage = document.querySelector<HTMLImageElement>('.university-cover img');
+  if (coverImage && !showcase) coverImage.remove();
+  else if (coverImage) coverImage.alt = `Khuôn viên ${u.name}`;
   document.title = `${u.name} | Internship`;
   const h1 = document.getElementById('university-name');
   if (h1) h1.textContent = name;
@@ -158,11 +164,51 @@ function renderIdentity(u: api.University, showcase: boolean) {
     const rows: (HTMLElement | null)[] = [
       u.address ? row('location_on', 'Địa chỉ', u.address) : null,
       site ? row('language', 'Website', el('a', { href: site, target: '_blank', rel: 'noopener' }, site.replace(/^https?:\/\//, '').replace(/\/$/, ''))) : null,
+      u.contact_email ? row('mail', 'Email phòng hợp tác', el('a', { href: `mailto:${u.contact_email}` }, u.contact_email)) : null,
+      u.contact_phone ? row('call', 'Điện thoại', el('a', { href: `tel:${u.contact_phone.replace(/[^\d+]/g, '')}` }, u.contact_phone)) : null,
       u.email_domain ? row('alternate_email', 'Email sinh viên', `@${u.email_domain}`) : null,
       row('forum', 'Hợp tác tuyển dụng', 'Gửi đề xuất qua biểu mẫu bên dưới, nhà trường phản hồi qua email.'),
     ];
     contact.replaceChildren(...rows.filter((n): n is HTMLElement => n !== null));
   }
+}
+
+/** Faculties / programmes (universities.faculties); the card stays hidden when the university listed none. */
+function renderFaculties(u: api.University) {
+  const card = document.getElementById('university-faculties-card');
+  const list = document.getElementById('university-faculties');
+  if (!card || !list) return;
+  list.replaceChildren(...u.faculties.map(f => el('li', {}, f)));
+  card.hidden = !u.faculties.length;
+}
+
+/** Campuses (universities.campuses, else the main address) with an embedded map of the first one. */
+function renderCampuses(u: api.University) {
+  const card = document.getElementById('university-campus-card');
+  const host = document.getElementById('university-campuses');
+  if (!card || !host) return;
+  const campuses = api.campusesOf(u);
+  const list = campuses.length ? campuses : u.address ? [{ name: 'Trụ sở chính', address: u.address }] : [];
+  card.hidden = !list.length;
+  if (!list.length) return;
+  const query = (address: string) => encodeURIComponent(`${u.name}, ${address}`);
+  host.replaceChildren(
+    el('iframe', { className: 'university-map', title: `Bản đồ ${u.short_name || u.name}`, loading: 'lazy', referrerPolicy: 'no-referrer-when-downgrade',
+      src: `https://www.google.com/maps?q=${query(list[0].address)}&output=embed` }),
+    el('ul', { className: 'university-campus-list' }, ...list.map((c, i) => el('li', {},
+      el('div', {}, el('strong', {}, `${c.name || `Cơ sở ${i + 1}`}: `), c.address),
+      el('a', { className: 'ui-link', href: `https://www.google.com/maps/search/?api=1&query=${query(c.address)}`, target: '_blank', rel: 'noopener noreferrer' }, 'Chỉ đường')))));
+}
+
+/** A link to one event (home / community rails, notifications: #event-<id>) scrolls to it and opens its details once. */
+let linkedEventOpened = false;
+function openLinkedEvent() {
+  if (linkedEventOpened || !location.hash.startsWith('#event-')) return;
+  const item = document.getElementById(location.hash.slice(1));
+  if (!item) return;
+  linkedEventOpened = true;
+  item.scrollIntoView({ block: 'center' });
+  [...item.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.trim() === 'Xem chi tiết')?.click();
 }
 
 function renderStats(partners: number, openJobs: number | null, upcoming: number) {
@@ -247,6 +293,7 @@ async function renderEvents(events: api.EventRow[], u: api.University, isOrganiz
           el('p', { ...css('margin:2px 0 0;font-size:var(--ui-text-xs);color:var(--ui-muted)') }, `${formatDateTime(e.starts_at)} · ${e.is_virtual ? 'Trực tuyến' : e.location || 'Địa điểm đang cập nhật'}`))),
       action);
   }));
+  openLinkedEvent();
 
   function showTicket(e: api.EventRow, code: string, checkedIn: string | null) {
     const modal = dialog('Vé tham dự', `<p><strong>${esc(e.title)}</strong><br><span class="app-muted">${esc(formatDateTime(e.starts_at))}</span></p>

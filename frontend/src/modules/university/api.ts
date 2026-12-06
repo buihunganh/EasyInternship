@@ -17,9 +17,26 @@ export async function listUniversities() {
   return unwrap(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path, description, address, founded_year').order('name'));
 }
 export async function getUniversity(id: string) {
-  return unwrapMaybe(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path, description, address, founded_year').eq('id', id).maybeSingle());
+  return unwrapMaybe(await supabase.from('universities').select('id, name, short_name, city, email_domain, website, logo_path, description, address, founded_year, faculties, campuses, contact_email, contact_phone').eq('id', id).maybeSingle());
 }
 export type University = NonNullable<Awaited<ReturnType<typeof getUniversity>>>;
+/** One entry of universities.campuses. */
+export interface Campus { name?: string | null; address: string }
+export const campusesOf = (u: { campuses: unknown }): Campus[] =>
+  (Array.isArray(u.campuses) ? u.campuses : []).filter((c): c is Campus => !!c && typeof c === 'object' && typeof (c as Campus).address === 'string');
+
+export interface UniversityProfileFields {
+  description: string | null; address: string | null; city: string | null; website: string | null; founded_year: number | null;
+  faculties: string[]; campuses: Campus[]; contact_email: string | null; contact_phone: string | null;
+}
+/** Officers edit their own university's public profile (update_university_profile checks the university). */
+export async function updateUniversityProfile(id: string, f: UniversityProfileFields) {
+  await rpc('update_university_profile', {
+    p_university: id, p_description: f.description, p_address: f.address, p_city: f.city, p_website: f.website,
+    p_founded_year: f.founded_year, p_faculties: f.faculties, p_campuses: f.campuses,
+    p_contact_email: f.contact_email, p_contact_phone: f.contact_phone,
+  });
+}
 
 /** Active MoU partners (public), with each company's open job count. */
 type ReportStatus = Database['public']['Tables']['internship_reports']['Row']['status'];
