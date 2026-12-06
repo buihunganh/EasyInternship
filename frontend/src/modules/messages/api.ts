@@ -7,6 +7,22 @@ import { currentRole, currentSession } from '../../core/session';
 
 const uid = () => currentSession()?.user.id ?? '';
 
+// Recruiter accounts carry the company's name; the person is the member's "Người phụ trách" (company_people,
+// public). One lookup per company, cached for the page; conversation → company is remembered for message lists.
+const contactCache = new Map<string, Promise<Map<string, string>>>();
+const conversationCompany = new Map<string, string>();
+function companyContacts(companyId: string) {
+  if (!contactCache.has(companyId)) contactCache.set(companyId, Promise.resolve(supabase.rpc('company_people', { p_company: companyId, p_limit: 100 }))
+    .then(({ data }) => new Map((data ?? []).filter(p => p.contact_name).map(p => [p.user_id, p.contact_name!])))
+    .catch(() => new Map<string, string>()));
+  return contactCache.get(companyId)!;
+}
+/** The display name of a recruiter in a company conversation: their contact name when they set one. */
+async function recruiterName(companyId: string | null | undefined, userId: string, fallback: string | null) {
+  if (!companyId) return fallback;
+  return (await companyContacts(companyId)).get(userId) ?? fallback;
+}
+
 async function rpc<T = unknown>(name: keyof Database['public']['Functions'], args: Record<string, unknown>) {
   const { data, error } = await supabase.rpc(name as never, args as never);
   if (error) throw toAppError(error);
@@ -99,8 +115,13 @@ export async function listConversations(offset = 0, id?: string, archived = fals
   const partMap = new Map(convs.map(c => [c.id, c.mine[0]]));
   const otherMap = new Map<string, ConversationParticipantProfile>();
   otherParticipants.forEach(p => {
-    if (p.profile) otherMap.set(p.conversation_id, p.profile as ConversationParticipantProfile);
+    if (p.profile) otherMap.set(p.conversation_id, { ...(p.profile as ConversationParticipantProfile) });
   });
+  await Promise.all(convs.map(async c => {
+    if (c.company_id) conversationCompany.set(c.id, c.company_id);
+    const other = otherMap.get(c.id);
+    if (other?.role === 'employer') other.full_name = await recruiterName(c.company_id, other.id, other.full_name);
+  }));
 
   const unreadPromises = convs.map(async c => {
     const p = partMap.get(c.id);
@@ -152,10 +173,14 @@ export async function listMessages(conversationId: string, before?: Pick<Message
   if (before) query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
   const batch = unwrap(await query.limit(FEED_SIZE + 1));
   const rows = batch.slice(0, FEED_SIZE).reverse();
-  const messages = rows.map(r => ({
-    ...r,
-    metadata: (r.metadata ?? {}) as Record<string, any>,
-    sender: r.sender as { id: string; full_name: string | null; avatar_path: string | null } | null,
+  const companyId = conversationCompany.get(conversationId);
+  const messages = await Promise.all(rows.map(async r => {
+    const sender = r.sender as { id: string; full_name: string | null; avatar_path: string | null } | null;
+    return {
+      ...r,
+      metadata: (r.metadata ?? {}) as Record<string, any>,
+      sender: sender ? { ...sender, full_name: await recruiterName(companyId, sender.id, sender.full_name) } : null,
+    };
   }));
   return { messages, hasOlder: batch.length > FEED_SIZE };
 }

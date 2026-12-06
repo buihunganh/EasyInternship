@@ -488,9 +488,57 @@ export type Database = {
           },
         ]
       }
+      company_invitations: {
+        Row: {
+          company_id: string
+          created_at: string
+          email: string
+          invited_by: string | null
+          member_role: Database["public"]["Enums"]["company_member_role"]
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          email: string
+          invited_by?: string | null
+          member_role?: Database["public"]["Enums"]["company_member_role"]
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          email?: string
+          invited_by?: string | null
+          member_role?: Database["public"]["Enums"]["company_member_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_invitations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_members: {
         Row: {
           company_id: string
+          contact_name: string | null
           created_at: string
           department: string | null
           member_role: Database["public"]["Enums"]["company_member_role"]
@@ -500,6 +548,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           company_id: string
+          contact_name?: string | null
           created_at?: string
           department?: string | null
           member_role?: Database["public"]["Enums"]["company_member_role"]
@@ -508,6 +557,7 @@ export type Database = {
         }
         Update: {
           company_id?: string
+          contact_name?: string | null
           created_at?: string
           department?: string | null
           member_role?: Database["public"]["Enums"]["company_member_role"]
@@ -2998,6 +3048,7 @@ export type Database = {
         Args: { p_company: string; p_limit?: number; p_offset?: number }
         Returns: {
           avatar_path: string
+          contact_name: string
           department: string
           full_name: string
           joined_at: string
@@ -3383,6 +3434,15 @@ export type Database = {
           p_meeting_url?: string
           p_scheduled_at?: string
           p_status?: Database["public"]["Enums"]["interview_status"]
+        }
+        Returns: undefined
+      }
+      update_member_contact: {
+        Args: {
+          p_company: string
+          p_contact_name: string
+          p_position_title: string
+          p_user: string
         }
         Returns: undefined
       }

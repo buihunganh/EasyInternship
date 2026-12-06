@@ -136,8 +136,9 @@
 
         <section class="ei-card" aria-labelledby="team-title">
           <h2 id="team-title">Đội ngũ tuyển dụng</h2>
-          <p class="ei-muted">Thành viên phải có tài khoản nhà tuyển dụng trên Internship.</p>
+          <p class="ei-muted">Nhập email HR. Người đã có tài khoản nhà tuyển dụng được thêm ngay; người chưa có sẽ nhận lời mời và tự vào nhóm khi đăng ký bằng đúng email đó.</p>
           <ul id="members" class="ei-list"></ul>
+          <ul id="invitations" class="ei-list" hidden></ul>
           <form id="member-form" class="ei-form" novalidate>
             <div class="ei-grid-2">
               <label class="ei-field" for="member-email">Email thành viên<input id="member-email" name="email" type="email" required placeholder="recruiter@congty.vn"></label>
@@ -145,7 +146,7 @@
                 <select id="member-role" name="role"><option value="recruiter">Nhà tuyển dụng</option><option value="admin">Quản lý</option><option value="owner">Chủ sở hữu</option></select>
               </label>
             </div>
-            <div class="ei-actions"><button type="submit" class="ei-button">Thêm thành viên</button></div>
+            <div class="ei-actions"><button type="submit" class="ei-button">Thêm / mời thành viên</button></div>
           </form>
         </section>
       </div>

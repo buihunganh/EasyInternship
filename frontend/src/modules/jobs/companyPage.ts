@@ -201,7 +201,7 @@ function personCard(name: string, title: string, sub: string | null, avatar: str
 function peoplePanel(company: CompanyDetail, profile: CompanyProfile, people: CompanyPerson[]) {
   const team = card(`Đội ngũ tuyển dụng của ${company.name}`,
     people.length
-      ? el('div', { className: 'jobs-co-people' }, ...people.map(p => personCard(p.full_name || 'Thành viên', p.position_title || memberRoleLabel[p.member_role] || 'Thành viên',
+      ? el('div', { className: 'jobs-co-people' }, ...people.map(p => personCard(p.contact_name || p.full_name || 'Thành viên', p.position_title || memberRoleLabel[p.member_role] || 'Thành viên',
           p.department, publicUrl('avatars', p.avatar_path) || initialsAvatar(p.full_name || 'TV'))))
       : stateBlock('empty', 'Doanh nghiệp chưa giới thiệu thành viên nào.'));
   const mentors = profile.mentors ?? [];
