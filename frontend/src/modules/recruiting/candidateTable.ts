@@ -24,6 +24,8 @@ export interface CandidateTableActions {
 
 /** Applications out of the running: listed under "Đã loại" instead of their stage. */
 export const isClosed = (app: JobApplication) => ['rejected', 'withdrawn', 'offer_declined'].includes(app.status);
+/** Hired applications: done, so not "Đang xét" (they stay listed under the "Đã tuyển" round). */
+export const isHired = (app: JobApplication) => app.status === 'hired';
 /** Statuses shown as a chip instead of the stage name. */
 const statusChip: Record<string, string> = { rejected: 'ui-chip--danger', withdrawn: 'ui-chip--muted', offer_declined: 'ui-chip--muted', hired: 'ui-chip--success' };
 
@@ -41,7 +43,8 @@ export function createCandidateTable(host: HTMLElement, actions: CandidateTableA
   function inTab(app: JobApplication) {
     if (stageFilter === 'closed') return isClosed(app);
     if (isClosed(app)) return false;
-    return stageFilter === 'active' || stageOf(app) === stageFilter;
+    if (stageFilter === 'active') return !isHired(app);   // "Đang xét" = still in the process
+    return stageOf(app) === stageFilter;
   }
 
   function sorted(list: JobApplication[]) {
@@ -68,7 +71,7 @@ export function createCandidateTable(host: HTMLElement, actions: CandidateTableA
       return button;
     };
     return el('div', { className: 'ui-tabs cand-tabs', role: 'tablist', 'aria-label': 'Lọc theo vòng tuyển dụng' },
-      tab('active', 'Đang xét', all.filter(app => !isClosed(app)).length),
+      tab('active', 'Đang xét', all.filter(app => !isClosed(app) && !isHired(app)).length),
       ...stages.map(s => tab(s.id, s.name, counts.get(s.id) ?? 0)),
       tab('closed', 'Đã loại', all.filter(isClosed).length));
   }
@@ -104,7 +107,7 @@ export function createCandidateTable(host: HTMLElement, actions: CandidateTableA
 
     const view = el('button', { type: 'button', className: 'ui-btn ui-btn--tertiary ui-btn--sm' }, 'Xem chi tiết');
     view.addEventListener('click', () => actions.open(app.id));
-    const move = el('button', { type: 'button', className: 'ui-btn ui-btn--sm cand-outline', disabled: isClosed(app) }, 'Chuyển vòng');
+    const move = el('button', { type: 'button', className: 'ui-btn ui-btn--sm cand-outline', hidden: isClosed(app) || isHired(app) }, 'Chuyển vòng');
     move.addEventListener('click', () => actions.move(app));
 
     const tr = el('tr', { tabIndex: 0, className: isNew ? 'is-new' : '', 'data-cand-row': app.id, 'aria-selected': String(selected.has(app.id)) },
@@ -213,6 +216,8 @@ export function createCandidateTable(host: HTMLElement, actions: CandidateTableA
       if (!['active', 'closed'].includes(stageFilter) && !stages.some(s => s.id === stageFilter)) stageFilter = 'active';
       render();
     },
+    /** Switches to a tab ('active' | 'closed' | stage id), e.g. "Đã loại" from the kanban's closed-cards note. */
+    showTab(id: string) { stageFilter = id; page = 0; render(); },
     /** Ids in the order the table shows them (current tab and sort, every page): the drawer's Trước / Sau. */
     order: () => sorted(all.filter(inTab)).map(app => app.id),
     /** Shows the page that holds this row and marks it, when the drawer moves to another candidate. */

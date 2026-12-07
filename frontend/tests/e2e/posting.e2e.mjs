@@ -129,24 +129,33 @@ try {
   await employer.fill('#salary-max', '7000000');
   await employer.check('label:has-text("Mentor 1-on-1") input');
   await employer.click('#posting-next');
-  await employer.click('button:has-text("Thêm câu hỏi")');
-  await employer.fill('dialog input[name=question]', 'Bạn có thể làm 4 buổi mỗi tuần?');
-  await employer.fill('dialog input[name=ideal]', 'yes');
-  await employer.check('dialog input[name=knockout]');
-  await employer.click('dialog .app-primary');
+  // Screening form (Google Forms style): a multiple-choice knockout question and a short answer
+  await employer.click('#question-builder .rc-qb__add');
+  const q1 = employer.locator('#question-builder .rc-qb__card').nth(0);
+  await q1.locator('.rc-qb__title').fill('Bạn có thể làm 4 buổi mỗi tuần?');
+  await q1.locator('.rc-qb__option').nth(0).fill('Có');
+  await q1.locator('.rc-qb__option').nth(1).fill('Không');
+  await q1.locator('input[type=radio]').nth(0).click();   // "Có" is the correct answer
+  await employer.locator('#question-builder .rc-qb__card').nth(0).locator('.rc-qb__check input').check();   // knockout
+  await employer.click('#question-builder .rc-qb__add');
+  const q2 = employer.locator('#question-builder .rc-qb__card').nth(1);
+  await q2.locator('.rc-qb__title').fill('Giới thiệu ngắn về dự án bạn tâm đắc nhất');
+  await q2.locator('.rc-qb__type').selectOption('short_text');
   await employer.click('main button:has-text("Lưu bản nháp")');
   await toast(employer, /Đã lưu bản nháp/);
   assert.match(employer.url(), /\?id=/);
   const jobId = new URL(employer.url()).searchParams.get('id');
   await employer.click('form button[type=submit]');
   await employer.waitForSelector('dialog:has-text("Đã gửi tin để duyệt")');
-  const { data: saved } = await service.from('jobs').select('status, description, perks, stipend_min, industry_id, skills:job_skills(skill:skills(name)), questions:screening_questions(question, is_knockout)').eq('id', jobId).single();
+  const { data: saved } = await service.from('jobs').select('status, description, perks, stipend_min, industry_id, skills:job_skills(skill:skills(name)), questions:screening_questions(question, kind, options, is_knockout, position)').eq('id', jobId).single();
   assert.equal(saved.status, 'pending_approval');
   assert.equal(saved.description, revised);
   assert.equal(saved.stipend_min, 5000000);
   assert.ok(saved.perks.some(p => /Mentor/.test(p)));
   assert.deepEqual(saved.skills.map(s => s.skill.name), ['Git']);
-  assert.equal(saved.questions[0].is_knockout, true);
+  saved.questions.sort((a, b) => a.position - b.position);
+  assert.deepEqual(saved.questions.map(q => [q.kind, q.is_knockout]), [['single_choice', true], ['short_text', false]]);
+  assert.deepEqual(saved.questions[0].options, ['Có', 'Không']);
   step('job saved as draft, then submitted with perks, skills and a knockout question');
 
   // 6. Admin rejects with a reason (BR-13); employer sees it and resubmits
@@ -180,7 +189,8 @@ try {
   await login(guest, demo('student'), undefined, `/pages/job-detail/?id=${jobId}`);
   await guest.click('main button:has-text("Ứng Tuyển Ngay")');
   await guest.waitForSelector('dialog input[type=radio][name^="q-"]');
-  await guest.check('dialog input[type=radio][name^="q-"][value=yes]');
+  await guest.check('dialog input[type=radio][name^="q-"][value="Có"]');
+  await guest.fill('dialog textarea[data-short-answer]', 'Ứng dụng quản lý thư viện viết bằng React và Supabase.');
   await guest.click('dialog .app-primary');
   await toast(guest, /Đã nộp đơn ứng tuyển/);
   const { data: apps } = await service.from('applications').select('knockout_passed').eq('job_id', jobId);

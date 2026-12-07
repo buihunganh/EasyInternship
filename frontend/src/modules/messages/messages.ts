@@ -582,9 +582,10 @@ export async function setupMessages() {
       ? 'Bạn'
       : (msg.sender?.full_name || activeConv?.other_user?.full_name || 'Nhà tuyển dụng');
 
+    // No photo → initials of the person, never a sample portrait from the design export
     const avatarSrc = isOutbound
-      ? (publicUrl('avatars', currentProfile()?.avatar_path) || '/assets/images/33290a779af11a09.png')
-      : (msg.sender?.avatar_path ? publicUrl('avatars', msg.sender.avatar_path) : (activeConv?.other_user?.avatar_path ? publicUrl('avatars', activeConv.other_user.avatar_path) : '/assets/images/41410c47c78c26aa.png'));
+      ? (publicUrl('avatars', currentProfile()?.avatar_path) || initialsAvatar(currentProfile()?.full_name || 'Bạn'))
+      : (publicUrl('avatars', msg.sender?.avatar_path) || initialsAvatar(senderName));
 
     const row = document.createElement('div');
 

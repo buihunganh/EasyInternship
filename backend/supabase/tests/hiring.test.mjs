@@ -108,10 +108,10 @@ describe('pipeline (BR-24 … BR-31)', () => {
     job = await db.activeJob(admin, owner, company);
   });
 
-  it('BR-24: terminal states are final', async () => {
+  it('BR-24: terminal states are final (a withdrawal cannot be undone by the employer; a rejection can, see restore)', async () => {
     const student = await db.studentWithCv();
     const app = await apply(student, job);
-    await db.rpc(owner, 'update_application_status', { p_application: app, p_status: 'rejected', p_note: 'Chưa phù hợp' });
+    await db.rpc(student, 'withdraw_application', { p_application: app, p_reason: 'Đổi kế hoạch' });
     await rejects(db.rpc(owner, 'update_application_status', { p_application: app, p_status: 'shortlisted' }), /Không thể chuyển/);
   });
 

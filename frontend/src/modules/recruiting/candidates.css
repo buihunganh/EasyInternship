@@ -31,7 +31,7 @@ body[data-page=candidates] main>.candidate-workspace{padding-top:var(--ui-space-
 .candidate-metrics>div>div:first-child>span:last-child,.candidate-metrics>div>div:last-child:not(.my-sm),.candidate-metrics>div>div:nth-child(3){display:none}
 .candidate-metrics .my-sm{margin:2px 0 0}
 .candidate-metrics .my-sm>span:first-child{font-size:var(--ui-text-2xl);font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--ui-text)}
-.candidate-metrics .my-sm>span:last-child{display:none}
+.candidate-metrics .my-sm>span:last-child{font-size:var(--ui-text-xs);color:var(--ui-muted);white-space:nowrap}
 
 /* Filters: one hairline card, collapsed by default */
 .candidate-filters{border:0;background:var(--ui-surface);border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow-card);padding:var(--ui-space-3) var(--ui-space-4)}
@@ -237,3 +237,11 @@ body .cand-danger:hover{background:var(--ui-danger-soft)}
 .app-dialog .cand-offer-hint{display:block;margin-top:4px;font-size:var(--ui-text-xs);font-weight:400;color:var(--ui-muted)}
 .app-dialog .cand-offer-hint.is-warning{color:var(--ui-warning, #9a6700);font-weight:600}
 .app-dialog .cand-stage-delete{display:flex;align-items:center;gap:6px;margin:-4px 0 4px;font-size:var(--ui-text-xs);font-weight:400;color:var(--ui-muted)}
+
+/* Active filter chips (pipeline.ts renderActiveFilters) and the kanban's closed-cards note */
+.cand-active-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:var(--ui-space-2)}
+.cand-active-filters[hidden]{display:none}
+.cand-filter-chip{display:inline-flex;align-items:center;gap:4px;border:0;cursor:pointer}
+.cand-filter-chip .material-symbols-outlined{font-size:14px}
+.cand-filter-chip:hover{background:var(--ui-subtle)}
+.cand-closed-note{margin:var(--ui-space-2) 0 0}

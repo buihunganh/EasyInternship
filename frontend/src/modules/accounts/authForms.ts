@@ -221,7 +221,7 @@ async function setupRegister(form: HTMLFormElement) {
     employer: {
       label: 'Email công việc ',
       placeholder: 'hr@company.vn',
-      hint: 'Dùng email do doanh nghiệp cấp.',
+      hint: 'Dùng email do doanh nghiệp cấp. Được công ty mời làm HR? Đăng ký bằng đúng email được mời để vào thẳng nhóm tuyển dụng.',
       submit: 'Tạo tài khoản Doanh nghiệp',
     },
     university_officer: {

@@ -184,6 +184,9 @@ try {
   await openCandidate();
   await page.locator('#makeOfferBtn').click();
   await page.waitForSelector('dialog[open] input[name=start_date]');
+  // The job's stipend is "thoả thuận", so the offer must state an amount (prefilled only when the job has one)
+  const stipend = page.locator('dialog[open] input[name=stipend]');
+  if (!(await stipend.inputValue())) await stipend.fill('5000000');
   await page.click('dialog[open] .app-primary');
   assert.ok(await settle(async () => (await service.from('offers').select('id').eq('application_id', appId)).data?.length), 'offer not saved');
   assert.equal((await app()).status, 'offered');

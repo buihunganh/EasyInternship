@@ -277,6 +277,8 @@ body .ui-profile-card__link:hover{background:var(--ui-subtle);color:var(--ui-tex
 /* Apply dialog */
 .apply-question{display:grid;gap:6px;margin:0 0 var(--ui-space-3);padding:0;border:0;font-weight:500}
 .apply-question legend{padding:0;margin-bottom:6px}
+.apply-word-count{justify-self:end;color:var(--ui-muted);font-size:var(--ui-text-xs);font-weight:400;font-variant-numeric:tabular-nums}
+.apply-word-count.is-over{color:var(--ui-danger,#b3261e);font-weight:600}
 .apply-choice{display:inline-flex!important;align-items:center;gap:6px;margin-right:var(--ui-space-4);font-weight:400}
 .apply-required{color:var(--ui-danger)}
 .apply-cv-links{margin-top:-4px}

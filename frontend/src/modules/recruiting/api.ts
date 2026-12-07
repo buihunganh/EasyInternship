@@ -76,11 +76,23 @@ export const submitVerification = (companyId: string) => rpc('submit_company_ver
 
 export async function listMembers(companyId: string) {
   return unwrap(await supabase.from('company_members')
-    .select('user_id, member_role, position_title, created_at, profile:profiles(full_name, email)')
+    .select('user_id, member_role, position_title, contact_name, created_at, profile:profiles(full_name, email)')
     .eq('company_id', companyId).order('created_at'));
 }
+/** "Người phụ trách" and title of one member (RPC: the member themself or a manager). */
+export async function updateMemberContact(companyId: string, userId: string, contactName: string, title: string) {
+  unwrap(await supabase.rpc('update_member_contact', { p_company: companyId, p_user: userId, p_contact_name: contactName, p_position_title: title }));
+}
+/** Adds an existing employer account, or invites the e-mail (returns null) until it signs up. */
 export const addMember = (companyId: string, email: string, role: Enums<'company_member_role'>) =>
-  rpc<string>('add_company_member', { p_company: companyId, p_email: email, p_role: role });
+  rpc<string | null>('add_company_member', { p_company: companyId, p_email: email, p_role: role });
+/** Invitations waiting for their e-mail to sign up (visible to managers). */
+export async function listInvitations(companyId: string) {
+  return unwrap(await supabase.from('company_invitations').select('email, member_role, created_at').eq('company_id', companyId).order('created_at'));
+}
+export async function cancelInvitation(companyId: string, email: string) {
+  unwrap(await supabase.from('company_invitations').delete().eq('company_id', companyId).eq('email', email));
+}
 export async function setMemberRole(companyId: string, userId: string, role: Enums<'company_member_role'>) {
   unwrap(await supabase.from('company_members').update({ member_role: role }).eq('company_id', companyId).eq('user_id', userId));
 }
@@ -544,6 +556,12 @@ export async function searchCandidates(params: SearchCandidatesParams) {
 
 export const cvSignedUrl = (path: string) => signedUrl('cvs', path);
 export const offerLetterSignedUrl = (path: string) => signedUrl('offer-letters', path);
+
+/** The live job with the most applications (the candidates board opens on it when no job is asked for). */
+export async function busiestJob(company: string) {
+  return unwrap(await supabase.from('jobs').select(dashboardJob).eq('company_id', company).in('status', ['active', 'paused'])
+    .order('application_count', { ascending: false }).order('published_at', { ascending: false, nullsFirst: false }).limit(1)).at(0);
+}
 
 export async function dashboardJobById(company: string, id: string) {
   return unwrap(await supabase.from('jobs').select(dashboardJob).eq('company_id', company).eq('id', id).maybeSingle());

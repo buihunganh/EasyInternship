@@ -66,7 +66,8 @@ export function openChatWindow(conv: ConversationItem, hooks: ChatHooks, startMi
       if (ctx.application) setPersonLink(`${routes.candidates}?job=${encodeURIComponent(ctx.application.job_id)}&application=${encodeURIComponent(ctx.application.id)}`);
     }).catch(() => { /* the name stays plain text */ });
   }
-  const companyEl = conv.company && conv.other_user?.full_name
+  // The company line only when the name above is a person (a contact name), not the company again
+  const companyEl = conv.company && conv.other_user?.full_name && conv.other_user.full_name !== conv.company.name
     ? el('a', { className: 'msg-chat__company', href: companyLink! }, conv.company.name) : null;
   const statusText = status.label && (status.online || !companyEl) ? el('span', {}, companyEl ? ` · ${status.label}` : status.label) : null;
   const titleBar = el('div', { className: 'msg-chat__title' },

@@ -48,6 +48,24 @@ describe('accounts (BR-01 … BR-06)', () => {
     assert.equal(await db.one('select 1 as x from public.companies where id = $1', [placeholder]), undefined);
     assert.deepEqual((await db.sql('select company_id from public.company_members where user_id = $1', [member])).map(r => r.company_id), [companyId]);
 
+    // Inviting an e-mail with no account: the HR joins the company at sign-up, with no company of their own
+    const [{ add_company_member: pending }] = await db.rpc(employer, 'add_company_member', { p_company: companyId, p_email: ' New.HR@AnhDuong.vn ', p_role: 'recruiter' });
+    assert.equal(pending, null);
+    assert.equal((await db.q(employer, 'select email from public.company_invitations where company_id = $1', [companyId]))[0].email, 'new.hr@anhduong.vn');
+    const invited = await db.createUser({ email: 'new.hr@anhduong.vn', role: 'student', company_name: 'Tên gõ nhầm' });
+    const invitedProfile = await profile(invited);
+    assert.deepEqual([invitedProfile.role, invitedProfile.full_name], ['employer', 'Công ty CP Ánh Dương']);
+    assert.deepEqual((await db.sql('select company_id, member_role from public.company_members where user_id = $1', [invited])).map(r => [r.company_id, r.member_role]), [[companyId, 'recruiter']]);
+    assert.equal((await db.sql('select 1 from public.company_invitations where email = $1', ['new.hr@anhduong.vn'])).length, 0);
+    assert.equal((await db.sql('select 1 from public.companies where created_by = $1', [invited])).length, 0);
+    // Students can't be added; invitations are the managers' business
+    const studentAccount = await db.createUser({ email: 'sv@anhduong.vn' });
+    await rejects(db.rpc(employer, 'add_company_member', { p_company: companyId, p_email: 'sv@anhduong.vn' }), /không phải nhà tuyển dụng/);
+    await rejects(db.rpc(employer, 'add_company_member', { p_company: companyId, p_email: 'boss@anhduong.vn', p_role: 'owner' }), /quản lý hoặc nhà tuyển dụng/);
+    await db.rpc(employer, 'add_company_member', { p_company: companyId, p_email: 'later@anhduong.vn' });
+    assert.equal((await db.q(invited, 'select * from public.company_invitations')).length, 0, 'recruiters do not see invitations');
+    assert.ok(studentAccount);
+
     // Without a company name (old clients, tests) nothing extra is created
     const plain = await db.createUser({ role: 'employer', full_name: 'Người tuyển dụng' });
     assert.equal((await profile(plain)).full_name, 'Người tuyển dụng');

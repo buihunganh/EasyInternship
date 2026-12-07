@@ -13,8 +13,8 @@ import { initialsAvatar } from '../../core/layout/siteHeader';
 import type { CompanyProfile } from '../../core/models';
 import { bindLocationSelects, composeAddress, splitAddress } from '../../core/locations';
 import {
-  addMember, createCompany, deleteDocument, documentUrl, listDocuments, listIndustries, listMembers, myCompany,
-  removeMember, setMemberRole, submitVerification, updateCompany, uploadCompanyAsset, uploadDocument,
+  addMember, cancelInvitation, createCompany, deleteDocument, documentUrl, listDocuments, listIndustries, listInvitations, listMembers, myCompany,
+  removeMember, setMemberRole, submitVerification, updateCompany, updateMemberContact, uploadCompanyAsset, uploadDocument,
   type CompanyFields, type MyCompany,
 } from './api';
 
@@ -201,15 +201,31 @@ export async function setupCompanySettings() {
       const me = currentProfile()?.id;
       list.replaceChildren(...members.map(m => {
         const profile = m.profile as { full_name?: string; email?: string } | null;
-        const row = el('li', { className: 'ei-row' }, el('span', {}, el('strong', {}, profile?.full_name || profile?.email || m.user_id), el('br'), el('small', { className: 'ei-muted' }, profile?.email ?? '')));
+        // Accounts carry the company's name, so the person is told apart by "Người phụ trách" (contact_name)
+        const who = m.contact_name || profile?.full_name || profile?.email || m.user_id;
+        const row = el('li', { className: 'ei-row' }, el('span', {}, el('strong', {}, who), el('br'),
+          el('small', { className: 'ei-muted' }, [m.position_title, profile?.email].filter(Boolean).join(' · '))));
         const controls = el('span', { className: 'company-settings-member' });
+        if (manager() || m.user_id === me) {
+          const edit = el('button', { type: 'button', className: 'ei-button' }, 'Sửa');
+          edit.addEventListener('click', () => dialog('Người phụ trách',
+            `<label>Tên người phụ trách<input name="contact_name" maxlength="120" value="${esc(m.contact_name ?? '')}" placeholder="VD: Nguyễn Văn An"></label>
+             <label>Chức danh<input name="position_title" maxlength="120" value="${esc(m.position_title ?? '')}" placeholder="VD: Chuyên viên tuyển dụng"></label>
+             <p class="ei-muted">Sinh viên thấy tên này khi nhắn tin với ${esc(company?.name ?? 'công ty')} và ở tab "Mọi người" trên trang công ty.</p>`,
+            'Lưu', async f => {
+              const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value;
+              await updateMemberContact(companyId, m.user_id, v('contact_name'), v('position_title'));
+              toast('Đã lưu người phụ trách.'); await renderMembers();
+            }, { keepOpen: true }));
+          controls.append(edit);
+        }
         if (manager() && m.user_id !== me) {
-          const select = el('select', { 'aria-label': `Vai trò của ${profile?.full_name ?? ''}` });
+          const select = el('select', { 'aria-label': `Vai trò của ${who}` });
           select.append(...Object.entries(roleNames).map(([v, t]) => new Option(t, v)));
           select.value = m.member_role;
           select.addEventListener('change', async () => { try { await setMemberRole(companyId, m.user_id, select.value as never); toast('Đã cập nhật vai trò.'); } catch (error) { showError(error); select.value = m.member_role; } });
           const remove = el('button', { type: 'button', className: 'ei-button ei-button-danger' }, 'Xóa');
-          remove.addEventListener('click', () => dialog('Xóa thành viên', `<p>Xóa ${esc(profile?.full_name ?? '')} khỏi đội ngũ tuyển dụng?</p>`, 'Xóa', async () => {
+          remove.addEventListener('click', () => dialog('Xóa thành viên', `<p>Xóa ${esc(who)} khỏi đội ngũ tuyển dụng?</p>`, 'Xóa', async () => {
             try { await removeMember(companyId, m.user_id); await renderMembers(); } catch (error) { showError(error); }
           }));
           controls.append(select, remove);
@@ -219,14 +235,35 @@ export async function setupCompanySettings() {
       }));
     } catch (error) { showError(error, list); }
   }
+  // Invitations waiting for the HR to sign up with that e-mail (managers only)
+  async function renderInvitations() {
+    const list = $('invitations');
+    if (!manager()) { list.hidden = true; return; }
+    try {
+      const rows = await listInvitations(companyId);
+      list.hidden = !rows.length;
+      list.replaceChildren(...rows.map(i => {
+        const cancel = el('button', { type: 'button', className: 'ei-button' }, 'Hủy lời mời');
+        cancel.addEventListener('click', async () => {
+          try { await cancelInvitation(companyId, i.email); toast('Đã hủy lời mời.'); await renderInvitations(); } catch (error) { showError(error); }
+        });
+        return el('li', { className: 'ei-row' },
+          el('span', {}, el('strong', {}, i.email), el('br'), el('small', { className: 'ei-muted' }, `Đã mời ${formatDateTime(i.created_at)} · chờ đăng ký`)),
+          el('span', { className: 'company-settings-member' }, el('span', { className: 'ei-chip' }, roleNames[i.member_role]), cancel));
+      }));
+    } catch (error) { showError(error, list); }
+  }
   await renderMembers();
+  await renderInvitations();
   $<HTMLFormElement>('member-form').addEventListener('submit', async event => {
     event.preventDefault();
     const f = event.currentTarget as HTMLFormElement;
     if (!f.reportValidity()) return;
     try {
-      await addMember(companyId, (f.elements.namedItem('email') as HTMLInputElement).value.trim(), (f.elements.namedItem('role') as HTMLSelectElement).value as never);
-      f.reset(); await renderMembers(); toast('Đã thêm thành viên.');
+      const email = (f.elements.namedItem('email') as HTMLInputElement).value.trim();
+      const added = await addMember(companyId, email, (f.elements.namedItem('role') as HTMLSelectElement).value as never);
+      f.reset(); await Promise.all([renderMembers(), renderInvitations()]);
+      toast(added ? 'Đã thêm thành viên.' : `Đã mời ${email}. Người này đăng ký tài khoản bằng đúng email đó sẽ tự vào nhóm tuyển dụng.`);
     } catch (error) { showError(error); }
   });
 }

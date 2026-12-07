@@ -286,7 +286,8 @@ function render(total: number) {
     count.textContent = `${total} thao tác`;
     panel.innerHTML = (list.length ? `<div class="admin-export"><button type="button" class="ei-button" data-export="audit"><span class="material-symbols-outlined" aria-hidden="true">download</span>Xuất Excel (${total})</button></div>` : '') + (list.length ? table(['Thời gian', 'Thao tác', 'Đối tượng', 'Lý do'], list.map(a => {
       const actor = a.actor as { full_name?: string; email?: string } | null;
-      const actorName = actor?.full_name || actor?.email || 'Hệ thống';
+      // Organisation accounts share the company / university name: the e-mail tells the people apart
+      const actorName = actor ? [actor.full_name, actor.email].filter(Boolean).join(' · ') || 'Hệ thống' : 'Hệ thống';
       const actionText = formatAuditAction(a.action);
       const targetName = a.target_id ? targetNames.get(a.target_id) : null;
       let targetCellContent = '';
@@ -382,7 +383,7 @@ panel.addEventListener('click', async event => {
         rows: audit.map(a => {
           const actor = a.actor as { full_name?: string; email?: string } | null;
           return [
-            excelDate(a.created_at), actor?.full_name || actor?.email || 'Hệ thống',
+            excelDate(a.created_at), actor ? [actor.full_name, actor.email].filter(Boolean).join(' · ') || 'Hệ thống' : 'Hệ thống',
             a.actor_role ? roleNames[a.actor_role] ?? a.actor_role : '',
             formatAuditAction(a.action), a.target_table, a.target_id ? names.get(a.target_id) : null,
             a.target_id, a.reason,
